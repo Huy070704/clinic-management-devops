@@ -69,6 +69,7 @@ import clinic.backend.repository.VisitRepository;
 import clinic.backend.service.AuditLogService;
 import clinic.backend.service.ParaclinicalProgressService;
 import clinic.backend.service.ParaclinicalResultService;
+import clinic.backend.service.TechnicianQueueService;
 import clinic.backend.service.ResultImageStorage;
 import clinic.backend.utils.UuidV7Generator;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -121,6 +122,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
     private final ClinicFacilityRepository clinicFacilityRepository;
     private final ParaclinicalProgressService paraclinicalProgressService;
     private final AuditLogService auditLogService;
+    private final TechnicianQueueService technicianQueueService;
     private final ObjectMapper objectMapper;
     private final UuidV7Generator ids;
     private final Clock clock;
@@ -130,8 +132,15 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
     @Transactional(readOnly = true)
     public ParaclinicalResultResponse get(UUID technicianAccountId, UUID orderDetailId) {
         ParaclinicalOrderDetail detail = findDetail(orderDetailId);
-        requirePerformer(detail, technicianAccountId);
-        return toResponse(load(detail), technicianAccountId);
+        if (technicianAccountId.equals(detail.getPerformerAccountId())) {
+            return toResponse(load(detail), technicianAccountId);
+        }
+        // tab "Da hoan thanh": KTV cung phong xem chi doc ca da gui ket qua (khong sua, khong in)
+        if (detail.getStatus() == ParaclinicalOrderDetailStatus.COMPLETED
+                && technicianQueueService.isRoomMember(detail.getRoomId(), technicianAccountId)) {
+            return toResponse(load(detail), technicianAccountId, false);
+        }
+        throw new AppException(ErrorCode.ACCESS_DENIED);
     }
 
     @Override

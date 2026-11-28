@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 
 import { MetricCard } from '../../components/shared/MetricCard';
 import { ReturnToWaitingDialog } from '../../components/technician';
+import { CompletedResultsTab } from '../../components/technician/CompletedResultsTab';
 import { performErrorMessage } from '../../components/technician/performOrder';
 import { technicianApi } from '../../apis/technicianApi';
 
@@ -55,6 +56,9 @@ export function ParaclinicalResultListPage() {
   const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'PENDING' | 'DRAFT'
   const [doctorRoomFilter, setDoctorRoomFilter] = useState('ALL');
   const [doctorRoomsList, setDoctorRoomsList] = useState([]);
+
+  // Tab: 'PENDING' (Chờ nhập kết quả, mặc định) | 'COMPLETED' (Đã hoàn thành, UC-67/UC-68)
+  const [activeTab, setActiveTab] = useState('PENDING');
 
   // 4. Modal trả chỉ định về hàng chờ (UC-66 AF-02)
   const [orderToReturn, setOrderToReturn] = useState(null);
@@ -362,6 +366,7 @@ export function ParaclinicalResultListPage() {
         </div>
 
         {/* Nút làm mới dữ liệu danh sách kết quả */}
+        {activeTab === 'PENDING' && (
         <button
           type="button"
           onClick={handleRefresh}
@@ -372,8 +377,40 @@ export function ParaclinicalResultListPage() {
         >
           <RefreshCw className={`w-4 h-4 ${refreshing || loading ? 'animate-spin text-[#0d9488]' : ''}`} />
         </button>
+        )}
       </div>
 
+      {/* THANH CHUYỂN TAB: Chờ nhập kết quả / Đã hoàn thành */}
+      <div role="tablist" aria-label="Danh sách kết quả cận lâm sàng" className="flex items-center gap-1 border-b border-slate-200">
+        {[
+          { key: 'PENDING', label: 'Chờ nhập kết quả' },
+          { key: 'COMPLETED', label: 'Đã hoàn thành' },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            id={`result-tab-${tab.key}`}
+            aria-selected={activeTab === tab.key}
+            aria-controls={`result-panel-${tab.key}`}
+            onClick={() => setActiveTab(tab.key)}
+            className={`-mb-px px-4 py-2.5 text-sm font-bold border-b-2 cursor-pointer transition-colors ${
+              activeTab === tab.key
+                ? 'border-[#0d9488] text-[#0d9488]'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'COMPLETED' ? (
+        <div role="tabpanel" id="result-panel-COMPLETED" aria-labelledby="result-tab-COMPLETED">
+          <CompletedResultsTab key={currentRoomId ?? 'none'} roomId={currentRoom?.id} />
+        </div>
+      ) : (
+      <div role="tabpanel" id="result-panel-PENDING" aria-labelledby="result-tab-PENDING" className="space-y-6">
       {/* 3. KHUNG THẺ THỐNG KÊ NHANH (SUMMARY METRIC CARDS) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Thẻ 1 – TỔNG CHỜ NHẬP */}
@@ -756,6 +793,8 @@ export function ParaclinicalResultListPage() {
           </div>
         </div>
       </div>
+      </div>
+      )}
 
       {/* UC-66 AF-02: TRẢ BỆNH NHÂN VỀ HÀNG CHỜ */}
       <ReturnToWaitingDialog

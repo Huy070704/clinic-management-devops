@@ -117,6 +117,24 @@ describe('ParaclinicalResultPage (UC-67, UC-68)', () => {
     print.mockRestore();
   });
 
+  it('prints a copy right away when opened from "In lại (bản sao)" of the completed tab', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {});
+    const api = createMockResultApi({ latency: 0 });
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/technician/results/cls-008', state: { reprint: true } }]}>
+        <Routes>
+          <Route path="/technician/results/:orderId" element={<ParaclinicalResultPage api={api} />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    // lan in dau tu tab "Da hoan thanh" van la ban sao
+    expect(await screen.findByText('BẢN SAO')).toBeInTheDocument();
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('button', { name: 'In lại (bản sao)' })).toBeInTheDocument();
+    print.mockRestore();
+  });
+
   it('shows the signer as the performer account, with no field to type another name', async () => {
     renderPage('cls-004');
 

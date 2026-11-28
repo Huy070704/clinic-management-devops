@@ -385,9 +385,10 @@ function DescriptiveSlip({ order, form, printForm }) {
 }
 
 // UC-68: chon mau phieu va in (ban in lai co chu Ban sao)
-export function ResultPrintView({ order, form }) {
+// copy = true: in lai tu tab "Da hoan thanh" luon la ban sao
+export function ResultPrintView({ order, form, copy: forceCopy = false }) {
   const printForm = PRINT_FORMS[order.printForm] ?? PRINT_FORMS.LAB;
-  const copy = (order.printCount ?? 0) > 0;
+  const copy = forceCopy || (order.printCount ?? 0) > 0;
   const lab = printForm.layout === 'LAB';
   return (
     <article
