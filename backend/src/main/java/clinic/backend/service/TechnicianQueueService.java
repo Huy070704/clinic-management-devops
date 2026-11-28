@@ -1,9 +1,11 @@
 package clinic.backend.service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 import clinic.backend.dto.request.ReturnParaclinicalOrderToWaitingRequest;
+import clinic.backend.dto.response.TechnicianCompletedResultResponse;
 import clinic.backend.dto.response.TechnicianPendingResultResponse;
 import clinic.backend.dto.response.TechnicianQueueItemResponse;
 import clinic.backend.dto.response.TechnicianQueueResponse;
@@ -34,6 +36,17 @@ public interface TechnicianQueueService {
             UUID roomId, String search, String status, String doctorRoom) {
         return getPendingResults(roomId, search, status, doctorRoom, null);
     }
+
+    /**
+     * Tab "Đã hoàn thành" (UC-67, UC-68): completed services of one room the current technician belongs to, whose
+     * result was submitted between {@code fromDate} and {@code toDate} (clinic time, default today), newest first.
+     */
+    TechnicianCompletedResultResponse getCompletedResults(
+            UUID roomId, String search, LocalDate fromDate, LocalDate toDate, String doctorRoom, UUID performerId,
+            int page, int size, UUID currentUserId);
+
+    /** Whether the staff member may see the room's completed results: an admin, or a technician of the room. */
+    boolean isRoomMember(UUID roomId, UUID staffId);
 
     TechnicianQueueItemResponse getQueueDetail(UUID detailId, UUID currentUserId);
 

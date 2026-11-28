@@ -33,6 +33,20 @@ public interface ParaclinicalOrderDetailRepository extends JpaRepository<Paracli
             """)
     long countCompletedSince(@Param("roomId") UUID roomId, @Param("since") Instant since, @Param("staffId") UUID staffId);
 
+    /** Tab "Đã hoàn thành": completed services of a room whose result was submitted in [from, to). */
+    @Query("""
+            select d from ParaclinicalOrderDetail d
+            join fetch d.order o
+            where d.roomId = :roomId
+              and d.status = clinic.backend.enums.ParaclinicalOrderDetailStatus.COMPLETED
+              and (exists (select 1 from LabResult l where l.orderDetailId = d.id
+                           and l.submittedAt >= :from and l.submittedAt < :to)
+                   or exists (select 1 from ImagingResult i where i.orderDetailId = d.id
+                           and i.submittedAt >= :from and i.submittedAt < :to))
+            """)
+    List<ParaclinicalOrderDetail> findCompletedByRoomSubmittedBetween(
+            @Param("roomId") UUID roomId, @Param("from") Instant from, @Param("to") Instant to);
+
     // đếm số lượng dịch vụ cls theo id của ktv
     long countByPerformerAccountIdAndStatus(UUID performerAccountId, ParaclinicalOrderDetailStatus status);
 

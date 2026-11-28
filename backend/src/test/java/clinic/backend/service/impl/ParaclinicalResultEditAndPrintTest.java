@@ -17,6 +17,7 @@ import clinic.backend.entity.ParaclinicalOrderDetail;
 import clinic.backend.entity.Visit;
 import clinic.backend.enums.AuditLogAction;
 import clinic.backend.enums.ErrorCode;
+import clinic.backend.enums.ParaclinicalOrderDetailStatus;
 import clinic.backend.enums.MedicalServiceType;
 import clinic.backend.exceptions.AppException;
 import clinic.backend.repository.ClinicFacilityRepository;
@@ -29,6 +30,7 @@ import clinic.backend.repository.ParaclinicalOrderDetailRepository;
 import clinic.backend.repository.PatientRepository;
 import clinic.backend.repository.VisitRepository;
 import clinic.backend.service.AuditLogService;
+import clinic.backend.service.TechnicianQueueService;
 import clinic.backend.service.ResultImageStorage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -64,6 +66,7 @@ class ParaclinicalResultEditAndPrintTest {
     @Mock ResultImageStorage resultImageStorage;
     @Mock ClinicFacilityRepository clinicFacilityRepository;
     @Mock AuditLogService auditLogService;
+    @Mock TechnicianQueueService technicianQueueService;
     @Mock Clock clock;
     @InjectMocks ParaclinicalResultServiceImpl service;
 
@@ -282,6 +285,66 @@ class ParaclinicalResultEditAndPrintTest {
         verify(labResultRepository).save(result);
         verify(auditLogService).recordBusinessChange(eq(TECHNICIAN_ID), eq(AuditLogAction.PRINT), any(),
                 eq(detailId), eq("CD0001"), eq(Map.of("action", "PRINT_RESULT")), eq(NOW));
+    }
+
+    // ---- tab "Da hoan thanh": KTV cung phong xem chi doc ----
+
+    @Test
+    void letsARoomColleagueOpenACompletedResultReadOnly() {
+        imagingService();
+        UUID roomId = UUID.randomUUID();
+        when(detail.getPerformerAccountId()).thenReturn(UUID.randomUUID());
+        when(detail.getStatus()).thenReturn(ParaclinicalOrderDetailStatus.COMPLETED);
+        when(detail.getRoomId()).thenReturn(roomId);
+        when(technicianQueueService.isRoomMember(roomId, TECHNICIAN_ID)).thenReturn(true);
+
+        // phan dung phieu tra ve khong thuoc test nay: chi can khong bi chan quyen va phieu duoc tai
+        Throwable thrown = catchThrowable(() -> service.get(TECHNICIAN_ID, detailId));
+
+        assertThat(thrown).isNotInstanceOf(AppException.class);
+        verify(medicalServiceRepository).findById(any());
+    }
+
+    @Test
+    void refusesAColleagueAResultThatIsNotSubmittedYet() {
+        ParaclinicalOrderDetail pending = mock(ParaclinicalOrderDetail.class);
+        when(orderDetailRepository.findById(detailId)).thenReturn(Optional.of(pending));
+        when(pending.getPerformerAccountId()).thenReturn(UUID.randomUUID());
+        when(pending.getStatus()).thenReturn(ParaclinicalOrderDetailStatus.PENDING_RESULT);
+
+        assertCode(catchThrowable(() -> service.get(TECHNICIAN_ID, detailId)), ErrorCode.ACCESS_DENIED);
+        verifyNoInteractions(technicianQueueService, medicalServiceRepository);
+    }
+
+    @Test
+    void refusesACompletedResultToATechnicianOfAnotherRoom() {
+        ParaclinicalOrderDetail completed = mock(ParaclinicalOrderDetail.class);
+        UUID roomId = UUID.randomUUID();
+        when(orderDetailRepository.findById(detailId)).thenReturn(Optional.of(completed));
+        when(completed.getPerformerAccountId()).thenReturn(UUID.randomUUID());
+        when(completed.getStatus()).thenReturn(ParaclinicalOrderDetailStatus.COMPLETED);
+        when(completed.getRoomId()).thenReturn(roomId);
+        when(technicianQueueService.isRoomMember(roomId, TECHNICIAN_ID)).thenReturn(false);
+
+        assertCode(catchThrowable(() -> service.get(TECHNICIAN_ID, detailId)), ErrorCode.ACCESS_DENIED);
+        verifyNoInteractions(medicalServiceRepository);
+    }
+
+    @Test
+    void letsThePerformerReprintOutsideTheDutyShift() {
+        labService();
+        LabResult result = submittedLabResult();
+        when(detail.getPerformerAccountId()).thenReturn(TECHNICIAN_ID);
+        when(detail.getMachidinh()).thenReturn("CD0002");
+        when(clinicFacilityRepository.findCurrent()).thenReturn(Optional.of(mock(ClinicFacility.class)));
+
+        catchThrowable(() -> service.recordPrint(TECHNICIAN_ID, detailId));
+
+        // in lai chi xet nguoi thuc hien, khong hoi ca truc / phan cong phong
+        verifyNoInteractions(technicianQueueService);
+        verify(result).recordPrint(NOW);
+        verify(auditLogService).recordBusinessChange(eq(TECHNICIAN_ID), eq(AuditLogAction.PRINT), eq("paraclinical_order_details"),
+                eq(detailId), eq("CD0002"), eq(Map.of("action", "PRINT_RESULT")), eq(NOW));
     }
 
     private static Throwable catchThrowable(org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {

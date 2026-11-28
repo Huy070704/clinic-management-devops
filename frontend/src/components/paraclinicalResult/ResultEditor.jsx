@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import {
@@ -82,6 +82,9 @@ export function ResultEditor({ order: initialOrder, api, children }) {
   const [submitError, setSubmitError] = useState('');
   const [confirm, setConfirm] = useState(null);
   const [showPreview, setShowPreview] = useState(false);
+  // mo tu tab "Da hoan thanh" bang nut In lai: phieu luon ghi "BAN SAO" va in ngay (UC-68 AF-01)
+  const [reprintCopy] = useState(() => Boolean(location.state?.reprint));
+  const autoPrinted = useRef(false);
 
   const printForm = PRINT_FORMS[order.printForm] ?? PRINT_FORMS.LAB;
   const title = printForm.title.charAt(0) + printForm.title.slice(1).toLowerCase();
@@ -154,6 +157,14 @@ export function ResultEditor({ order: initialOrder, api, children }) {
       toast.error(resultErrorMessage(error));
     }
   };
+
+  useEffect(() => {
+    if (!reprintCopy || autoPrinted.current || !submitted || printBlocked) return;
+    autoPrinted.current = true;
+    // bo co reprint de tai lai trang khong in them lan nua
+    navigate(location.pathname, { replace: true, state: { ...location.state, reprint: false } });
+    print();
+  });
 
   // dien mau ket qua binh thuong
   const applyTemplate = () => {
@@ -336,13 +347,13 @@ export function ResultEditor({ order: initialOrder, api, children }) {
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#127e7a] hover:bg-[#0e6b67] rounded-xl cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              {order.printCount ? 'In lại (bản sao)' : 'In phiếu kết quả'}
+              {order.printCount || reprintCopy ? 'In lại (bản sao)' : 'In phiếu kết quả'}
             </button>
           )}
         >
           <div className="border border-slate-200 rounded-xl overflow-auto bg-slate-100 p-4">
             <div className="shadow-md w-fit mx-auto">
-              <ResultPrintView order={order} form={saveable} />
+              <ResultPrintView order={order} form={saveable} copy={reprintCopy} />
             </div>
           </div>
         </ResultSection>

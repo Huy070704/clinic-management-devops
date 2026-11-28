@@ -83,6 +83,20 @@ export const technicianApi = {
     return apiClient.request(`/technician/results${queryString}`, { signal });
   },
 
+  /** Tab "Đã hoàn thành" (UC-67, UC-68): one page of the room's completed services plus the filter options. */
+  async getCompletedResults({ roomId, search, fromDate, toDate, doctorRoom, performerId, page = 0, size = 20 } = {}, signal) {
+    const query = new URLSearchParams();
+    if (roomId) query.set('roomId', roomId);
+    if (search && search.trim()) query.set('search', search.trim());
+    if (fromDate) query.set('fromDate', fromDate);
+    if (toDate) query.set('toDate', toDate);
+    if (doctorRoom && doctorRoom !== 'ALL') query.set('doctorRoom', doctorRoom);
+    if (performerId && performerId !== 'ALL') query.set('performerId', performerId);
+    query.set('page', String(page));
+    query.set('size', String(size));
+    return apiClient.request(`/technician/completed-results?${query.toString()}`, { signal });
+  },
+
   async getQueueDetail(detailId, signal) {
     return apiClient.request(`/technician/queue/${detailId}`, { signal });
   },

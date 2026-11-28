@@ -1,5 +1,7 @@
 package clinic.backend.service.impl;
 
+import java.text.Collator;
+import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -24,6 +26,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import clinic.backend.dto.request.ReturnParaclinicalOrderToWaitingRequest;
+import clinic.backend.dto.response.PageResponse;
+import clinic.backend.dto.response.TechnicianCompletedItemResponse;
+import clinic.backend.dto.response.TechnicianCompletedResultResponse;
 import clinic.backend.dto.response.TechnicianPendingItemResponse;
 import clinic.backend.dto.response.TechnicianPendingResultResponse;
 import clinic.backend.dto.response.TechnicianPendingStatsResponse;
@@ -736,6 +741,186 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                 .toList();
 
         return new TechnicianPendingResultResponse(statsResponse, filtered, canManage);
+    }
+
+    static final int MAX_COMPLETED_PAGE_SIZE = 100;
+
+    // Tab "Da hoan thanh" (UC-67, UC-68): ca COMPLETED cua phong KTV phu trach, loc theo ngay gui KQ (gio VN)
+    @Override
+    @Transactional(readOnly = true)
+    public TechnicianCompletedResultResponse getCompletedResults(
+            UUID roomId, String search, LocalDate fromDate, LocalDate toDate, String doctorRoom, UUID performerId,
+            int page, int size, UUID currentUserId) {
+        LocalDate today = LocalDate.now(clock.withZone(CLINIC_ZONE));
+        LocalDate from = fromDate != null ? fromDate : (toDate != null ? toDate : today);
+        LocalDate to = toDate != null ? toDate : (fromDate != null ? fromDate : today);
+        validateCompletedFilters(search, from, to, page, size);
+
+        UUID targetRoomId = roomId;
+        if (targetRoomId == null) {
+            List<TechnicianRoomResponse> userRooms = getTechnicianRooms(currentUserId);
+            targetRoomId = userRooms.isEmpty() ? null : userRooms.getFirst().id();
+        }
+        if (targetRoomId == null || !isRoomMember(targetRoomId, currentUserId)) {
+            return new TechnicianCompletedResultResponse(
+                    new PageResponse<>(List.of(), new PageResponse.PageMetadata(page, size, 0, 0)), List.of(), List.of());
+        }
+
+        Instant fromInstant = from.atStartOfDay(CLINIC_ZONE).toInstant();
+        Instant toInstant = to.plusDays(1).atStartOfDay(CLINIC_ZONE).toInstant();
+        List<ParaclinicalOrderDetail> details = paraclinicalOrderDetailRepository
+                .findCompletedByRoomSubmittedBetween(targetRoomId, fromInstant, toInstant);
+
+        List<UUID> detailIds = details.stream().map(ParaclinicalOrderDetail::getId).toList();
+        Map<UUID, Instant> submittedAt = new HashMap<>();
+        if (!detailIds.isEmpty()) {
+            labResultRepository.findByOrderDetailIdIn(detailIds).stream()
+                    .filter(result -> result.getSubmittedAt() != null)
+                    .forEach(result -> submittedAt.put(result.getOrderDetailId(), result.getSubmittedAt()));
+            imagingResultRepository.findByOrderDetailIdIn(detailIds).stream()
+                    .filter(result -> result.getSubmittedAt() != null)
+                    .forEach(result -> submittedAt.put(result.getOrderDetailId(), result.getSubmittedAt()));
+        }
+
+        Set<UUID> recordIds = details.stream().map(d -> d.getOrder().getMedicalRecordId()).collect(Collectors.toSet());
+        Map<UUID, MedicalRecord> recordMap = medicalRecordRepository.findAllById(recordIds).stream()
+                .collect(Collectors.toMap(MedicalRecord::getId, Function.identity()));
+        Set<UUID> visitIds = recordMap.values().stream().map(MedicalRecord::getVisitId).collect(Collectors.toSet());
+        Map<UUID, Visit> visitMap = visitRepository.findAllById(visitIds).stream()
+                .collect(Collectors.toMap(Visit::getId, Function.identity()));
+        Set<UUID> patientIds = visitMap.values().stream().map(Visit::getPatientId).collect(Collectors.toSet());
+        Map<UUID, Patient> patientMap = patientRepository.findAllById(patientIds).stream()
+                .collect(Collectors.toMap(Patient::getId, Function.identity()));
+
+        // KTV de loc: KTV dang thuoc phong + KTV da gui KQ trong khoang ngay (ke ca KTV cu) + chinh minh
+        Set<UUID> staffIds = new HashSet<>();
+        staffRoomAssignmentRepository.findAllByRoomIdAndRemovedAtIsNull(targetRoomId)
+                .forEach(assignment -> staffIds.add(assignment.getStaffAccountId()));
+        Set<UUID> performerIds = details.stream().map(ParaclinicalOrderDetail::getPerformerAccountId)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        staffIds.addAll(performerIds);
+        Map<UUID, StaffAccount> staffMap = staffAccountRepository.findAllById(staffIds).stream()
+                .collect(Collectors.toMap(StaffAccount::getId, Function.identity()));
+        Optional<StaffAccount> currentStaff = currentUserId == null
+                ? Optional.empty() : staffAccountRepository.findById(currentUserId);
+
+        List<TechnicianCompletedItemResponse> allItems = new ArrayList<>();
+        for (ParaclinicalOrderDetail detail : details) {
+            ParaclinicalOrder order = detail.getOrder();
+            MedicalRecord record = recordMap.get(order.getMedicalRecordId());
+            Visit visit = record != null ? visitMap.get(record.getVisitId()) : null;
+            Patient patient = visit != null ? patientMap.get(visit.getPatientId()) : null;
+            StaffAccount performer = detail.getPerformerAccountId() == null
+                    ? null : staffMap.get(detail.getPerformerAccountId());
+            boolean insured = (visit != null && visit.getDoituongbnLoai() == VisitDoituongbnLoai.BHYT)
+                    || order.getDoituongbn() == 1;
+            String gender = patient == null ? "Khác" : switch (patient.getGioitinh()) {
+                case 1 -> "Nam";
+                case 2 -> "Nữ";
+                default -> "Khác";
+            };
+            allItems.add(new TechnicianCompletedItemResponse(
+                    detail.getId(),
+                    detail.getMachidinh(),
+                    detail.getRoomId(),
+                    patient != null ? patient.getMabenhnhan() : "—",
+                    patient != null ? patient.getHoten() : "—",
+                    patient != null && patient.getNgaysinh() != null ? patient.getNgaysinh().getYear() : null,
+                    gender,
+                    insured ? "BHYT" : "Dịch vụ",
+                    visit != null ? visit.getMabhyt() : null,
+                    patient != null ? patient.getCccdSo() : null,
+                    detail.getTenchidinh(),
+                    order.getNoichidinh(),
+                    detail.getPerformerAccountId(),
+                    performer != null ? staffDisplayName(performer.getAcademicTitle(), performer.getFullName()) : "—",
+                    submittedAt.get(detail.getId()),
+                    // UC-68 EF-02: chi KTV thuc hien moi in lai (khong xet ca truc)
+                    currentUserId != null && currentUserId.equals(detail.getPerformerAccountId())
+            ));
+        }
+
+        Collator collator = Collator.getInstance(Locale.forLanguageTag("vi"));
+        List<String> doctorRooms = allItems.stream().map(TechnicianCompletedItemResponse::doctorRoom)
+                .filter(Objects::nonNull).filter(room -> !room.isBlank()).distinct()
+                .sorted(collator).toList();
+
+        String query = search == null || search.isBlank() ? null : foldSearch(search.strip());
+        boolean anyDoctorRoom = doctorRoom == null || doctorRoom.isBlank() || "ALL".equalsIgnoreCase(doctorRoom);
+        List<TechnicianCompletedItemResponse> filtered = allItems.stream()
+                .filter(item -> query == null || matchesCompletedSearch(item, query))
+                .filter(item -> anyDoctorRoom || Objects.equals(item.doctorRoom(), doctorRoom))
+                .filter(item -> performerId == null || performerId.equals(item.performerId()))
+                .sorted(Comparator.comparing(TechnicianCompletedItemResponse::submittedAt,
+                                Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(TechnicianCompletedItemResponse::id))
+                .toList();
+
+        int total = filtered.size();
+        int fromIndex = (int) Math.min((long) page * size, total);
+        int toIndex = Math.min(fromIndex + size, total);
+        PageResponse<TechnicianCompletedItemResponse> results = new PageResponse<>(
+                filtered.subList(fromIndex, toIndex),
+                new PageResponse.PageMetadata(page, size, total, (total + size - 1) / size));
+
+        // "<Ho ten> (Toi)" dung dau, sau do cac KTV khac theo ten
+        List<TechnicianCompletedResultResponse.Performer> performers = new ArrayList<>();
+        currentStaff.filter(staff -> staff.getRole() == Role.TECHNICIAN).ifPresent(staff -> performers.add(
+                new TechnicianCompletedResultResponse.Performer(
+                        staff.getId(), staffDisplayName(staff.getAcademicTitle(), staff.getFullName()), true)));
+        staffMap.values().stream()
+                .filter(staff -> !staff.getId().equals(currentUserId))
+                .filter(staff -> staff.getRole() == Role.TECHNICIAN || performerIds.contains(staff.getId()))
+                .map(staff -> new TechnicianCompletedResultResponse.Performer(
+                        staff.getId(), staffDisplayName(staff.getAcademicTitle(), staff.getFullName()), false))
+                .sorted(Comparator.comparing(TechnicianCompletedResultResponse.Performer::name, collator))
+                .forEach(performers::add);
+
+        return new TechnicianCompletedResultResponse(results, performers, doctorRooms);
+    }
+
+    // KTV thuoc phong: dang truc / duoc phan cong phong co dinh / co lich truc tu hom nay; ADMIN xem moi phong
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isRoomMember(UUID roomId, UUID staffId) {
+        if (roomId == null || staffId == null) {
+            return false;
+        }
+        QueueAccess access = queueAccess(staffId);
+        return access.role == Role.ADMIN
+                || (access.isTechnician() && (access.canManageRoom(roomId) || access.canObserveRoom(roomId)));
+    }
+
+    private static void validateCompletedFilters(String search, LocalDate from, LocalDate to, int page, int size) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        if (search != null && search.strip().length() > MAX_SEARCH_LENGTH) {
+            errors.put("search", "TOO_LONG");
+        }
+        if (from.isAfter(to)) {
+            errors.put("fromDate", "AFTER_TO_DATE");
+        }
+        if (page < 0) {
+            errors.put("page", "INVALID_FORMAT");
+        }
+        if (size < 1 || size > MAX_COMPLETED_PAGE_SIZE) {
+            errors.put("size", "INVALID_FORMAT");
+        }
+        if (!errors.isEmpty()) {
+            throw new AppException(ErrorCode.REQUEST_PARAMETER_INVALID, errors);
+        }
+    }
+
+    private static boolean matchesCompletedSearch(TechnicianCompletedItemResponse item, String query) {
+        return java.util.stream.Stream.of(item.patientId(), item.orderCode(), item.patientName(), item.cccd(),
+                        item.insuranceNumber(), item.serviceName())
+                .filter(Objects::nonNull)
+                .anyMatch(value -> foldSearch(value).contains(query));
+    }
+
+    // chu thuong + bo dau tieng Viet: "Nguyễn Đức" -> "nguyen duc"
+    static String foldSearch(String text) {
+        String lower = text.toLowerCase(Locale.ROOT).replace('đ', 'd');
+        return Normalizer.normalize(lower, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
     }
 
     // Lấy thông tin chi tiết một y lệnh cận lâm sàng kèm hồ sơ bệnh án và tiền sử bệnh

@@ -1,10 +1,12 @@
 package clinic.backend.controller;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 import clinic.backend.dto.request.ReturnParaclinicalOrderToWaitingRequest;
 import clinic.backend.dto.response.ApiResponse;
+import clinic.backend.dto.response.TechnicianCompletedResultResponse;
 import clinic.backend.dto.response.TechnicianDashboardResponse;
 import clinic.backend.dto.response.TechnicianPendingResultResponse;
 import clinic.backend.dto.response.TechnicianQueueItemResponse;
@@ -17,6 +19,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -82,6 +85,25 @@ public class TechnicianQueueController {
     ) {
         UUID currentUserId = jwt != null ? StaffPrincipal.from(jwt).accountId() : null;
         return ApiResponse.success(technicianQueueService.getPendingResults(roomId, search, status, doctorRoom, currentUserId));
+    }
+
+    @GetMapping("/completed-results")
+    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
+    @Operation(summary = "Tab Đã hoàn thành: ca đã gửi kết quả của phòng, lọc theo ngày gửi, phòng khám chỉ định, KTV")
+    public ApiResponse<TechnicianCompletedResultResponse> getCompletedResults(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) UUID roomId,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) String doctorRoom,
+            @RequestParam(required = false) UUID performerId,
+            @RequestParam(required = false, defaultValue = "0") Integer page,
+            @RequestParam(required = false, defaultValue = "20") Integer size
+    ) {
+        UUID currentUserId = jwt != null ? StaffPrincipal.from(jwt).accountId() : null;
+        return ApiResponse.success(technicianQueueService.getCompletedResults(
+                roomId, search, fromDate, toDate, doctorRoom, performerId, page, size, currentUserId));
     }
 
     @GetMapping("/queue/{detailId}")
