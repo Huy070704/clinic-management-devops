@@ -19,9 +19,7 @@ import {
 import { toast } from 'sonner';
 
 import { MetricCard } from '../../components/shared/MetricCard';
-import { ReturnToWaitingDialog } from '../../components/technician';
 import { CompletedResultsTab } from '../../components/technician/CompletedResultsTab';
-import { performErrorMessage } from '../../components/technician/performOrder';
 import { technicianApi } from '../../apis/technicianApi';
 
 /**
@@ -61,9 +59,6 @@ export function ParaclinicalResultListPage() {
   const location = useLocation();
   const [activeTab, setActiveTab] = useState(() => (location.state?.tab === 'COMPLETED' ? 'COMPLETED' : 'PENDING'));
   const initialCompletedFilters = location.state?.completedFilters ?? null;
-
-  // 4. Modal trả chỉ định về hàng chờ (UC-66 AF-02)
-  const [orderToReturn, setOrderToReturn] = useState(null);
 
   // Debounce ô tìm kiếm 300ms
   useEffect(() => {
@@ -215,33 +210,6 @@ export function ParaclinicalResultListPage() {
         baseOrderCode: order.baseOrderCode || order.orderCode,
       },
     });
-  };
-
-  // Thao tác mở hộp thoại trả bệnh nhân về hàng chờ (giữ nguyên STT)
-  const handleReturnToWaiting = (order, e) => {
-    e?.stopPropagation();
-    const ownServices = order.services.filter((service) => service.isPerformer);
-    const targetService = ownServices[0];
-    if (!targetService) return;
-    setOrderToReturn({
-      ...order,
-      id: targetService.id,
-      serviceName:
-        ownServices.length > 1
-          ? `${ownServices[0].serviceName} (+${ownServices.length - 1} dịch vụ)`
-          : ownServices[0].serviceName,
-    });
-  };
-
-  const handleConfirmReturn = async (order, reason) => {
-    try {
-      await technicianApi.returnToWaiting(order.id, reason);
-      toast.success(`Đã trả bệnh nhân ${order.patientName} về hàng chờ (giữ nguyên STT).`);
-      setOrderToReturn(null);
-      await loadResults(currentRoomId, { silent: true });
-    } catch (err) {
-      toast.error(performErrorMessage(err));
-    }
   };
 
   const stats = resultsData.stats || { total: 0, pending: 0, draft: 0, overdue: 0 };
@@ -761,19 +729,6 @@ export function ParaclinicalResultListPage() {
                               <span>Nhập kết quả</span>
                             </button>
                           )}
-
-                          {/* Nút phụ – Trả về hàng chờ (UC-66 AF-02) */}
-                          {order.services.some((service) => service.isPerformer) && (
-                            <button
-                              type="button"
-                              onClick={(e) => handleReturnToWaiting(order, e)}
-                              className="w-[82px] h-7 px-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 active:scale-[0.98] text-amber-800 font-semibold text-[10.5px] inline-flex items-center justify-center gap-1 transition-all cursor-pointer shadow-2xs shrink-0"
-                              title="Trả bệnh nhân về hàng chờ (giữ nguyên STT)"
-                            >
-                              <RotateCcw className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                              <span>Trả về</span>
-                            </button>
-                          )}
                         </div>
                       </td>
                     </tr>
@@ -797,14 +752,6 @@ export function ParaclinicalResultListPage() {
       </div>
       </div>
       )}
-
-      {/* UC-66 AF-02: TRẢ BỆNH NHÂN VỀ HÀNG CHỜ */}
-      <ReturnToWaitingDialog
-        key={orderToReturn?.id ?? 'none'}
-        order={orderToReturn}
-        onClose={() => setOrderToReturn(null)}
-        onConfirm={handleConfirmReturn}
-      />
     </div>
   );
 }
