@@ -1,73 +1,68 @@
 package clinic.backend.service.impl;
 
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
 import clinic.backend.dto.request.ExportMedicalRecordDataRequest;
 import clinic.backend.dto.response.ExportMedicalRecordDataResponse;
-import clinic.backend.entity.Conclusion;
 import clinic.backend.entity.ExportLog;
 import clinic.backend.entity.MedicalRecord;
 import clinic.backend.entity.Patient;
 import clinic.backend.entity.RecordArchive;
-import clinic.backend.entity.StaffAccount;
 import clinic.backend.entity.Visit;
 import clinic.backend.enums.AuditLogAction;
 import clinic.backend.enums.ErrorCode;
 import clinic.backend.enums.ExportFormat;
 import clinic.backend.enums.ExportLogPurpose;
 import clinic.backend.enums.MedicalRecordStatus;
-import clinic.backend.enums.RecordArchiveRetentionCategory;
 import clinic.backend.exceptions.AppException;
-import clinic.backend.repository.ConclusionRepository;
 import clinic.backend.repository.ExportLogRepository;
 import clinic.backend.repository.MedicalRecordRepository;
 import clinic.backend.repository.PatientRepository;
 import clinic.backend.repository.RecordArchiveRepository;
-import clinic.backend.repository.StaffAccountRepository;
 import clinic.backend.repository.VisitRepository;
 import clinic.backend.service.AuditLogService;
 import clinic.backend.service.MedicalRecordDataExportService;
+import clinic.backend.utils.Cv365XmlSerializer;
 import clinic.backend.utils.UuidV7Generator;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Dịch vụ xử lý nghiệp vụ xuất dữ liệu hồ sơ bệnh án (UC-80 / BR-43).
  * Xuất hồ sơ bệnh án điện tử đã đóng sang định dạng XML hoặc JSON tuân thủ theo
- * cấu trúc quy chuẩn của Công văn 365/TTYQG-GPQLCL và Luật Lưu trữ 2024.
- *
- * <p>Quy trình nghiệp vụ bao gồm:
- * 1. Kiểm tra tính hợp lệ của tham số yêu cầu và quyền/trạng thái hồ sơ bệnh án (phải là CLOSED).
- * 2. Xác thực thông tin gói lưu trữ điện tử (RecordArchive) và thông tin người nhận theo mục đích xuất.
- * 3. Tái tạo ngữ cảnh Closing và ủy thác cho ArchivePackageBuilder tạo dữ liệu XML/JSON.
- * 4. Tính toán mã băm toàn vẹn SHA-256 cho nội dung file xuất.
- * 5. Lưu nhật ký xuất dữ liệu (ExportLog) và ghi vết kiểm toán (AuditLog) theo quy định bảo mật y tế.
- * 6. Đóng gói kết quả trả về gồm tên file, kiểu MIME, mảng byte dữ liệu, mã SHA-256 và định dạng xuất.
+ * cấu trúc quy chuẩn của Công văn 365/TTYQG-GPQLCL và Luật Lưu trữ 2024,
+ * đọc trực tiếp từ gói lưu trữ đóng băng (RecordArchive) và đối chiếu SHA-256 trước khi xuất.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExportService {
 
     private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final String SPEC_VERSION = "CV365/2025";
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final TypeReference<LinkedHashMap<String, Object>> PAYLOAD_TYPE = new TypeReference<>() {};
 
     private final MedicalRecordRepository medicalRecordRepository;
     private final VisitRepository visitRepository;
     private final PatientRepository patientRepository;
-    private final StaffAccountRepository staffAccountRepository;
-    private final ConclusionRepository conclusionRepository;
     private final RecordArchiveRepository recordArchiveRepository;
     private final ExportLogRepository exportLogRepository;
-    private final ArchivePackageBuilder archivePackageBuilder;
+    private final ExportFailureRecorder failureRecorder;
+    private final ArchiveStore archiveStore;
     private final AuditLogService auditLogService;
     private final UuidV7Generator ids;
     private final Clock clock;
@@ -109,9 +104,6 @@ public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExpo
 
         Visit visit = visitRepository.findById(record.getVisitId()).orElse(null);
         Patient patient = visit != null ? patientRepository.findById(visit.getPatientId()).orElse(null) : null;
-        Conclusion conclusion = conclusionRepository.findByMedicalRecordId(record.getId()).orElse(null);
-        UUID doctorAccountId = record.getClosedByAccountId() != null ? record.getClosedByAccountId() : actorAccountId;
-        StaffAccount doctor = staffAccountRepository.findById(doctorAccountId).orElse(null);
 
         ExportLogPurpose purpose = request.purpose() != null ? request.purpose() : ExportLogPurpose.LIEN_THONG;
         String rawRecipient = request.recipient() == null || request.recipient().isBlank() ? null : request.recipient().strip();
@@ -242,41 +234,31 @@ public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExpo
         String recipient = resolvedRecipient;
 
         String sovaovien = visit != null ? visit.getSovaovien() : record.getSoba();
-        String soluutru = record.getSoluutru() != null && !record.getSoluutru().isBlank()
-                ? record.getSoluutru()
-                : archive.getSoluutru();
-        Instant closedAt = record.getClosedAt() != null ? record.getClosedAt() : clock.instant();
+        Instant now = clock.instant();
 
-        RecordArchiveRetentionCategory retentionCategory = archive.getRetentionCategory() != null ? archive.getRetentionCategory() : RecordArchiveRetentionCategory.STANDARD;
-        LocalDate expiresOn = archive.getExpiresOn() != null ? archive.getExpiresOn() : LocalDate.of(closedAt.atZone(CLINIC_ZONE).getYear() + 10, 12, 31);
-
-        ArchivePackageBuilder.Closing closing = new ArchivePackageBuilder.Closing(
-                visit, patient, record, conclusion, doctor, soluutru, closedAt, retentionCategory, expiresOn
-        );
+        // Đọc từ gói lưu trữ đóng băng và đối chiếu SHA-256 (không dựng lại từ bảng DB sống)
+        byte[] frozenPackage = readFrozenPackage(archive, record, sovaovien, request.format(), purpose, recipient, actorAccountId, now);
 
         byte[] content;
         String contentType;
         String extension;
 
         if (request.format() == ExportFormat.XML) {
-            content = archivePackageBuilder.buildXml(closing);
+            LinkedHashMap<String, Object> payload = parseFrozenPayload(
+                    frozenPackage, archive, record, sovaovien, purpose, recipient, actorAccountId, now);
+            content = Cv365XmlSerializer.serialize(payload);
             contentType = "application/xml; charset=UTF-8";
             extension = "xml";
         } else {
-            content = archivePackageBuilder.build(closing);
+            content = frozenPackage;
             contentType = "application/json; charset=UTF-8";
             extension = "json";
         }
 
-        String sha256;
-        try {
-            sha256 = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("Cannot compute SHA-256", e);
-        }
+        String sha256 = ArchiveStore.sha256(content);
 
         UUID exportLogId = ids.next();
-        ExportLog log = ExportLog.dataExport(
+        ExportLog exportLog = ExportLog.dataExport(
                 exportLogId,
                 record.getId(),
                 sovaovien,
@@ -285,11 +267,11 @@ public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExpo
                 recipient,
                 null,
                 sha256,
-                "CV365/2025",
+                SPEC_VERSION,
                 actorAccountId,
-                clock.instant()
+                now
         );
-        exportLogRepository.save(log);
+        exportLogRepository.save(exportLog);
 
         if (actorAccountId != null) {
             auditLogService.recordBusinessChange(
@@ -305,7 +287,7 @@ public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExpo
                             "sha256", sha256,
                             "exportLogId", exportLogId.toString()
                     ),
-                    clock.instant()
+                    now
             );
         }
 
@@ -318,5 +300,43 @@ public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExpo
                 request.format(),
                 request.purpose()
         );
+    }
+
+    private byte[] readFrozenPackage(RecordArchive archive, MedicalRecord record, String sovaovien,
+                                     ExportFormat format, ExportLogPurpose purpose, String recipient,
+                                     UUID actorAccountId, Instant now) {
+        byte[] content;
+        try {
+            content = archiveStore.read(archive.getPackageUri());
+        } catch (UncheckedIOException | IllegalArgumentException exception) {
+            log.error("UC-80 archive package unreadable [archiveId={}]", archive.getId(), exception);
+            throw failExport(record, sovaovien, format, purpose, recipient, actorAccountId, now, "PACKAGE_UNREADABLE");
+        }
+        if (!ArchiveStore.sha256(content).equals(archive.getPackageSha256())) {
+            log.error("UC-80 archive package hash mismatch [archiveId={}]", archive.getId());
+            throw failExport(record, sovaovien, format, purpose, recipient, actorAccountId, now, "PACKAGE_HASH_MISMATCH");
+        }
+        return content;
+    }
+
+    private LinkedHashMap<String, Object> parseFrozenPayload(byte[] frozenPackage, RecordArchive archive,
+                                                             MedicalRecord record, String sovaovien,
+                                                             ExportLogPurpose purpose, String recipient,
+                                                             UUID actorAccountId, Instant now) {
+        try {
+            return JSON.readValue(frozenPackage, PAYLOAD_TYPE);
+        } catch (IOException exception) {
+            log.error("UC-80 archive package is not valid JSON [archiveId={}]", archive.getId(), exception);
+            throw failExport(record, sovaovien, ExportFormat.XML, purpose, recipient, actorAccountId, now, "PACKAGE_INVALID");
+        }
+    }
+
+    private AppException failExport(MedicalRecord record, String sovaovien, ExportFormat format,
+                                    ExportLogPurpose purpose, String recipient, UUID actorAccountId,
+                                    Instant now, String reason) {
+        failureRecorder.record(ExportLog.failed(
+                ids.next(), record.getId(), sovaovien, format, purpose, recipient,
+                SPEC_VERSION, reason, actorAccountId, now));
+        return new AppException(ErrorCode.EXPORT_FAILED);
     }
 }

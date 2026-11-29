@@ -257,11 +257,16 @@ public class Form15Bv1Renderer {
         html.append("<p><span class=\"b\">3. Chẩn đoán ra viện:</span></p><p>- Bệnh chính: ")
                 .append(escape(mainName)).append(" &#160; Mã: ").append(boxes(text(treatment, "maicd"), 4)).append("</p>");
         html.append("<p>- Bệnh kèm theo <span class=\"i\">(nếu có)</span>:</p>");
-        JsonNode names = treatment.path("tenicd_khac");
-        JsonNode codes = treatment.path("maicd_khac");
-        for (int index = 0; index < names.size(); index++) {
-            html.append("<p>&#160; ").append(escape(names.get(index).asText(""))).append(" &#160; Mã: ")
-                    .append(boxes(codes.path(index).asText(""), 4)).append("</p>");
+        List<String> names = diagnosisList(treatment.path("tenicd_khac"));
+        List<String> codes = diagnosisList(treatment.path("maicd_khac"));
+        int count = Math.max(names.size(), codes.size());
+        for (int index = 0; index < count; index++) {
+            String name = index < names.size() ? names.get(index) : "";
+            String code = index < codes.size() ? codes.get(index) : "";
+            if (!name.isEmpty() || !code.isEmpty()) {
+                html.append("<p>&#160; ").append(escape(name)).append(" &#160; Mã: ")
+                        .append(boxes(code, 4)).append("</p>");
+            }
         }
         html.append("<p><span class=\"b\">4. Phương pháp điều trị:</span> ")
                 .append(multiline(text(treatment, "huongdieutri"))).append("</p>");
@@ -327,19 +332,31 @@ public class Form15Bv1Renderer {
                 continue;
             }
             List<String> abnormal = new ArrayList<>();
+            List<String> unclassified = new ArrayList<>();
             String time = "";
             for (JsonNode line : lines) {
                 if (time.isEmpty()) {
                     time = text(line, "ngayketqua");
                 }
-                if ("1".equals(text(line, "ketquabatthuong"))) {
-                    String range = text(line, "trisothamchieu");
-                    abnormal.add(join(" ", text(line, "pkqxn_tenxetnghiem"), text(line, "ketqua"), text(line, "donvi"))
-                            + (range.isEmpty() ? "" : " (tham chiếu " + range + ")"));
+                String flag = text(line, "ketquabatthuong");
+                String range = text(line, "trisothamchieu");
+                String summaryLine = join(" ", text(line, "pkqxn_tenxetnghiem"), text(line, "ketqua"), text(line, "donvi"))
+                        + (range.isEmpty() ? "" : " (tham chiếu " + range + ")");
+                if ("1".equals(flag)) {
+                    abnormal.add(summaryLine);
+                } else if (!"0".equals(flag)) {
+                    unclassified.add(summaryLine);
                 }
             }
-            entries.add(new Entry(time, names.getOrDefault(code, code) + ": "
-                    + (abnormal.isEmpty() ? "trong giới hạn bình thường" : String.join("; ", abnormal))));
+            String detailText;
+            if (!abnormal.isEmpty()) {
+                detailText = String.join("; ", abnormal);
+            } else if (!unclassified.isEmpty()) {
+                detailText = String.join("; ", unclassified) + " (chưa có khoảng tham chiếu)";
+            } else {
+                detailText = "trong giới hạn bình thường";
+            }
+            entries.add(new Entry(time, names.getOrDefault(code, code) + ": " + detailText));
         }
         if (entries.isEmpty()) {
             return List.of("Không có kết quả cận lâm sàng.");
@@ -468,6 +485,29 @@ public class Form15Bv1Renderer {
 
     private static String para(String value) {
         return "<p>" + multiline(value) + "</p>";
+    }
+
+    /** Đọc danh sách bệnh kèm theo từ gói lưu trữ (chuỗi phân cách ';' theo CV 365 hoặc mảng JSON). */
+    private static List<String> diagnosisList(JsonNode node) {
+        if (node == null || node.isMissingNode() || node.isNull()) {
+            return List.of();
+        }
+        if (node.isArray()) {
+            List<String> items = new ArrayList<>(node.size());
+            for (JsonNode item : node) {
+                items.add(item.asText("").strip());
+            }
+            return items;
+        }
+        String raw = node.asText("");
+        if (raw.isBlank()) {
+            return List.of();
+        }
+        List<String> items = new ArrayList<>();
+        for (String part : raw.split(";", -1)) {
+            items.add(part.strip());
+        }
+        return items;
     }
 
     /** "Tình trạng người bệnh ra viện": a former code (archives before V63) as its label, otherwise the text as is. */

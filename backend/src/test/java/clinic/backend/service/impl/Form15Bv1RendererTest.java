@@ -133,4 +133,47 @@ class Form15Bv1RendererTest {
             assertThat(document.getNumberOfPages()).isEqualTo(2);
         }
     }
+
+    @Test
+    void rendersSecondaryDiagnosesStoredAsSemicolonSeparatedStrings() throws Exception {
+        JsonNode archiveWithStringSecondary = json.readTree("""
+                {"DuLieuChu":{"tencskcb":"Phòng khám Đa khoa An Bình","soluutru":"LT-DK0000000002",
+                  "thoidiemdonghoso":"202611171030"},
+                 "HoSoBenhAn":{
+                  "ThongTinBenhNhan":{"soba":"BA-DK0000000002","tenkhoa":"Khoa Khám bệnh","hoten":"TRẦN THỊ BÌNH",
+                    "ngaysinh":"19850510","tuoi":41,"gioitinh":1,"doituongbn_loai":"VIEN_PHI",
+                    "thoigianvaovien":"202611170805"},
+                  "ThongTinVaoVien":{"bacsikhambenh":"BS Lê Khám","denkhambenhluc":"202611170810"},
+                  "ThongTinDieuTri":{"bacsidieutri":"BS Lê Khám","ngayravien":"20261117","chandoan":"Viêm phổi",
+                    "maicd":"J18","tenicd":"Viêm phổi, không đặc hiệu",
+                    "tenicd_khac":"Đái tháo đường type 2;Tăng huyết áp vô căn",
+                    "maicd_khac":"E11;I10",
+                    "huongdieutri":"Điều trị ngoại trú","tinhtrangravien":{"ketquadieutri":"Đỡ"}},
+                  "YLenhThuocVatTu":{"danhsach":[]},
+                  "PhieuChiDinh":{"danhsach":[]},
+                  "KetQuaChanDoanHinhAnh":{"danhsach":[]},
+                  "KetQuaXetNghiem":{"danhsach":[]}},
+                 "extensions":{}}
+                """);
+
+        String html = renderer.html(archiveWithStringSecondary, STAMP);
+        assertThat(html).contains("Đái tháo đường type 2", "Tăng huyết áp vô căn", ">E<", ">1<", ">I<", ">0<");
+    }
+
+    @Test
+    void doesNotClaimNormalWhenLabResultHasNoReferenceRangeClassification() throws Exception {
+        JsonNode record = archive("{}",
+                "[{\"machidinh\":\"XN01\",\"tenchidinh\":\"Sinh hóa\",\"trangthai\":\"COMPLETED\"},"
+                        + "{\"machidinh\":\"XN02\",\"tenchidinh\":\"Huyết học\",\"trangthai\":\"COMPLETED\"}]",
+                "[]",
+                "[{\"danhsach\":[{\"machidinh\":\"XN01\",\"ngayketqua\":\"202611170900\","
+                        + "\"pkqxn_tenxetnghiem\":\"Glucose\",\"ketqua\":\"6.2\",\"donvi\":\"mmol/L\",\"ketquabatthuong\":null}]},"
+                        + "{\"danhsach\":[{\"machidinh\":\"XN02\",\"ngayketqua\":\"202611170905\","
+                        + "\"pkqxn_tenxetnghiem\":\"HGB\",\"ketqua\":\"140\",\"donvi\":\"g/L\",\"ketquabatthuong\":\"0\"}]}]")
+                .path("HoSoBenhAn");
+
+        assertThat(Form15Bv1Renderer.paraclinicalSummary(record)).containsExactly(
+                "Sinh hóa: Glucose 6.2 mmol/L (chưa có khoảng tham chiếu)",
+                "Huyết học: trong giới hạn bình thường");
+    }
 }
