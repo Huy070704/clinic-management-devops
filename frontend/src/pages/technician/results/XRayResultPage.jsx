@@ -1,9 +1,9 @@
 import { ResultEditor, ResultSection } from '../../../components/paraclinicalResult/ResultEditor';
 import {
-  ConclusionSection, FilesSection, RecommendationField, SignerField, TextAreaField,
+  ConclusionSection, RecommendationField, SignerField, TextAreaField,
 } from '../../../components/paraclinicalResult/ResultFields';
 
-// UC-67: phieu X-quang (mo ta, anh, ket luan)
+// UC-67: phieu X-quang (mo ta, ket luan); phieu mau khong co anh
 export function XRayResultPage({ order, api }) {
   return (
     <ResultEditor order={order} api={api}>
@@ -22,14 +22,6 @@ export function XRayResultPage({ order, api }) {
               error={errors.description}
             />
           </ResultSection>
-          <FilesSection
-            form={form}
-            set={set}
-            readOnly={readOnly}
-            required
-            error={errors.files} errors={errors}
-            description="Ảnh phim X-quang. Hai ảnh đầu tiên được in bên phải phần mô tả."
-          />
           <ConclusionSection form={form} set={set} errors={errors} readOnly={readOnly}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <RecommendationField form={form} set={set} readOnly={readOnly} />

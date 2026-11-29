@@ -1,5 +1,5 @@
 // UC-67: quy tac form ket qua: danh gia chi so, kiem tra du lieu, kiem tra file
-import { QUALITATIVE_OPTIONS, RESULT_TEMPLATES } from './resultMockData';
+import { QUALITATIVE_LABELS, QUALITATIVE_OPTIONS, RESULT_TEMPLATES } from './resultMockData';
 import { composeDescription, emptySections, normalSections, sectionsFor } from './resultSections';
 
 // anh: toi da 10 anh, chi JPG / PNG, moi anh toi da 10 MB
@@ -10,7 +10,7 @@ export const ACCEPTED_TYPES = ['image/jpeg', 'image/png'];
 // thong bao theo bang System Messages
 export const MSG = {
   required: (field) => `Vui lòng nhập ${field}.`, // MSG02
-  imageOrLinkRequired: 'Vui lòng tải lên ít nhất 1 ảnh kết quả hoặc nhập link xem phim (PACS).',  format: (field) => `${field} không đúng định dạng.`, // MSG05
+  imageRequired: 'Vui lòng tải lên ít nhất 1 ảnh kết quả.',  format: (field) => `${field} không đúng định dạng.`, // MSG05
   confirmSubmit: 'Bạn có chắc muốn gửi kết quả? Sau khi gửi, kết quả bị khóa và không thể sửa.', // MSG06
   notPerformer: 'Bạn không có quyền thực hiện thao tác này. Chỉ người thực hiện dịch vụ mới được nhập kết quả.', // MSG13
   submitted: 'Kết quả đã được gửi nên không thể sửa nữa.', // MSG61
@@ -37,6 +37,13 @@ export function isLab(order) {
   return order.kind === 'LAB';
 }
 
+// phieu co anh tren mau in: noi soi, sieu am (giong backend IMAGE_FORMS)
+export const IMAGE_FORMS = ['ENDOSCOPY', 'ULTRASOUND'];
+
+export function hasImages(order) {
+  return IMAGE_FORMS.includes(order.printForm);
+}
+
 // doi chuoi thanh so, nhan ca "6,2" va "6.2"; khong phai so thi null
 export function parseNumber(text) {
   const normalized = String(text ?? '').trim().replace(',', '.');
@@ -57,7 +64,14 @@ export function formatReference(ref) {
 }
 
 export function qualitativeLabel(value) {
-  return QUALITATIVE_OPTIONS.find((option) => option.value === value)?.label ?? value;
+  return QUALITATIVE_LABELS[value] ?? value;
+}
+
+// cac lua chon cua 1 chi so dinh tinh: lay tu allowedValues cua chi so (giong backend kiem tra khi gui)
+export function qualitativeOptions(parameter) {
+  const allowed = parameter?.allowedValues;
+  if (!Array.isArray(allowed) || allowed.length === 0) return QUALITATIVE_OPTIONS;
+  return allowed.map((value) => ({ value, label: qualitativeLabel(value) }));
 }
 
 // danh gia gia tri vua nhap: NORMAL / LOW / HIGH / ABNORMAL (giong backend)
@@ -91,7 +105,7 @@ export function emptyLabResult(order) {
 // form mo ta (hinh anh, tham do) rong
 export function emptyDescriptiveResult() {
   return {
-    technique: '', description: '', conclusion: '', recommendation: '', imageLink: '', readingDoctor: '', files: [],
+    technique: '', description: '', conclusion: '', recommendation: '', readingDoctor: '', files: [],
     instrumentId: '',
   };
 }
@@ -142,6 +156,9 @@ export function validateResult(order, form) {
         if (parameter.required !== false) errors[key] = 'Bắt buộc';
       } else if (parameter.valueType === 'NUMERIC' && parseNumber(value) === null) {
         errors[key] = 'Phải là số';
+      } else if (parameter.valueType === 'QUALITATIVE'
+        && !qualitativeOptions(parameter).some((option) => option.value === value)) {
+        errors[key] = 'Giá trị không hợp lệ';
       }
     });
   } else if (form.sections) {
@@ -154,14 +171,8 @@ export function validateResult(order, form) {
   if (TECHNIQUE_FORMS.includes(order.printForm) && !form.technique?.trim()) {
     errors.technique = MSG.required('kỹ thuật');
   }
-  // xet nghiem: khong co anh, khong co link
-  // chan doan hinh anh / tham do chuc nang (ke ca CT/MRI): tai anh len HOAC link PACS, it nhat 1 trong 2 (giong backend)
-  if (!isLab(order)) {
-    const link = form.imageLink?.trim();
-    if (!(form.files ?? []).length && !link) errors.files = MSG.imageOrLinkRequired;
-    // co nhap link thi phai dung dinh dang, giong backend (@Pattern, @Size 1024)
-    if (link && (!/^https?:\/\/\S+$/i.test(link) || link.length > 1024)) errors.imageLink = MSG.format('Link xem phim');
-  }
+  // noi soi, sieu am: bat buoc it nhat 1 anh (giong backend); phieu khac khong co anh
+  if (hasImages(order) && !(form.files ?? []).length) errors.files = MSG.imageRequired;
   if (!form.conclusion.trim()) errors.conclusion = MSG.required('kết luận');
   return errors;
 }

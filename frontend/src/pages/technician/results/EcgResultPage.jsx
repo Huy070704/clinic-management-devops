@@ -1,9 +1,9 @@
 import { ResultEditor, ResultSection } from '../../../components/paraclinicalResult/ResultEditor';
 import {
-  ConclusionSection, FilesSection, SectionFields, SignerField,
+  ConclusionSection, SectionFields, SignerField,
 } from '../../../components/paraclinicalResult/ResultFields';
 
-// UC-67: phieu dien tim (huyet ap + cac muc phan tich)
+// UC-67: phieu dien tim (huyet ap + cac muc phan tich); phieu mau khong co anh
 export function EcgResultPage({ order, api }) {
   return (
     <ResultEditor order={order} api={api}>
@@ -17,7 +17,6 @@ export function EcgResultPage({ order, api }) {
               <SignerField order={order} form={form} set={set} readOnly={readOnly} label="Bác sĩ ký phiếu" />
             </div>
           </ConclusionSection>
-          <FilesSection form={form} set={set} readOnly={readOnly} required error={errors.files} errors={errors} title="Bản ghi điện tim" description="Ảnh chụp bản ghi điện tim. Hai ảnh đầu tiên được in trên phiếu, giữa phần kết quả và kết luận." />
         </>
       )}
     </ResultEditor>

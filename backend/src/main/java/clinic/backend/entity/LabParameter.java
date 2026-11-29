@@ -1,5 +1,8 @@
 package clinic.backend.entity;
 
+import java.util.Arrays;
+import java.util.List;
+
 import clinic.backend.enums.LabParameterValueType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,6 +12,8 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -31,5 +36,14 @@ public class LabParameter extends VersionedEntity {
 
     @Column(name = "is_active", nullable = false)
     private boolean active;
+
+    /** Codes a QUALITATIVE result may take (V24 check: set only for QUALITATIVE parameters). */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "allowed_values", columnDefinition = "text[]")
+    private String[] allowedValues;
+
+    public List<String> allowedValueList() {
+        return allowedValues == null ? List.of() : List.copyOf(Arrays.asList(allowedValues));
+    }
 
 }

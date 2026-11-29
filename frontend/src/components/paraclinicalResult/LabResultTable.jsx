@@ -1,5 +1,4 @@
-import { QUALITATIVE_OPTIONS } from './resultMockData';
-import { INTERPRETATION, formatReference, interpret, qualitativeLabel } from './resultForm';
+import { INTERPRETATION, formatReference, interpret, qualitativeLabel, qualitativeOptions } from './resultForm';
 
 
 const CELL_INPUT =
@@ -47,7 +46,7 @@ export function LabResultTable({ parameters, values, errors = {}, readOnly, onCh
               className={`${CELL_INPUT} text-left w-32`}
             >
               <option value="">Chọn</option>
-              {QUALITATIVE_OPTIONS.map((option) => (
+              {qualitativeOptions(parameter).map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
               ))}
             </select>

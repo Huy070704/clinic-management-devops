@@ -96,7 +96,7 @@ class ParaclinicalResultSectionsTest {
 
     private static SaveParaclinicalResultRequest withSections(java.util.Map<String, String> sections) {
         return new SaveParaclinicalResultRequest(null, null, "Bình thường", null, null, sections, null,
-                "https://pacs.example/1", null, null, null);
+                null, null, null);
     }
 
     @Test

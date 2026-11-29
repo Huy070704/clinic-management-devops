@@ -102,33 +102,10 @@ export function SignerField({ order, label = 'Người ký phiếu' }) {
   );
 }
 
-// link xem phim (PACS): cach thu 2 thay cho tai anh len
-export function ImageLinkField({ form, set, errors = {}, readOnly }) {
-  return (
-    <Field
-      id="result-imageLink"
-      label="Link xem phim (PACS)"
-      error={errors.imageLink}
-      hint="Dán link PACS nếu không tải ảnh lên. Link phải bắt đầu bằng http:// hoặc https://."
-    >
-      <input
-        id="result-imageLink"
-        value={form.imageLink ?? ''}
-        onChange={(event) => set('imageLink', event.target.value)}
-        disabled={readOnly}
-        placeholder="https://"
-        className={INPUT_CLASS}
-        {...invalid('result-imageLink', errors.imageLink)}
-      />
-    </Field>
-  );
-}
-
-// chan doan hinh anh / tham do chuc nang: tai anh len (Cloudinary) HOAC dan link PACS, can it nhat 1 trong 2
-// loi thieu ca 2 hien duoi khoi anh
+// noi soi, sieu am: tai anh len (Cloudinary), bat buoc it nhat 1 anh
 export function FilesSection({ form, set, readOnly, title = 'Hình ảnh', description, required = false, error, errors = {} }) {
   const { supportsFiles } = useContext(ResultApiContext);
-  const hint = 'Tải ảnh lên hoặc dán link xem phim (PACS) bên dưới, cần ít nhất 1 trong 2.';
+  const hint = 'Cần ít nhất 1 ảnh.';
   return (
     <ResultSection
       title={required ? <>{title}<span className="text-rose-500 ml-0.5">*</span></> : title}
@@ -140,9 +117,6 @@ export function FilesSection({ form, set, readOnly, title = 'Hình ảnh', descr
         <p className="text-sm text-slate-500">Chức năng tải ảnh kết quả chưa được hỗ trợ.</p>
       )}
       {error && !readOnly && <FieldError id="result-files-error">{error}</FieldError>}
-      <div className="max-w-xl">
-        <ImageLinkField form={form} set={set} errors={errors} readOnly={readOnly} />
-      </div>
     </ResultSection>
   );
 }

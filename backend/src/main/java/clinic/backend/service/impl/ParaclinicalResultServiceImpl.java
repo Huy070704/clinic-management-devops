@@ -11,6 +11,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -99,6 +100,8 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                     "hanhTaTrang", "taTrang"),
             ResultForm.ECG, List.of("huyetAp", "chuyenDao", "nhip", "truc", "p", "pq", "qrs", "st", "t", "qt",
                     "truocTim"));
+    // phieu co anh tren mau in (noi soi, sieu am): bat buoc it nhat 1 anh; cac phieu khac khong co anh, khong link PACS
+    static final Set<ResultForm> IMAGE_FORMS = EnumSet.of(ResultForm.ENDOSCOPY, ResultForm.ULTRASOUND);
     static final int MAX_IMAGES = 10;
     static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024;
 
@@ -235,9 +238,12 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
             String caption) {
         Context context = load(orderDetailId);
         requireEditableBy(context, technicianAccountId);
-        // xet nghiem khong co anh
+        // xet nghiem khong co anh; phieu chan doan khong co anh tren mau in (X-quang, CT, MRI, dien tim) cung khong
         if (context.isLab()) {
             throw new AppException(ErrorCode.RESULT_IMAGE_INVALID, Map.of("file", "LAB_RESULT"));
+        }
+        if (!IMAGE_FORMS.contains(context.form())) {
+            throw new AppException(ErrorCode.RESULT_IMAGE_INVALID, Map.of("file", "FORM_WITHOUT_IMAGES"));
         }
         if (!resultImageStorage.isConfigured()) {
             throw new AppException(ErrorCode.FILE_STORAGE_NOT_CONFIGURED);
@@ -491,6 +497,10 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                     }
                 } else if (row.parameter().getValueType() == LabParameterValueType.NUMERIC && parseNumber(value) == null) {
                     errors.put("value:" + row.parameter().getCode(), "Kết quả phải là số");
+                } else if (row.parameter().getValueType() == LabParameterValueType.QUALITATIVE
+                        && !row.parameter().allowedValueList().contains(value)) {
+                    // dinh tinh: chi nhan gia tri trong danh muc cua chi so (lab_parameters.allowed_values)
+                    errors.put("value:" + row.parameter().getCode(), "Kết quả không nằm trong danh sách cho phép");
                 }
             }
         } else {
@@ -509,10 +519,9 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
             if (List.of(ResultForm.CT, ResultForm.MRI).contains(context.form()) && trim(request.technique()) == null) {
                 errors.put("technique", "Vui lòng nhập kỹ thuật");
             }
-            // chan doan hinh anh / tham do chuc nang (ke ca CT/MRI): tai anh len (Cloudinary) HOAC link PACS, it nhat 1 trong 2
-            // xet nghiem thi chi nhap chi so, khong co anh / link
-            if (trim(request.imageLink()) == null && !hasImages(context)) {
-                errors.put("images", "Vui lòng tải lên ít nhất 1 ảnh kết quả hoặc nhập link xem phim (PACS)");
+            // noi soi, sieu am: bat buoc it nhat 1 anh (Cloudinary); phieu khac khong co anh
+            if (IMAGE_FORMS.contains(context.form()) && !hasImages(context)) {
+                errors.put("images", "Vui lòng tải lên ít nhất 1 ảnh kết quả");
             }
         }
         if (trim(request.conclusion()) == null) {
@@ -570,10 +579,10 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                     .orElseGet(() -> ImagingResult.start(ids.next(), now, detail.getId(), technicianAccountId,
                             detail.getMachidinh(), diagnosis));
             // ghi noi dung phieu: ky thuat, mo ta, cac muc mo ta (luu dang JSON), ket luan, de nghi,
-            // link hinh anh, bac si doc ket qua, may thuc hien
+            // bac si doc ket qua, may thuc hien (khong con link PACS)
             result.record(new ImagingResult.Content(
                     trim(request.technique()), trim(request.description()), sectionsJson(request.sections()),
-                    trim(request.conclusion()), trim(request.recommendation()), trim(request.imageLink()),
+                    trim(request.conclusion()), trim(request.recommendation()), null,
                     trim(request.readingDoctor()), instrumentId, instrumentName), now);
             if (submit) {
                 result.submit(now);
@@ -816,7 +825,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         LabResultItem first = lab.getItems().stream().findFirst().orElse(null);
         return new ParaclinicalResultResponse.Result(
                 lab.getStatus().name(), lab.getUpdatedAt(), lab.getSubmittedAt(), lab.getGiolaymau(), values,
-                interpretations, lab.getGhichu(), null, null, null, null, null, null,
+                interpretations, lab.getGhichu(), null, null, null, null, null,
                 first == null ? null : first.getInstrumentId(), first == null ? null : first.getInstrumentNameSnapshot(),
                 List.of());
     }
@@ -826,7 +835,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return new ParaclinicalResultResponse.Result(
                 imaging.getStatus().name(), imaging.getUpdatedAt(), imaging.getSubmittedAt(), null, null, null,
                 imaging.getKqclsKetluan(), imaging.getKqclsKythuat(), imaging.getKqclsMota(),
-                sectionsOf(imaging.getKqclsMotaChitiet()), imaging.getKqclsDenghi(), imaging.getKqclsLinkhinhanh(),
+                sectionsOf(imaging.getKqclsMotaChitiet()), imaging.getKqclsDenghi(),
                 imaging.getReadingDoctorName(), imaging.getInstrumentId(), imaging.getInstrumentNameSnapshot(),
                 imageRepository.findByImagingResultIdOrderByDisplayOrderAsc(imaging.getId()).stream()
                         .map(image -> new ParaclinicalResultResponse.ResultFile(image.getId(), image.getFileName(),
@@ -847,7 +856,8 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         };
         return new ParaclinicalResultResponse.Parameter(
                 row.parameter().getCode(), row.parameter().getName(), row.parameter().getUnit(),
-                row.parameter().getValueType().name(), row.link().getGroupName(), row.link().isRequired(), reference);
+                row.parameter().getValueType().name(), row.link().getGroupName(), row.link().isRequired(), reference,
+                row.parameter().allowedValueList());
     }
 
     // tieu de khoi xet nghiem tren phieu (vd "HUYET HOC"); hinh anh thi khong co
