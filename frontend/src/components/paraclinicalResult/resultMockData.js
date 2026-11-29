@@ -91,11 +91,35 @@ const CBC = [
   { code: 'PLT', name: 'PLT – Số lượng tiểu cầu', unit: '10^9/L', ref: { type: 'RANGE', low: 140, high: 400 } },
 ].map((p) => ({ ...p, valueType: 'NUMERIC', group: 'Tổng phân tích tế bào máu ngoại vi' }));
 
-export const QUALITATIVE_OPTIONS = [
-  { value: 'NEGATIVE', label: 'Âm tính' },
-  { value: 'TRACE', label: 'Vết' },
-  { value: 'POSITIVE', label: 'Dương tính' },
-];
+// Nhan tieng Viet cho ma ket qua dinh tinh (lab_parameters.allowed_values). ASSUMPTION: cach dich do nhom dat,
+// SRS chua co bang nhan; ma la khong co trong bang thi hien nguyen ma.
+export const QUALITATIVE_LABELS = {
+  NEGATIVE: 'Âm tính',
+  TRACE: 'Vết',
+  POSITIVE: 'Dương tính',
+  INDETERMINATE: 'Không xác định',
+  INVALID: 'Không hợp lệ',
+  NORMAL: 'Bình thường',
+  ONE_PLUS: '1+',
+  TWO_PLUS: '2+',
+  THREE_PLUS: '3+',
+  FOUR_PLUS: '4+',
+  CLEAR: 'Trong',
+  SLIGHTLY_CLOUDY: 'Hơi đục',
+  CLOUDY: 'Đục',
+  TURBID: 'Rất đục',
+  PALE_YELLOW: 'Vàng nhạt',
+  YELLOW: 'Vàng',
+  DARK_YELLOW: 'Vàng sẫm',
+  AMBER: 'Vàng cam',
+  RED: 'Đỏ',
+  BROWN: 'Nâu',
+  OTHER: 'Màu khác',
+};
+
+// danh sach mac dinh khi chi so khong gui kem allowedValues (du lieu mau cu)
+export const QUALITATIVE_OPTIONS = ['NEGATIVE', 'TRACE', 'POSITIVE']
+  .map((value) => ({ value, label: QUALITATIVE_LABELS[value] }));
 
 const URINE = [
   { code: 'U_PH', name: 'pH', valueType: 'NUMERIC', unit: '', ref: { type: 'RANGE', low: 5, high: 8 } },

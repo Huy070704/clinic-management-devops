@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MOCK_RESULT_ORDERS } from './resultMockData';
 import {
-  MAX_FILES, checkFiles, formForSave, formatReference, interpret, parseNumber, resultToForm, validateResult,
+  MAX_FILES, checkFiles, formForSave, formatReference, interpret, parseNumber, qualitativeOptions, resultToForm,
+  validateResult,
 } from './resultForm';
 import { normalSections } from './resultSections';
 
@@ -156,5 +157,33 @@ describe('chi so xet nghiem khong bat buoc', () => {
     expect(errors).not.toHaveProperty(`value:${optional.parameters[0].code}`);
     expect(validateResult(lab, { ...resultToForm(lab), values: {}, conclusion: 'x' }))
       .toHaveProperty(`value:${lab.parameters[0].code}`, 'Bắt buộc');
+  });
+});
+
+describe('qualitative options (UC-67)', () => {
+  const color = {
+    code: 'U_COLOR', name: 'Màu sắc nước tiểu', valueType: 'QUALITATIVE', required: true,
+    allowedValues: ['PALE_YELLOW', 'YELLOW', 'RED'],
+    ref: { type: 'QUALITATIVE', normal: ['PALE_YELLOW', 'YELLOW'] },
+  };
+
+  it('offers the allowed values of the parameter with Vietnamese labels', () => {
+    expect(qualitativeOptions(color)).toEqual([
+      { value: 'PALE_YELLOW', label: 'Vàng nhạt' },
+      { value: 'YELLOW', label: 'Vàng' },
+      { value: 'RED', label: 'Đỏ' },
+    ]);
+    expect(formatReference(color.ref)).toBe('Vàng nhạt, Vàng');
+  });
+
+  it('rates a normal colour as normal and another as abnormal', () => {
+    expect(interpret(color, 'YELLOW')).toBe('NORMAL');
+    expect(interpret(color, 'RED')).toBe('ABNORMAL');
+  });
+
+  it('rejects a value outside the allowed list on submit', () => {
+    const order = { kind: 'LAB', parameters: [color] };
+    expect(validateResult(order, { values: { U_COLOR: 'TRACE' }, conclusion: '' })['value:U_COLOR']).toBe('Giá trị không hợp lệ');
+    expect(validateResult(order, { values: { U_COLOR: 'YELLOW' }, conclusion: '' })['value:U_COLOR']).toBeUndefined();
   });
 });

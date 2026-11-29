@@ -491,6 +491,10 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                     }
                 } else if (row.parameter().getValueType() == LabParameterValueType.NUMERIC && parseNumber(value) == null) {
                     errors.put("value:" + row.parameter().getCode(), "Kết quả phải là số");
+                } else if (row.parameter().getValueType() == LabParameterValueType.QUALITATIVE
+                        && !row.parameter().allowedValueList().contains(value)) {
+                    // dinh tinh: chi nhan gia tri trong danh muc cua chi so (lab_parameters.allowed_values)
+                    errors.put("value:" + row.parameter().getCode(), "Kết quả không nằm trong danh sách cho phép");
                 }
             }
         } else {
@@ -847,7 +851,8 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         };
         return new ParaclinicalResultResponse.Parameter(
                 row.parameter().getCode(), row.parameter().getName(), row.parameter().getUnit(),
-                row.parameter().getValueType().name(), row.link().getGroupName(), row.link().isRequired(), reference);
+                row.parameter().getValueType().name(), row.link().getGroupName(), row.link().isRequired(), reference,
+                row.parameter().allowedValueList());
     }
 
     // tieu de khoi xet nghiem tren phieu (vd "HUYET HOC"); hinh anh thi khong co

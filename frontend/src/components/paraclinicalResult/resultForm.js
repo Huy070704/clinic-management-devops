@@ -1,5 +1,5 @@
 // UC-67: quy tac form ket qua: danh gia chi so, kiem tra du lieu, kiem tra file
-import { QUALITATIVE_OPTIONS, RESULT_TEMPLATES } from './resultMockData';
+import { QUALITATIVE_LABELS, QUALITATIVE_OPTIONS, RESULT_TEMPLATES } from './resultMockData';
 import { composeDescription, emptySections, normalSections, sectionsFor } from './resultSections';
 
 // anh: toi da 10 anh, chi JPG / PNG, moi anh toi da 10 MB
@@ -57,7 +57,14 @@ export function formatReference(ref) {
 }
 
 export function qualitativeLabel(value) {
-  return QUALITATIVE_OPTIONS.find((option) => option.value === value)?.label ?? value;
+  return QUALITATIVE_LABELS[value] ?? value;
+}
+
+// cac lua chon cua 1 chi so dinh tinh: lay tu allowedValues cua chi so (giong backend kiem tra khi gui)
+export function qualitativeOptions(parameter) {
+  const allowed = parameter?.allowedValues;
+  if (!Array.isArray(allowed) || allowed.length === 0) return QUALITATIVE_OPTIONS;
+  return allowed.map((value) => ({ value, label: qualitativeLabel(value) }));
 }
 
 // danh gia gia tri vua nhap: NORMAL / LOW / HIGH / ABNORMAL (giong backend)
@@ -142,6 +149,9 @@ export function validateResult(order, form) {
         if (parameter.required !== false) errors[key] = 'Bắt buộc';
       } else if (parameter.valueType === 'NUMERIC' && parseNumber(value) === null) {
         errors[key] = 'Phải là số';
+      } else if (parameter.valueType === 'QUALITATIVE'
+        && !qualitativeOptions(parameter).some((option) => option.value === value)) {
+        errors[key] = 'Giá trị không hợp lệ';
       }
     });
   } else if (form.sections) {

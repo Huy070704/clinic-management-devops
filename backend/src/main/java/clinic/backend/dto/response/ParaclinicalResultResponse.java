@@ -79,9 +79,12 @@ public record ParaclinicalResultResponse(
     public record Performer(UUID id, String name) {
     }
 
-    /** A lab parameter with its reference range in force; {@code ref} is null when no range applies. */
+    /**
+     * A lab parameter with its reference range in force; {@code ref} is null when no range applies.
+     * {@code allowedValues} are the codes a QUALITATIVE result may take, empty for other value types.
+     */
     public record Parameter(String code, String name, String unit, String valueType, String group, boolean required,
-                            Reference ref) {
+                            Reference ref, List<String> allowedValues) {
     }
 
     /** RANGE (low–high), UPPER (normal below high), LOWER (normal above low), QUALITATIVE or TEXT. */
