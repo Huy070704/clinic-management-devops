@@ -186,4 +186,22 @@ describe('CompletedResultsTab – UC-67, UC-68 tab "Đã hoàn thành"', () => {
       expect.anything(),
     ));
   });
+
+  it('groups multiple completed services of the same patient order into one row', async () => {
+    const secondService = {
+      ...mine,
+      id: 'detail-1b',
+      orderCode: 'CD0001-02',
+      serviceName: 'Bộ đường huyết (Glucose, HbA1c)',
+      submittedAt: '2026-11-08T02:15:00Z',
+    };
+    api.getCompletedResults.mockResolvedValue(response([secondService, mine]));
+    renderTab(api);
+
+    await rowOf('Nguyễn Văn Bình');
+    expect(screen.getAllByText('Nguyễn Văn Bình')).toHaveLength(1);
+    expect(screen.getByText('CD0001')).toBeInTheDocument();
+    expect(screen.getByText('+1 dịch vụ khác')).toBeInTheDocument();
+    expect(screen.getByText('08/11/2026 09:15')).toBeInTheDocument();
+  });
 });

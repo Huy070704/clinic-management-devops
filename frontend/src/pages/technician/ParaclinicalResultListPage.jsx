@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import {
   Search,
   RotateCcw,
@@ -58,7 +58,9 @@ export function ParaclinicalResultListPage() {
   const [doctorRoomsList, setDoctorRoomsList] = useState([]);
 
   // Tab: 'PENDING' (Chờ nhập kết quả, mặc định) | 'COMPLETED' (Đã hoàn thành, UC-67/UC-68)
-  const [activeTab, setActiveTab] = useState('PENDING');
+  const location = useLocation();
+  const [activeTab, setActiveTab] = useState(() => (location.state?.tab === 'COMPLETED' ? 'COMPLETED' : 'PENDING'));
+  const initialCompletedFilters = location.state?.completedFilters ?? null;
 
   // 4. Modal trả chỉ định về hàng chờ (UC-66 AF-02)
   const [orderToReturn, setOrderToReturn] = useState(null);
@@ -407,7 +409,7 @@ export function ParaclinicalResultListPage() {
 
       {activeTab === 'COMPLETED' ? (
         <div role="tabpanel" id="result-panel-COMPLETED" aria-labelledby="result-tab-COMPLETED">
-          <CompletedResultsTab key={currentRoomId ?? 'none'} roomId={currentRoom?.id} />
+          <CompletedResultsTab key={currentRoomId ?? 'none'} roomId={currentRoom?.id} initialFilters={initialCompletedFilters} />
         </div>
       ) : (
       <div role="tabpanel" id="result-panel-PENDING" aria-labelledby="result-tab-PENDING" className="space-y-6">

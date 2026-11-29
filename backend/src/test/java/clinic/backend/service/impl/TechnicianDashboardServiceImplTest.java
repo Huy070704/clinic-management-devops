@@ -78,7 +78,7 @@ class TechnicianDashboardServiceImplTest {
         TechnicianDashboardResponse dashboard = service.getDashboard(null, technicianId);
 
         assertThat(dashboard.room().id()).isEqualTo(mine.id());
-        assertThat(dashboard.room().activeTech()).isNull();
+        assertThat(dashboard.room().activeTech()).isEqualTo("KTV Mai");
         assertThat(dashboard.canManage()).isTrue();
         assertThat(dashboard.stats()).isEqualTo(new TechnicianDashboardResponse.Stats(7, 2, 3, 2, 1, 1, 9));
         assertThat(dashboard.nextQueue()).containsExactlyElementsOf(waiting.subList(0, 5));

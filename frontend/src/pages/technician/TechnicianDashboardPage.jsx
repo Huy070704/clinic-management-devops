@@ -356,10 +356,17 @@ export function TechnicianDashboardPage({
                   Phòng: {room.code}
                 </span>
                 {canManage ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    Đang trong ca trực
-                  </span>
+                  room.activeTech?.startsWith('Chưa phân ca trực') ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
+                      <span className="w-2 h-2 rounded-full bg-amber-500" />
+                      {room.activeTech}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      Đang trong ca trực
+                    </span>
+                  )
                 ) : (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
                     <span className="w-2 h-2 rounded-full bg-amber-500" />

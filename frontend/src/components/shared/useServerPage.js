@@ -16,8 +16,8 @@ function pageOf(result) {
  * filters phai giu nguyen tham chieu khi khong doi (useMemo); bo loc doi thi ve trang 1.
  * Tra ve dang dung duoc cho ListPagination.
  */
-export function useServerPage(fetcher, filters, { enabled = true, toMessage = () => 'Không tải được dữ liệu.' } = {}) {
-  const [page, setPage] = useState(1);
+export function useServerPage(fetcher, filters, { enabled = true, initialPage = 1, toMessage = () => 'Không tải được dữ liệu.' } = {}) {
+  const [page, setPage] = useState(initialPage);
   const [lastFilters, setLastFilters] = useState(filters);
   if (lastFilters !== filters) {
     setLastFilters(filters);
