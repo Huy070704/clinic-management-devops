@@ -33,7 +33,6 @@ services:
       APP_FRONTEND_ORIGIN: ${APP_FRONTEND_ORIGIN:?set APP_FRONTEND_ORIGIN (https://your-hostname) in deploy/.env}
       REFRESH_COOKIE_SECURE: "true"
       CLINIC_ARCHIVE_ROOT: /data/archive
-      SIGNING_SIMULATOR_KEYSTORE: /data/signing-simulator/simulator.p12
       TZ: Asia/Ho_Chi_Minh
     volumes:
       - backend_data:/data
