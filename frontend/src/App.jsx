@@ -13,6 +13,7 @@ import { ROLE_LABELS } from './constants/accountData';
 import { AdminLayout } from './layouts';
 import DashboardLayout from './layouts/DashboardlLayout';
 import AppRoutes from './routes/AppRoutes';
+import { ROUTES } from './routes/routes';
 import { ownProfileFromApi } from './utils/ownProfile';
 
 const NOTICE_DURATION_MS = 4_000;
@@ -20,7 +21,7 @@ const NOTICE_DURATION_MS = 4_000;
 function homePathForRole(role) {
   switch (role?.toUpperCase().replace(/^ROLE_/, '')) {
     case 'ADMIN':
-      return '/admin/accounts';
+      return ROUTES.ADMIN.DASHBOARD;
     case 'CASHIER':
       return '/cashier';
     case 'RECEPTIONIST':

@@ -306,6 +306,7 @@ class VisitServiceImplTest {
         when(roomRepository.findById(BUSY_ROOM_ID)).thenReturn(Optional.of(assignedRoom));
         when(dutyScheduleRepository.findByWorkDateAndShiftAndStaffAccountId(
                 QUEUE_DATE, DutyShift.MORNING, DOCTOR_ID)).thenReturn(Optional.empty());
+        when(roomRepository.findByIdForQueueUpdate(BUSY_ROOM_ID)).thenReturn(Optional.of(assignedRoom));
         Visit waiting = visit(VisitStatus.WAITING);
         when(visitRepository.findById(waiting.getId())).thenReturn(Optional.of(waiting));
 
@@ -332,6 +333,7 @@ class VisitServiceImplTest {
                         UUID.randomUUID(), DOCTOR_ID, BUSY_ROOM_ID, clock.instant(), null, null, null, 0L)));
         when(roomRepository.findById(BUSY_ROOM_ID)).thenReturn(Optional.of(assignedRoom));
         // The Doctor called the patient in before the shift ended; the results are back for the conclusion.
+        when(roomRepository.findByIdForQueueUpdate(BUSY_ROOM_ID)).thenReturn(Optional.of(assignedRoom));
         Visit own = visit(VisitStatus.WAITING);
         own.startExamination(DOCTOR_ID, clock.instant());
         own.markAsWaitingParaclinical();
@@ -789,6 +791,7 @@ class VisitServiceImplTest {
     @Test
     void acceptSkippedWaitingVisitStartsExamination() {
         stubDoctorOnDuty();
+        stubQueueLock();
         Visit visit = visit(VisitStatus.WAITING);
         visit.markSkipped(clock.instant().minusSeconds(60));
         when(visitRepository.findById(visit.getId())).thenReturn(Optional.of(visit));
@@ -813,6 +816,7 @@ class VisitServiceImplTest {
 
     @Test
     void acceptSkippedConclusionVisitPreservesAssignedDoctor() {
+        stubQueueLock();
         stubDoctorOnDuty();
         UUID assignedDoctorId = UUID.randomUUID();
         Visit visit = visit(VisitStatus.WAITING_CONCLUSION);
@@ -840,6 +844,7 @@ class VisitServiceImplTest {
     @Test
     void rejectsAcceptWhenVisitIsNotSkipped() {
         stubDoctorOnDuty();
+        stubQueueLock();
         Visit visit = visit(VisitStatus.WAITING);
         when(visitRepository.findById(visit.getId())).thenReturn(Optional.of(visit));
 
@@ -858,6 +863,31 @@ class VisitServiceImplTest {
         when(room.getRoomCode()).thenReturn(code);
         when(room.getRoomName()).thenReturn("Phòng " + code);
         return room;
+    }
+
+    @Test
+    void cannotStartOrSkipAnotherPatientWhileRoomIsExamining() {
+        stubDoctorOnDuty();
+        stubQueueLock();
+        Visit waiting = visit(VisitStatus.WAITING);
+        Visit active = visit(VisitStatus.IN_EXAMINATION);
+        StaffPrincipal principal = new StaffPrincipal(DOCTOR_ID, UUID.randomUUID());
+        when(visitRepository.findById(waiting.getId())).thenReturn(Optional.of(waiting));
+        when(visitRepository.findAllByRoomIdAndQueueDateAndStatusIn(
+                BUSY_ROOM_ID, QUEUE_DATE, List.of(VisitStatus.WAITING, VisitStatus.IN_EXAMINATION)))
+                .thenReturn(List.of(waiting, active));
+
+        assertThatThrownBy(() -> service.startExamination(principal, waiting.getId()))
+                .isInstanceOfSatisfying(AppException.class,
+                        error -> assertThat(error.getErrorCode()).isEqualTo(ErrorCode.CONCURRENT_MODIFICATION));
+        assertThatThrownBy(() -> service.skipVisit(principal, waiting.getId()))
+                .isInstanceOfSatisfying(AppException.class,
+                        error -> assertThat(error.getErrorCode()).isEqualTo(ErrorCode.CONCURRENT_MODIFICATION));
+        verifyNoInteractions(auditLogService);
+    }
+
+    private void stubQueueLock() {
+        when(roomRepository.findByIdForQueueUpdate(BUSY_ROOM_ID)).thenReturn(Optional.of(mock(Room.class)));
     }
 
     private void stubDoctorOnDuty() {

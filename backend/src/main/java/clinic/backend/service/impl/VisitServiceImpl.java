@@ -453,6 +453,8 @@ public class VisitServiceImpl implements VisitService {
                 countWaitingParaclinical(allItems),
                 countTab(allItems, DoctorQueueTab.WAITING_CONCLUSION),
                 countTab(allItems, DoctorQueueTab.SKIPPED),
+                allItems.stream().filter(VisitServiceImpl::isWaiting)
+                        .map(DoctorQueueItemResponse::id).findFirst().orElse(null),
                 pageResponse);
     }
 
@@ -656,6 +658,7 @@ public class VisitServiceImpl implements VisitService {
         }
 
         Instant now = clock.instant();
+        requireClinicalQueueTurn(principal, visit, now, false);
         if (visit.getStatus() == VisitStatus.WAITING) {
             visit.startExamination(principal.accountId(), now);
         } else {
@@ -676,6 +679,7 @@ public class VisitServiceImpl implements VisitService {
         }
 
         Instant now = clock.instant();
+        requireClinicalQueueTurn(principal, visit, now, false);
         visit.markSkipped(now);
         auditLogService.recordBusinessChange(
                 principal.accountId(), AuditLogAction.UPDATE, VISIT_AUDIT_ENTITY, visit.getId(),
@@ -693,6 +697,7 @@ public class VisitServiceImpl implements VisitService {
 
         VisitStatus interruptedStage = visit.getStatus();
         Instant now = clock.instant();
+        requireClinicalQueueTurn(principal, visit, now, true);
         visit.acceptSkipped(principal.accountId(), now);
         auditLogService.recordBusinessChange(
                 principal.accountId(), AuditLogAction.UPDATE, VISIT_AUDIT_ENTITY, visit.getId(),
@@ -701,6 +706,33 @@ public class VisitServiceImpl implements VisitService {
                         "interruptedStage", interruptedStage.name(),
                         "status", visit.getStatus().name()), now);
         return toResponse(visitRepository.save(visit));
+    }
+
+    private void requireClinicalQueueTurn(StaffPrincipal principal, Visit visit, Instant now, boolean returning) {
+        if (visit.getStatus() != VisitStatus.WAITING) {
+            return;
+        }
+        LocalDate today = LocalDate.ofInstant(now, CLINIC_ZONE);
+        List<Visit> queue = visitRepository.findAllByRoomIdAndQueueDateAndStatusIn(
+                visit.getRoomId(), today, List.of(VisitStatus.WAITING, VisitStatus.IN_EXAMINATION));
+        if (!today.equals(visit.getQueueDate())
+                || queue.stream().anyMatch(item -> item.getStatus() == VisitStatus.IN_EXAMINATION)) {
+            throw new AppException(ErrorCode.CONCURRENT_MODIFICATION);
+        }
+        if (returning) {
+            return;
+        }
+        List<Visit> waiting = queue.stream()
+                .filter(item -> item.getStatus() == VisitStatus.WAITING && !item.isSkipped())
+                .toList();
+        Map<UUID, VisitTransfer> transfers = latestTransfers(waiting, visit.getRoomId());
+        boolean isNext = waiting.stream()
+                .map(item -> toDoctorQueueItem(item, principal.accountId(), null, transfers.get(item.getId()), Map.of()))
+                .min(this::compareDoctorQueueItems)
+                .map(item -> item.id().equals(visit.getId())).orElse(false);
+        if (!isNext) {
+            throw new AppException(ErrorCode.CONCURRENT_MODIFICATION);
+        }
     }
 
     private Visit requireVisitInRoom(UUID visitId, UUID roomId) {
@@ -732,6 +764,8 @@ public class VisitServiceImpl implements VisitService {
         Instant now = clock.instant();
         LocalDate today = LocalDate.ofInstant(now, CLINIC_ZONE);
         UUID roomId = requireDoctorRoom(principal);
+        roomRepository.findByIdForQueueUpdate(roomId)
+                .orElseThrow(() -> new AppException(ErrorCode.ROOM_ASSIGNMENT_REQUIRED));
         Visit visit = requireVisitInRoom(visitId, roomId);
         boolean ownConclusion = visit.getStatus() == VisitStatus.WAITING_CONCLUSION
                 && DoctorShiftCheck.isOwnVisitOfToday(visit, principal.accountId(), today);

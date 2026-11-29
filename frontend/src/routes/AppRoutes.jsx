@@ -70,7 +70,7 @@ export function AppRoutes({
         <Route path="/admin">
           <Route
             index
-            element={<Navigate to={ROUTES.ADMIN.ACCOUNTS} replace />}
+            element={<Navigate to={ROUTES.ADMIN.DASHBOARD} replace />}
           />
 
           <Route
@@ -208,6 +208,7 @@ export function AppRoutes({
             element={
               <ScheduleManagementPage
                 currentAdmin={session.account}
+                onHome={() => navigate(ROUTES.ADMIN.DASHBOARD)}
                 onLogout={onLogout}
                 onChangePassword={onChangePassword}
                 onOpenProfile={() => navigate(ROUTES.ADMIN.PROFILE)}
