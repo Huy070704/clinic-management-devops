@@ -8,6 +8,7 @@ import java.time.ZoneId;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import clinic.backend.dto.response.TechnicianQueueItemResponse;
@@ -529,7 +530,7 @@ class TechnicianQueueServiceImplTest {
         when(dutyScheduleRepository.findByStaffAccountIdAndWorkDateGreaterThanEqualOrderByWorkDateAscShiftAsc(
                 org.mockito.ArgumentMatchers.eq(technicianId), any()))
                 .thenReturn(List.of());
-        when(paraclinicalOrderDetailRepository.findQueueWorkForTechnician(any(), org.mockito.ArgumentMatchers.eq(technicianId), any()))
+        when(paraclinicalOrderDetailRepository.findQueueWorkForTechnician(any(), org.mockito.ArgumentMatchers.eq(Set.of()), org.mockito.ArgumentMatchers.eq(technicianId), any()))
                 .thenReturn(List.of());
 
         List<TechnicianRoomResponse> responses = service.getTechnicianRooms(technicianId);
