@@ -155,7 +155,7 @@ class TechnicianQueueServiceImplTest {
         assertThat(responses).hasSize(1);
         assertThat(responses.getFirst().code()).isEqualTo("P.105");
         assertThat(responses.getFirst().name()).isEqualTo("Phòng Siêu âm 01");
-        assertThat(responses.getFirst().activeTech()).isEqualTo("KTV Lê Thị Mai");
+        assertThat(responses.getFirst().activeTech()).isEqualTo("Chưa phân ca trực (Mặc định: KTV Lê Thị Mai)");
     }
 
     @Test

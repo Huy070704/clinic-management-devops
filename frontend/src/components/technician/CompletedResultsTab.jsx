@@ -5,7 +5,7 @@ import { ChevronDown, Eye, FileText, Loader2, Printer, RotateCcw, Search } from 
 import { ListPagination } from '../shared/ListPagination';
 import { useServerPage } from '../shared/useServerPage';
 import { technicianApi } from '../../apis/technicianApi';
-import { PRINT_OWNER_ONLY, formatSubmittedAt, performerLabel, quickRange } from './completedResults';
+import { PRINT_OWNER_ONLY, formatSubmittedAt, groupCompletedResults, performerLabel, quickRange } from './completedResults';
 
 const SELECT_CLASS =
   'w-full h-10 px-3 pr-8 bg-slate-50 border border-slate-200/80 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer appearance-none';
@@ -23,14 +23,14 @@ const loadError = () => 'Không thể tải danh sách kết quả đã hoàn th
  * UC-67, UC-68 tab "Đã hoàn thành": các ca đã gửi kết quả của phòng đang chọn.
  * Mọi KTV trong phòng xem được (chỉ đọc); chỉ người thực hiện được in lại bản sao (UC-68 EF-02).
  */
-export function CompletedResultsTab({ roomId, api = technicianApi }) {
+export function CompletedResultsTab({ roomId, api = technicianApi, initialFilters = null }) {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [rangeKind, setRangeKind] = useState('TODAY');
-  const [custom, setCustom] = useState(() => quickRange('TODAY'));
-  const [doctorRoom, setDoctorRoom] = useState('ALL');
-  const [performerId, setPerformerId] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState(() => initialFilters?.searchQuery ?? '');
+  const [debouncedSearch, setDebouncedSearch] = useState(() => initialFilters?.searchQuery ?? '');
+  const [rangeKind, setRangeKind] = useState(() => initialFilters?.rangeKind ?? 'TODAY');
+  const [custom, setCustom] = useState(() => initialFilters?.custom ?? quickRange('TODAY'));
+  const [doctorRoom, setDoctorRoom] = useState(() => initialFilters?.doctorRoom ?? 'ALL');
+  const [performerId, setPerformerId] = useState(() => initialFilters?.performerId ?? 'ALL');
   const [options, setOptions] = useState({ performers: [], doctorRooms: [] });
 
   useEffect(() => {
@@ -60,7 +60,12 @@ export function CompletedResultsTab({ roomId, api = technicianApi }) {
     return data?.results;
   }, [api]);
 
-  const table = useServerPage(fetcher, filters, { enabled: Boolean(roomId) && !rangeError, toMessage: loadError });
+  const table = useServerPage(fetcher, filters, {
+    enabled: Boolean(roomId) && !rangeError,
+    initialPage: initialFilters?.page ?? 1,
+    toMessage: loadError,
+  });
+  const groupedRows = useMemo(() => groupCompletedResults(table.rows), [table.rows]);
 
   const filtered = Boolean(debouncedSearch) || rangeKind !== 'TODAY' || doctorRoom !== 'ALL' || performerId !== 'ALL';
   const reset = () => {
@@ -72,8 +77,20 @@ export function CompletedResultsTab({ roomId, api = technicianApi }) {
     setPerformerId('ALL');
   };
 
-  const view = (row) => navigate(`/technician/results/${row.id}`);
-  const reprint = (row) => navigate(`/technician/results/${row.id}`, { state: { reprint: true } });
+  const returnState = {
+    tab: 'COMPLETED',
+    completedFilters: {
+      searchQuery,
+      rangeKind,
+      custom,
+      doctorRoom,
+      performerId,
+      page: table.page,
+    },
+  };
+  const view = (row) => navigate(`/technician/results/${row.viewServiceId || row.id}`, { state: returnState });
+  const reprint = (row) =>
+    navigate(`/technician/results/${row.printableServiceId || row.id}`, { state: { ...returnState, reprint: true } });
 
   return (
     <div className="space-y-6">
@@ -125,17 +142,19 @@ export function CompletedResultsTab({ roomId, api = technicianApi }) {
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-h-10">
           <span className="text-xs font-semibold text-slate-500">Thời gian gửi KQ:</span>
-          <div role="group" aria-label="Khoảng thời gian" className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+          <div role="group" aria-label="Khoảng thời gian" className="inline-flex items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-100/80 p-1">
             {RANGES.map(({ kind, label }) => (
               <button
                 key={kind}
                 type="button"
                 aria-pressed={rangeKind === kind}
                 onClick={() => setRangeKind(kind)}
-                className={`h-8 px-3 rounded-lg text-xs font-bold cursor-pointer transition-all ${
-                  rangeKind === kind ? 'bg-white text-teal-700 shadow-2xs border border-teal-200' : 'text-slate-600 hover:text-slate-900'
+                className={`h-8 px-3.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                  rangeKind === kind
+                    ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
+                    : 'bg-transparent text-slate-600 border-transparent hover:text-slate-900 hover:bg-white/60'
                 }`}
               >
                 {label}
@@ -208,10 +227,12 @@ export function CompletedResultsTab({ roomId, api = technicianApi }) {
                   </td>
                 </tr>
               ) : (
-                table.rows.map((row) => (
+                groupedRows.map((row) => {
+                  const hasMultiple = row.services && row.services.length > 1;
+                  return (
                   <tr key={row.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-2.5 px-3 whitespace-nowrap">
-                      <div className="font-mono font-bold text-slate-800">{row.orderCode}</div>
+                      <div className="font-mono font-bold text-slate-800">{row.displayOrderCode}</div>
                       <div className="text-[10.5px] text-slate-500 font-mono mt-0.5">{row.patientId}</div>
                     </td>
                     <td className="py-2.5 px-2 whitespace-nowrap">
@@ -230,7 +251,19 @@ export function CompletedResultsTab({ roomId, api = technicianApi }) {
                       </div>
                     </td>
                     <td className="py-2.5 px-2">
-                      <div className="font-bold text-slate-900 line-clamp-1" title={row.serviceName}>{row.serviceName}</div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-bold text-slate-900 line-clamp-1" title={row.services?.[0]?.serviceName || row.serviceName}>
+                          {row.services?.[0]?.serviceName || row.serviceName}
+                        </span>
+                        {hasMultiple && (
+                          <span
+                            className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-teal-50 text-teal-700 border border-teal-200/90 whitespace-nowrap shadow-2xs cursor-help"
+                            title={row.services.slice(1).map((s) => s.serviceName).join(', ')}
+                          >
+                            +{row.services.length - 1} dịch vụ khác
+                          </span>
+                        )}
+                      </div>
                       {row.doctorRoom && <div className="text-[10.5px] text-slate-500 mt-0.5">{row.doctorRoom}</div>}
                     </td>
                     <td className="py-2.5 px-2 whitespace-nowrap font-semibold text-slate-700">{row.performerName}</td>
@@ -242,7 +275,7 @@ export function CompletedResultsTab({ roomId, api = technicianApi }) {
                         <button
                           type="button"
                           onClick={() => view(row)}
-                          aria-label={`Xem kết quả ${row.orderCode}`}
+                          aria-label={`Xem kết quả ${row.displayOrderCode}`}
                           className="h-7 px-2.5 rounded-xl font-bold text-[10.5px] bg-[#e6f5f3] hover:bg-[#d8efec] text-[#127e7a] border border-teal-200/80 inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -254,7 +287,7 @@ export function CompletedResultsTab({ roomId, api = technicianApi }) {
                             type="button"
                             onClick={() => reprint(row)}
                             disabled={!row.canPrint}
-                            aria-label={`In lại (bản sao) ${row.orderCode}`}
+                            aria-label={`In lại (bản sao) ${row.displayOrderCode}`}
                             aria-description={row.canPrint ? undefined : PRINT_OWNER_ONLY}
                             className="h-7 px-2.5 rounded-xl font-bold text-[10.5px] bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white"
                           >
@@ -265,7 +298,8 @@ export function CompletedResultsTab({ roomId, api = technicianApi }) {
                       </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>

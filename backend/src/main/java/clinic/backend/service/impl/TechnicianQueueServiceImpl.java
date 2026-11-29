@@ -184,14 +184,24 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
             Map<UUID, StaffAccount> assignedStaffMap = staffAccountRepository.findAllById(assignedStaffIds).stream()
                     .collect(Collectors.toMap(StaffAccount::getId, Function.identity()));
 
+            Map<UUID, List<String>> defaultTechNamesByRoom = new HashMap<>();
             for (StaffRoomAssignment assignment : activeAssignments) {
                 if (!roomsWithScheduleToday.contains(assignment.getRoomId())) {
                     StaffAccount staff = assignedStaffMap.get(assignment.getStaffAccountId());
                     if (staff != null && staff.getRole() == Role.TECHNICIAN) {
-                        roomTechMap.putIfAbsent(assignment.getRoomId(), staffDisplayName(staff.getAcademicTitle(), staff.getFullName()));
+                        defaultTechNamesByRoom
+                                .computeIfAbsent(assignment.getRoomId(), ignored -> new ArrayList<>())
+                                .add(staffDisplayName(staff.getAcademicTitle(), staff.getFullName()));
                     }
                 }
             }
+            Collator viCollator = Collator.getInstance(Locale.forLanguageTag("vi-VN"));
+            defaultTechNamesByRoom.forEach((rId, names) -> {
+                List<String> sortedNames = names.stream().distinct().sorted(viCollator).toList();
+                if (!sortedNames.isEmpty()) {
+                    roomTechMap.putIfAbsent(rId, "Chưa phân ca trực (Mặc định: " + String.join(", ", sortedNames) + ")");
+                }
+            });
         }
 
         boolean isAdmin = false;

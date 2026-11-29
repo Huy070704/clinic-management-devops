@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import {
-  ChevronRight, ClipboardList, Eye, FileText, House, Lock, Printer, Save, Send, ShieldAlert, Sparkles, UserRound,
+  ArrowLeft, ChevronRight, ClipboardList, Eye, FileText, House, Lock, Printer, Save, Send, ShieldAlert, Sparkles, UserRound,
 } from 'lucide-react';
 import { ConfirmModal } from '../ui';
 import { ResultPrintView } from './ResultPrintView';
@@ -72,10 +72,13 @@ export function ResultEditor({ order: initialOrder, api, children }) {
     if (targetId === order.id) return;
     navigate(`/technician/results/${targetId}`, {
       state: {
+        ...location.state,
+        reprint: false,
         siblingServices,
       },
     });
   };
+  const cameFromCompleted = location.state?.tab === 'COMPLETED';
   const [form, setForm] = useState(() => resultToForm(initialOrder));
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState('');
@@ -366,14 +369,25 @@ export function ResultEditor({ order: initialOrder, api, children }) {
             <FileText className="w-3.5 h-3.5" /> Lưu nháp lúc {formatDateTime(order.result.savedAt)}
           </p>
         )}
-        <button
-          type="button"
-          onClick={() => navigate('/technician/results')}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200 cursor-pointer"
-        >
-          <ClipboardList className="w-4 h-4" />
-          Về danh sách
-        </button>
+        {cameFromCompleted ? (
+          <button
+            type="button"
+            onClick={() => navigate('/technician/results', { state: location.state })}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-teal-800 bg-teal-50 border border-teal-200 rounded-xl hover:bg-teal-100 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Quay lại
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => navigate('/technician/results')}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200 cursor-pointer"
+          >
+            <ClipboardList className="w-4 h-4" />
+            Về danh sách
+          </button>
+        )}
         {!submitted && (
           <button
             type="button"

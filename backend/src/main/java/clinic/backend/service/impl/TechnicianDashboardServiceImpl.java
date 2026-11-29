@@ -76,7 +76,7 @@ public class TechnicianDashboardServiceImpl implements TechnicianDashboardServic
                 completedToday);
 
         return new TechnicianDashboardResponse(
-                new TechnicianRoomResponse(room.id(), room.code(), room.name(), room.location(), null,
+                new TechnicianRoomResponse(room.id(), room.code(), room.name(), room.location(), room.activeTech(),
                         room.isAssigned(), room.hasOwnWork()),
                 queue.canManage(),
                 stats,
