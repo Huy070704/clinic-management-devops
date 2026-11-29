@@ -8,6 +8,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import clinic.backend.dto.request.ReturnParaclinicalOrderToWaitingRequest;
@@ -144,16 +145,15 @@ class TechnicianQueuePerformOrderTest {
                 .thenReturn(List.of(detail, waiting, sibling));
         when(paraclinicalOrderDetailRepository.findByOrderIdIn(any())).thenReturn(List.of(detail, waiting, sibling));
         when(paraclinicalOrderDetailRepository.findQueueDetails(eq(ROOM_ID), any())).thenReturn(List.of(detail, waiting));
-        when(paraclinicalOrderDetailRepository.findByRoomIdAndStatusOrderByQueueNumberAscNgaychidinhAsc(ROOM_ID,
-                ParaclinicalOrderDetailStatus.WAITING)).thenReturn(List.of(waiting));
+        when(paraclinicalOrderDetailRepository.findByRoomIdAndStatusInOrderByQueueNumberAscNgaychidinhAsc(eq(ROOM_ID), any())).thenReturn(List.of(waiting));
 
         var queue = service.getQueue(ROOM_ID, null, null, null, PERFORMER_ID);
         assertThat(queue.canManage()).isFalse();
         assertThat(queue.hasOwnWork()).isTrue();
         assertThat(queue.items()).extracting(item -> item.id()).containsExactly(detail.getId(), waiting.getId());
         assertThat(queue.items().stream().filter(item -> item.id().equals(waiting.getId())).findFirst().get().canManageOrder()).isFalse();
-        assertThat(service.getDashboardQueue(ROOM_ID, PERFORMER_ID).stats().waiting()).isEqualTo(1);
-        assertThat(service.getDashboardQueue(ROOM_ID, COLLEAGUE_ID).items())
+        assertThat(service.getDashboardLists(ROOM_ID, PERFORMER_ID).queue().stats().waiting()).isEqualTo(1);
+        assertThat(service.getDashboardLists(ROOM_ID, COLLEAGUE_ID).queue().items())
                 .extracting(item -> item.id()).containsExactly(waiting.getId());
         var nextQueue = service.getQueue(ROOM_ID, null, null, null, COLLEAGUE_ID);
         assertThat(nextQueue.canManage()).isTrue();
@@ -237,8 +237,7 @@ class TechnicianQueuePerformOrderTest {
         ParaclinicalOrderDetail waiting = waitingDetail(detail.getOrder(), ROOM_ID);
         waiting.assignToOrderShift(COLLEAGUE_ID);
         when(paraclinicalOrderDetailRepository.findQueueDetails(eq(ROOM_ID), any())).thenReturn(List.of(waiting));
-        when(paraclinicalOrderDetailRepository.findByRoomIdAndStatusOrderByQueueNumberAscNgaychidinhAsc(ROOM_ID,
-                ParaclinicalOrderDetailStatus.WAITING)).thenReturn(List.of(waiting));
+        when(paraclinicalOrderDetailRepository.findByRoomIdAndStatusInOrderByQueueNumberAscNgaychidinhAsc(eq(ROOM_ID), any())).thenReturn(List.of(waiting));
         when(paraclinicalOrderDetailRepository.findById(waiting.getId())).thenReturn(Optional.of(waiting));
 
         var queue = service.getQueue(ROOM_ID, null, null, null, PERFORMER_ID);
@@ -248,13 +247,13 @@ class TechnicianQueuePerformOrderTest {
         assertThat(queue.items().getFirst().id()).isEqualTo(waiting.getId());
         assertThat(queue.items().getFirst().canManageOrder()).isFalse();
 
-        var dashboardQueue = service.getDashboardQueue(ROOM_ID, PERFORMER_ID);
+        var dashboardQueue = service.getDashboardLists(ROOM_ID, PERFORMER_ID).queue();
         assertThat(dashboardQueue.stats().waiting()).isEqualTo(1);
         assertThat(dashboardQueue.items()).singleElement().satisfies(item -> {
             assertThat(item.id()).isEqualTo(waiting.getId());
             assertThat(item.canManageOrder()).isFalse();
         });
-        assertThat(service.getDashboardQueue(ROOM_ID, COLLEAGUE_ID).items()).singleElement().satisfies(item -> {
+        assertThat(service.getDashboardLists(ROOM_ID, COLLEAGUE_ID).queue().items()).singleElement().satisfies(item -> {
             assertThat(item.id()).isEqualTo(waiting.getId());
             assertThat(item.canManageOrder()).isTrue();
         });
@@ -298,10 +297,12 @@ class TechnicianQueuePerformOrderTest {
         var colleagueResults = service.getPendingResults(ROOM_ID, null, null, null, COLLEAGUE_ID);
         assertThat(colleagueResults.canManage()).isTrue();
         assertThat(colleagueResults.items().getFirst().isPerformer()).isTrue();
-        var dashboardResults = service.getDashboardPendingResults(ROOM_ID, PERFORMER_ID);
+        when(paraclinicalOrderDetailRepository.findByRoomIdAndStatusInOrderByQueueNumberAscNgaychidinhAsc(eq(ROOM_ID), any()))
+                .thenReturn(List.of(pending));
+        var dashboardResults = service.getDashboardLists(ROOM_ID, PERFORMER_ID).pendingResults();
         assertThat(dashboardResults.items()).containsExactly(pendingResults.items().getFirst());
         assertThat(dashboardResults.stats().total()).isEqualTo(1);
-        assertThat(service.getDashboardPendingResults(ROOM_ID, COLLEAGUE_ID).items())
+        assertThat(service.getDashboardLists(ROOM_ID, COLLEAGUE_ID).pendingResults().items())
                 .extracting(item -> item.id()).containsExactly(pending.getId());
     }
 
@@ -311,15 +312,31 @@ class TechnicianQueuePerformOrderTest {
         ParaclinicalOrderDetail waiting = waitingDetail(detail.getOrder(), otherRoomId);
         waiting.assignToOrderShift(COLLEAGUE_ID);
         when(paraclinicalOrderDetailRepository.findQueueDetails(eq(otherRoomId), any())).thenReturn(List.of(waiting));
-        when(paraclinicalOrderDetailRepository.findByRoomIdAndStatusOrderByQueueNumberAscNgaychidinhAsc(otherRoomId,
-                ParaclinicalOrderDetailStatus.WAITING)).thenReturn(List.of(waiting));
+        when(paraclinicalOrderDetailRepository.findByRoomIdAndStatusInOrderByQueueNumberAscNgaychidinhAsc(eq(otherRoomId), any())).thenReturn(List.of(waiting));
         when(paraclinicalOrderDetailRepository.findById(waiting.getId())).thenReturn(Optional.of(waiting));
 
         assertThat(service.getQueue(otherRoomId, null, null, null, PERFORMER_ID).items()).isEmpty();
-        assertThat(service.getDashboardQueue(otherRoomId, PERFORMER_ID).items()).isEmpty();
+        assertThat(service.getDashboardLists(otherRoomId, PERFORMER_ID).queue().items()).isEmpty();
         assertThatThrownBy(() -> service.getQueueDetail(waiting.getId(), PERFORMER_ID))
                 .isInstanceOfSatisfying(AppException.class, ex ->
                         assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.ACCESS_DENIED));
+    }
+
+    @Test
+    void dashboardLoadsSharedDisplayDataOnceForBothLists() {
+        var waiting = waitingDetail(detail.getOrder(), ROOM_ID);
+        detail.completePerformance(PERFORMER_ID, NOW);
+        var statuses = List.of(ParaclinicalOrderDetailStatus.WAITING, ParaclinicalOrderDetailStatus.PENDING_RESULT);
+        when(paraclinicalOrderDetailRepository.findByRoomIdAndStatusInOrderByQueueNumberAscNgaychidinhAsc(ROOM_ID, statuses))
+                .thenReturn(List.of(waiting, detail));
+
+        var lists = service.getDashboardLists(ROOM_ID, PERFORMER_ID);
+
+        assertThat(lists.queue().items()).extracting(item -> item.id()).containsExactly(waiting.getId());
+        assertThat(lists.pendingResults().items()).extracting(item -> item.id()).containsExactly(detail.getId());
+        verify(medicalRecordRepository).findAllById(Set.of(detail.getOrder().getMedicalRecordId()));
+        verify(medicalServiceRepository).findAllById(Set.of(detail.getServiceId(), waiting.getServiceId()));
+        verify(paraclinicalOrderDetailRepository, never()).findQueueWorkForTechnician(any(), any(), any(), any());
     }
 
     @Test

@@ -104,8 +104,8 @@ public interface ParaclinicalOrderDetailRepository extends JpaRepository<Paracli
             @Param("startOfDay") Instant startOfDay);
 
     @EntityGraph(attributePaths = "order")
-    List<ParaclinicalOrderDetail> findByRoomIdAndStatusOrderByQueueNumberAscNgaychidinhAsc(
-            UUID roomId, ParaclinicalOrderDetailStatus status);
+    List<ParaclinicalOrderDetail> findByRoomIdAndStatusInOrderByQueueNumberAscNgaychidinhAsc(
+            UUID roomId, Collection<ParaclinicalOrderDetailStatus> statuses);
 
     @Query("""
             select d from ParaclinicalOrderDetail d
@@ -120,14 +120,15 @@ public interface ParaclinicalOrderDetailRepository extends JpaRepository<Paracli
             select d from ParaclinicalOrderDetail d
             where d.roomId in :roomIds
               and d.status in :statuses
-              and (d.status = clinic.backend.enums.ParaclinicalOrderDetailStatus.WAITING
+              and ((d.roomId in :receivingRoomIds and (d.status = clinic.backend.enums.ParaclinicalOrderDetailStatus.WAITING
                    or (d.status = clinic.backend.enums.ParaclinicalOrderDetailStatus.PENDING_PAYMENT
-                    and (d.assignedTechnicianAccountId is null or d.assignedTechnicianAccountId = :staffId))
+                    and (d.assignedTechnicianAccountId is null or d.assignedTechnicianAccountId = :staffId))))
                    or (d.performerAccountId = :staffId and d.status in (
                         clinic.backend.enums.ParaclinicalOrderDetailStatus.IN_PROGRESS,
                         clinic.backend.enums.ParaclinicalOrderDetailStatus.PENDING_RESULT)))
             """)
     List<ParaclinicalOrderDetail> findQueueWorkForTechnician(
-            @Param("roomIds") Collection<UUID> roomIds, @Param("staffId") UUID staffId,
+            @Param("roomIds") Collection<UUID> roomIds, @Param("receivingRoomIds") Collection<UUID> receivingRoomIds,
+            @Param("staffId") UUID staffId,
             @Param("statuses") Collection<ParaclinicalOrderDetailStatus> statuses);
 }

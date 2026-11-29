@@ -67,12 +67,14 @@ class TechnicianDashboardServiceImplTest {
         when(queueService.getTechnicianRooms(technicianId)).thenReturn(List.of(other, mine));
         List<TechnicianQueueItemResponse> waiting = IntStream.range(0, 7)
                 .mapToObj(i -> mock(TechnicianQueueItemResponse.class)).toList();
-        when(queueService.getDashboardQueue(mine.id(), technicianId)).thenReturn(
-                new TechnicianQueueResponse(new TechnicianQueueStatsResponse(12, 7, 2, 3), waiting, true));
+        UUID repeatedOrder = UUID.randomUUID();
+        when(waiting.getFirst().orderId()).thenReturn(repeatedOrder);
+        when(waiting.getLast().orderId()).thenReturn(repeatedOrder);
+        var queue = new TechnicianQueueResponse(new TechnicianQueueStatsResponse(12, 7, 2, 3), waiting, true);
         List<TechnicianPendingItemResponse> pending = IntStream.range(0, 3)
                 .mapToObj(i -> mock(TechnicianPendingItemResponse.class)).toList();
-        when(queueService.getDashboardPendingResults(mine.id(), technicianId)).thenReturn(
-                new TechnicianPendingResultResponse(new TechnicianPendingStatsResponse(3, 2, 1, 1), pending, true));
+        when(queueService.getDashboardLists(mine.id(), technicianId)).thenReturn(new TechnicianQueueService.DashboardLists(
+                queue, new TechnicianPendingResultResponse(new TechnicianPendingStatsResponse(3, 2, 1, 1), pending, true)));
         when(detailRepository.countCompletedSince(mine.id(), START_OF_DAY, technicianId)).thenReturn(9L);
 
         TechnicianDashboardResponse dashboard = service.getDashboard(null, technicianId);
@@ -81,7 +83,7 @@ class TechnicianDashboardServiceImplTest {
         assertThat(dashboard.room().activeTech()).isEqualTo("KTV Mai");
         assertThat(dashboard.canManage()).isTrue();
         assertThat(dashboard.stats()).isEqualTo(new TechnicianDashboardResponse.Stats(7, 2, 3, 2, 1, 1, 9));
-        assertThat(dashboard.nextQueue()).containsExactlyElementsOf(waiting.subList(0, 5));
+        assertThat(dashboard.nextQueue()).containsExactly(waiting.get(0), waiting.get(1), waiting.get(2), waiting.get(3), waiting.get(4), waiting.get(6));
         assertThat(dashboard.pendingResults()).containsExactlyElementsOf(pending);
         verify(detailRepository).countCompletedSince(mine.id(), START_OF_DAY, technicianId);
     }
@@ -96,10 +98,9 @@ class TechnicianDashboardServiceImplTest {
                 requested.id(), null, UUID.randomUUID());
         when(dutyScheduleRepository.findByStaffAccountIdAndWorkDateGreaterThanEqualOrderByWorkDateAscShiftAsc(
                 technicianId, today)).thenReturn(List.of(scheduled));
-        when(queueService.getDashboardQueue(requested.id(), technicianId)).thenReturn(
-                new TechnicianQueueResponse(new TechnicianQueueStatsResponse(0, 0, 0, 0), List.of(), false));
-        when(queueService.getDashboardPendingResults(requested.id(), technicianId)).thenReturn(
-                new TechnicianPendingResultResponse(new TechnicianPendingStatsResponse(0, 0, 0, 0), List.of(), false));
+        when(queueService.getDashboardLists(requested.id(), technicianId)).thenReturn(new TechnicianQueueService.DashboardLists(
+                new TechnicianQueueResponse(new TechnicianQueueStatsResponse(0, 0, 0, 0), List.of(), false),
+                new TechnicianPendingResultResponse(new TechnicianPendingStatsResponse(0, 0, 0, 0), List.of(), false)));
 
         TechnicianDashboardResponse dashboard = service.getDashboard(requested.id(), technicianId);
 
