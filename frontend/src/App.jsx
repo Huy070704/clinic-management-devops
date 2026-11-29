@@ -28,7 +28,7 @@ function homePathForRole(role) {
     case 'DOCTOR':
       return '/doctor/appointments';
     case 'TECHNICIAN':
-      return '/technician';
+      return '/technician/queue';
     default:
       return '/';
   }
