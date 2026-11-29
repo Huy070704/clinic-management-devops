@@ -24,7 +24,7 @@ describe('ParaclinicalResultPage (UC-67, UC-68)', () => {
     const blankDraft = {
       status: 'DRAFT', savedAt: '2026-11-12T09:31:35Z', submittedAt: null, receivedAt: null, values: {},
       interpretations: {}, conclusion: null, technique: null, description: null, sections: null,
-      recommendation: null, imageLink: null, readingDoctor: null, instrumentId: null, instrumentName: null, files: [],
+      recommendation: null, readingDoctor: null, instrumentId: null, instrumentName: null, files: [],
     };
     const lab = MOCK_RESULT_ORDERS.find((entry) => entry.id === 'cls-002');
     renderPage('cls-002', createMockResultApi({ orders: [{ ...lab, result: blankDraft }], latency: 0 }));
@@ -163,10 +163,16 @@ describe('ParaclinicalResultPage (UC-67, UC-68)', () => {
     expect(screen.queryByLabelText(/Link xem phim \(PACS\)/)).not.toBeInTheDocument();
   });
 
-  it('shows the PACS link field next to the images on an imaging result', async () => {
+  it('shows the image upload on ultrasound, never a PACS link', async () => {
     renderPage('cls-004');
+    expect(await screen.findByText('Hình ảnh')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Link xem phim/)).not.toBeInTheDocument();
+  });
 
-    expect(await screen.findByLabelText(/Link xem phim \(PACS\)/)).toBeInTheDocument();
+  it('shows no image upload on an X-ray result, like the sample slip', async () => {
+    renderPage('cls-008');
+    expect(await screen.findByLabelText(/^Mô tả/)).toBeInTheDocument();
+    expect(screen.queryByText('Hình ảnh')).not.toBeInTheDocument();
   });
 
   it('does not submit an ultrasound result without an image', async () => {
@@ -178,7 +184,7 @@ describe('ParaclinicalResultPage (UC-67, UC-68)', () => {
     await user.click(screen.getByRole('button', { name: 'Gửi kết quả' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByText('Vui lòng tải lên ít nhất 1 ảnh kết quả hoặc nhập link xem phim (PACS).')).toBeInTheDocument();
+    expect(screen.getByText('Vui lòng tải lên ít nhất 1 ảnh kết quả.')).toBeInTheDocument();
     expect((await api.get('cls-004')).result?.status).not.toBe('SUBMITTED');
   });
 

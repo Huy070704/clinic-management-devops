@@ -43,7 +43,6 @@ function toRequest(form) {
     description: form.description ?? null,
     sections: form.sections ?? null,
     recommendation: form.recommendation ?? null,
-    imageLink: form.imageLink?.trim() || null,
     readingDoctor: null,
     instrumentId: form.instrumentId || null,
     // chu thich anh luu cung ban nhap / gui

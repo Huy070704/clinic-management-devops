@@ -239,6 +239,7 @@ function LabSlip({ order, form, printForm }) {
   );
 }
 
+// chi phieu noi soi, sieu am in anh (giong phieu mau); X-quang, CT, MRI, dien tim khong co anh
 function DescriptiveSlip({ order, form, printForm }) {
   const pictures = images(form);
   const done = order.result?.submittedAt;
@@ -273,7 +274,7 @@ function DescriptiveSlip({ order, form, printForm }) {
       )}
 
       {layout === 'XRAY' && (
-        <div className="grid grid-cols-[1fr_auto] gap-4">
+        <div>
           <table className="w-full border-collapse border border-black">
             <tbody>
               <tr><td className="border border-black px-2 font-bold">Mô tả kết quả chiếu/chụp</td></tr>
@@ -282,17 +283,6 @@ function DescriptiveSlip({ order, form, printForm }) {
               <tr><td className="border border-black px-2 whitespace-pre-line font-semibold">{form.conclusion}</td></tr>
             </tbody>
           </table>
-          {/* 2 anh dau ben canh mo ta */}
-          {pictures.length > 0 && (
-            <div className="w-56 space-y-2">
-              {pictures.slice(0, 2).map((file) => (
-                <figure key={file.id} className="m-0">
-                  <img src={file.url} alt={file.caption || file.name} className="w-full aspect-[4/3] object-cover bg-black" />
-                  {file.caption && <figcaption className="text-[11px] text-center">{file.caption}</figcaption>}
-                </figure>
-              ))}
-            </div>
-          )}
         </div>
       )}
 
@@ -302,16 +292,6 @@ function DescriptiveSlip({ order, form, printForm }) {
           {form.technique && <p><strong>* Kỹ thuật:</strong> <strong>{form.technique}</strong></p>}
           <div><strong>* Mô tả:</strong></div>
           <p className="whitespace-pre-line">{form.description}</p>
-          {pictures.length > 0 && (
-            <div className="grid grid-cols-2 gap-2 py-1">
-              {pictures.slice(0, 2).map((file) => (
-                <figure key={file.id} className="m-0">
-                  <img src={file.url} alt={file.caption || file.name} className="w-full aspect-[4/3] object-cover bg-black" />
-                  {file.caption && <figcaption className="text-[11px] text-center">{file.caption}</figcaption>}
-                </figure>
-              ))}
-            </div>
-          )}
           <Conclusion form={form} label="Kết luận" />
         </div>
       )}
@@ -320,17 +300,6 @@ function DescriptiveSlip({ order, form, printForm }) {
         <div className="space-y-1">
           <div className="font-bold">1. Kết quả:</div>
           <p className="whitespace-pre-line">{form.description}</p>
-          {/* bang dien tim dai, in toi da 2 anh dau, moi anh het chieu ngang phieu */}
-          {pictures.length > 0 && (
-            <div className="space-y-2 py-1">
-              {pictures.slice(0, 2).map((file) => (
-                <figure key={file.id} className="m-0">
-                  <img src={file.url} alt={file.caption || file.name} className="w-full max-h-64 object-contain bg-white border border-black" />
-                  {file.caption && <figcaption className="text-[11px] text-center">{file.caption}</figcaption>}
-                </figure>
-              ))}
-            </div>
-          )}
           <div className="font-bold">2. Kết luận:</div>
           <p className="whitespace-pre-line font-semibold">{form.conclusion}</p>
         </div>
@@ -358,11 +327,6 @@ function DescriptiveSlip({ order, form, printForm }) {
           <p className="whitespace-pre-line">{form.description}</p>
           <Conclusion form={form} />
         </div>
-      )}
-
-      {/* link xem phim (PACS), neu co, in cho moi loai phieu hinh anh */}
-      {form.imageLink && (
-        <p className="text-[12px] break-all"><strong>Link xem phim (PACS):</strong> {form.imageLink}</p>
       )}
 
       <PerformedBy order={order} />

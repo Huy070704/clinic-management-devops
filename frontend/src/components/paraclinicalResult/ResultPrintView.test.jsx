@@ -72,17 +72,11 @@ describe('ResultPrintView', () => {
     expect(slip).toHaveTextContent(slipOrder.patient.name);
   });
 
-  it('prints the ECG strip images between the result and the conclusion', () => {
-    const files = [
-      { id: 'e1', name: 'dt1.png', type: 'image/png', size: 1, url: 'blob:e1', caption: 'DII dài' },
-      { id: 'e2', name: 'dt2.png', type: 'image/png', size: 1, url: 'blob:e2', caption: '' },
-      { id: 'e3', name: 'dt3.png', type: 'image/png', size: 1, url: 'blob:e3', caption: '' },
-    ];
+  it('prints no image on the ECG slip, like the sample slip', () => {
+    const files = [{ id: 'e1', name: 'dt1.png', type: 'image/png', size: 1, url: 'blob:e1', caption: 'DII dài' }];
     const { order: slipOrder, form } = descriptive('cls-007', { files });
     render(<ResultPrintView order={slipOrder} form={form} />);
-    expect(screen.getByRole('img', { name: 'DII dài' })).toHaveAttribute('src', 'blob:e1');
-    expect(screen.getByRole('img', { name: 'dt2.png' })).toBeInTheDocument();
-    expect(screen.queryByRole('img', { name: 'dt3.png' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'DII dài' })).not.toBeInTheDocument();
   });
 
   it('marks a reprint as a copy and is signed by the performer, never a typed name', () => {
@@ -123,17 +117,17 @@ describe('ResultPrintView – UC-68 header and performer', () => {
   });
 });
 
-describe('ResultPrintView – X-ray images', () => {
-  it('prints the first two film images beside the X-ray description, like the ultrasound slip', () => {
-    const { order: base, form } = descriptive('cls-008', {
-      files: [1, 2, 3].map((n) => ({
-        id: `x${n}`, name: `phim-${n}.jpg`, type: 'image/jpeg', size: 1, url: `blob:x${n}`, caption: `Phim ${n}`,
-      })),
+describe('ResultPrintView – slips without images', () => {
+  it('prints no film image on the X-ray, CT or MRI slip, like the sample slips', () => {
+    const files = [1, 2].map((n) => ({
+      id: `x${n}`, name: `phim-${n}.jpg`, type: 'image/jpeg', size: 1, url: `blob:x${n}`, caption: `Phim ${n}`,
+    }));
+    ['cls-008', 'cls-006', 'cls-009'].forEach((id) => {
+      const { order: base, form } = descriptive(id, { files, imageLink: 'https://pacs/1' });
+      const { unmount } = render(<ResultPrintView order={base} form={form} />);
+      expect(screen.queryAllByRole('img', { name: /^Phim / })).toHaveLength(0);
+      expect(screen.queryByText(/Link xem phim/)).not.toBeInTheDocument();
+      unmount();
     });
-    render(<ResultPrintView order={base} form={form} />);
-
-    const films = screen.getAllByRole('img', { name: /^Phim / });
-    expect(films.map((image) => image.getAttribute('alt'))).toEqual(['Phim 1', 'Phim 2']);
-    expect(screen.getByText('Mô tả kết quả chiếu/chụp')).toBeInTheDocument();
   });
 });

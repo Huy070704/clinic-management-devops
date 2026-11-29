@@ -79,7 +79,7 @@ describe('resultForm', () => {
   const blankDraft = {
     status: 'DRAFT', savedAt: '2026-11-12T09:31:35Z', submittedAt: null, receivedAt: null, values: {},
     interpretations: {}, conclusion: null, technique: null, description: null, sections: null, recommendation: null,
-    imageLink: null, readingDoctor: null, instrumentId: null, instrumentName: null, files: [],
+    readingDoctor: null, instrumentId: null, instrumentName: null, files: [],
   };
 
   it('opens a lab draft saved without a conclusion instead of crashing', () => {
@@ -96,12 +96,12 @@ describe('resultForm', () => {
     const xray = { ...order('cls-008'), result: blankDraft };
     const form = resultToForm(xray);
 
-    expect(form).toMatchObject({ conclusion: '', description: '', technique: '', imageLink: '' });
+    expect(form).toMatchObject({ conclusion: '', description: '', technique: '' });
     expect(() => validateResult(xray, form)).not.toThrow();
   });
 });
 
-describe('anh ket qua: xet nghiem khong co anh, chan doan hinh anh bat buoc co anh', () => {
+describe('anh ket qua: chi noi soi, sieu am co anh (bat buoc); phieu khac khong co anh', () => {
   const filled = (id, extra) => ({ ...resultToForm(order(id)), description: 'Mô tả', conclusion: 'Bình thường', ...extra });
   const image = { id: 'img-1', name: 'a.png', type: 'image/png', size: 10, url: 'https://x/a.png', caption: '' };
 
@@ -112,32 +112,22 @@ describe('anh ket qua: xet nghiem khong co anh, chan doan hinh anh bat buoc co a
     expect(errors).not.toHaveProperty('imageLink');
   });
 
-  it('requires an image or a PACS link for ultrasound, X-ray, endoscopy and ECG', () => {
+  it('requires at least one image for endoscopy and ultrasound, the slips that print images', () => {
     expect(validateResult(order('cls-004'), filled('cls-004', { files: [] })))
-      .toHaveProperty('files', 'Vui lòng tải lên ít nhất 1 ảnh kết quả hoặc nhập link xem phim (PACS).');
-    expect(validateResult(order('cls-008'), filled('cls-008', { files: [] }))).toHaveProperty('files');
-    expect(validateResult(order('cls-007'), filled('cls-007', { files: [] }))).toHaveProperty('files');
+      .toHaveProperty('files', 'Vui lòng tải lên ít nhất 1 ảnh kết quả.');
+    expect(validateResult(order('cls-005'), filled('cls-005', { files: [] }))).toHaveProperty('files');
     expect(validateResult(order('cls-004'), filled('cls-004', { files: [image] }))).not.toHaveProperty('files');
-    expect(validateResult(order('cls-008'), filled('cls-008', { files: [], imageLink: 'https://pacs/xq/1' }))).not.toHaveProperty('files');
-    expect(validateResult(order('cls-005'), filled('cls-005', { files: [], imageLink: 'https://pacs/ns/1' }))).not.toHaveProperty('files');
   });
 
-  it('accepts an uploaded image or a PACS link for CT and MRI, and refuses neither', () => {
-    expect(validateResult(order('cls-006'), filled('cls-006', { technique: 'Có tiêm', imageLink: '', files: [] })))
-      .toHaveProperty('files', 'Vui lòng tải lên ít nhất 1 ảnh kết quả hoặc nhập link xem phim (PACS).');
-    const byUpload = validateResult(order('cls-009'), filled('cls-009', { technique: 'T1, T2', imageLink: '', files: [image] }));
-    expect(byUpload).not.toHaveProperty('files');
-    expect(byUpload).not.toHaveProperty('imageLink');
-    const byLink = validateResult(order('cls-009'), filled('cls-009', { technique: 'T1, T2', imageLink: 'https://pacs/1', files: [] }));
-    expect(byLink).not.toHaveProperty('files');
-    expect(byLink).not.toHaveProperty('imageLink');
-  });
-
-  it('checks the PACS link format like the backend', () => {
-    expect(validateResult(order('cls-004'), filled('cls-004', { imageLink: 'pacs/1', files: [] })))
-      .toHaveProperty('imageLink', 'Link xem phim không đúng định dạng.');
-    expect(validateResult(order('cls-006'), filled('cls-006', { technique: 'x', imageLink: `https://${'a'.repeat(1020)}`, files: [image] })))
-      .toHaveProperty('imageLink');
+  it('never asks X-ray, CT, MRI or ECG for an image or a PACS link', () => {
+    ['cls-008', 'cls-007'].forEach((id) => {
+      const errors = validateResult(order(id), filled(id, { files: [] }));
+      expect(errors).not.toHaveProperty('files');
+      expect(errors).not.toHaveProperty('imageLink');
+    });
+    ['cls-006', 'cls-009'].forEach((id) => {
+      expect(validateResult(order(id), filled(id, { technique: 'T1, T2', files: [] }))).not.toHaveProperty('files');
+    });
   });
 
   it('requires the technique for CT and MRI, like the backend', () => {

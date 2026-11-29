@@ -1,9 +1,9 @@
 import { ResultSection } from '../../../components/paraclinicalResult/ResultEditor';
 import {
-  ConclusionSection, FilesSection, SignerField, TextAreaField,
+  ConclusionSection, SignerField, TextAreaField,
 } from '../../../components/paraclinicalResult/ResultFields';
 
-// truong dung chung phieu CT va MRI: ky thuat, mo ta, anh (tai len Cloudinary), ket luan
+// truong dung chung phieu CT va MRI: ky thuat, mo ta, ket luan; phieu mau khong co anh
 export function CtMriResultFields({ order, form, set, errors, readOnly, templateButton }) {
   return (
     <>
@@ -30,7 +30,6 @@ export function CtMriResultFields({ order, form, set, errors, readOnly, template
           error={errors.description}
         />
       </ResultSection>
-      <FilesSection form={form} set={set} readOnly={readOnly} required error={errors.files} errors={errors} />
       <ConclusionSection form={form} set={set} errors={errors} readOnly={readOnly}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <SignerField order={order} form={form} set={set} readOnly={readOnly} />
