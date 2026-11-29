@@ -222,7 +222,8 @@ public class FollowUpScheduleServiceImpl implements FollowUpScheduleService {
                 printedAt,
                 printedBy,
                 new FollowUpSlipResponse.Facility(
-                        facility.getTenCskcb(), facility.getDiachi(), facility.getSodienthoai()),
+                        facility.getTenCskcb(), facility.getDiachi(), facility.getSodienthoai(),
+                        text(facility.getSoGiayPhepHoatDong())),
                 new FollowUpSlipResponse.PatientInfo(
                         patient.getHoten(), gender(patient.getGioitinh()), patient.getNgaysinh(),
                         text(PrescriptionPayloadBuilder.address(patient))),
