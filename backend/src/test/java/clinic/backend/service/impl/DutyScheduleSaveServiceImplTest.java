@@ -85,7 +85,7 @@ class DutyScheduleSaveServiceImplTest {
         when(staffAccountRepository.findAll()).thenReturn(List.of(doctor, technician));
         when(roomRepository.findAll()).thenReturn(List.of(examinationRoom, paraclinicalRoom));
         when(uuidV7Generator.next()).thenAnswer(invocation -> UUID.randomUUID());
-        when(dutyScheduleRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(dutyScheduleRepository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     // UC-95 View Duty Schedule List
@@ -150,7 +150,7 @@ class DutyScheduleSaveServiceImplTest {
 
         assertThat(item.getRoomName()).isEqualTo("Phòng khám Nội 1");
         ArgumentCaptor<DutySchedule> saved = ArgumentCaptor.forClass(DutySchedule.class);
-        verify(dutyScheduleRepository).save(saved.capture());
+        verify(dutyScheduleRepository).saveAndFlush(saved.capture());
         assertThat(saved.getValue().getAssignedByAccountId()).isEqualTo(ADMIN_ID);
         assertThat(saved.getValue().getWorkDate()).isEqualTo(TOMORROW);
     }
@@ -167,7 +167,7 @@ class DutyScheduleSaveServiceImplTest {
     void assignsTheAfternoonShiftOfToday() {
         service.saveDuty(request(null, TODAY, DutyShift.AFTERNOON, doctor.getId(), examinationRoom.getId()), ADMIN_ID);
 
-        verify(dutyScheduleRepository).save(any());
+        verify(dutyScheduleRepository).saveAndFlush(any());
     }
 
     @Test
@@ -210,7 +210,7 @@ class DutyScheduleSaveServiceImplTest {
 
         assertBadRequest(() -> service.saveDuty(
                 request(null, TOMORROW, DutyShift.MORNING, doctor.getId(), examinationRoom.getId()), ADMIN_ID));
-        verify(dutyScheduleRepository, never()).save(any());
+        verify(dutyScheduleRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -247,7 +247,7 @@ class DutyScheduleSaveServiceImplTest {
 
         assertThat(schedule.getRoomId()).isEqualTo(otherRoom.getId());
         assertThat(schedule.getAssignedByAccountId()).isEqualTo(ADMIN_ID);
-        verify(dutyScheduleRepository).save(schedule);
+        verify(dutyScheduleRepository).saveAndFlush(schedule);
     }
 
     @Test
@@ -290,7 +290,7 @@ class DutyScheduleSaveServiceImplTest {
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<DutySchedule>> saved = ArgumentCaptor.forClass(List.class);
-        verify(dutyScheduleRepository).saveAll(saved.capture());
+        verify(dutyScheduleRepository).saveAllAndFlush(saved.capture());
         assertThat(saved.getValue()).singleElement()
                 .satisfies(schedule -> assertThat(schedule.getWorkDate()).isEqualTo(TOMORROW));
     }
