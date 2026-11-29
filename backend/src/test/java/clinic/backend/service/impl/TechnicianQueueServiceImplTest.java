@@ -61,7 +61,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -108,7 +111,7 @@ class TechnicianQueueServiceImplTest {
     @BeforeEach
     void setUp() {
         clock = Clock.fixed(NOW, CLINIC_ZONE);
-        dutyShiftConfigService = new DutyShiftConfigServiceImpl(new ObjectMapper().findAndRegisterModules());
+        dutyShiftConfigService = spy(new DutyShiftConfigServiceImpl(new ObjectMapper().findAndRegisterModules()));
         service = new TechnicianQueueServiceImpl(
                 roomRepository,
                 roomQueueCounterRepository,
@@ -445,6 +448,46 @@ class TechnicianQueueServiceImplTest {
 
         assertThat(detail.getStatus()).isEqualTo(ParaclinicalOrderDetailStatus.IN_PROGRESS);
         assertThat(detail.getPerformerAccountId()).isEqualTo(technicianId);
+    }
+
+    @Test
+    void queueSummaryReusesShiftConfigurationAndOmitsClinicalQueries() {
+        UUID roomId = UUID.randomUUID();
+        UUID technicianId = UUID.randomUUID();
+        LocalDate today = LocalDate.ofInstant(NOW, CLINIC_ZONE);
+        StaffAccount technician = org.mockito.Mockito.mock(StaffAccount.class);
+        when(technician.getRole()).thenReturn(Role.TECHNICIAN);
+        when(staffAccountRepository.findById(technicianId)).thenReturn(Optional.of(technician));
+        DutySchedule schedule = new DutySchedule(UUID.randomUUID(), NOW, today, DutyShift.AFTERNOON,
+                technicianId, roomId, null, UUID.randomUUID());
+        when(dutyScheduleRepository.findByRoomIdAndWorkDateBetweenOrderByWorkDateAscShiftAsc(roomId, today, today))
+                .thenReturn(List.of(schedule));
+
+        ParaclinicalOrder order = new ParaclinicalOrder(
+                UUID.randomUUID(), NOW, "CD0000000010", UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                "Chẩn đoán", (short) 1, "Thường", "Phòng khám", BigDecimal.TEN, ParaclinicalOrderStatus.RELEASED);
+        List<ParaclinicalOrderDetail> details = java.util.stream.IntStream.rangeClosed(1, 8)
+                .mapToObj(index -> new ParaclinicalOrderDetail(
+                        UUID.randomUUID(), NOW, order, UUID.randomUUID(), "CD0000000010-" + index,
+                        NOW.minusSeconds(index * 60L), "Siêu âm", null, null, BigDecimal.ONE,
+                        BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ONE,
+                        roomId, ParaclinicalOrderDetailStatus.WAITING))
+                .toList();
+        when(paraclinicalOrderDetailRepository.findQueueDetails(eq(roomId), any())).thenReturn(details);
+
+        TechnicianQueueResponse summary = service.getQueueSummary(roomId, null, null, null, technicianId);
+
+        assertThat(summary.items()).hasSize(8).allSatisfy(item -> {
+            assertThat(item.canManageOrder()).isTrue();
+            assertThat(item.clinicalDiagnosis()).isEqualTo("Chẩn đoán");
+            assertThat(item.allOrdersToday()).isEmpty();
+            assertThat(item.medicalHistory()).isNull();
+        });
+        assertThat(summary.stats().waiting()).isEqualTo(8);
+        verify(dutyShiftConfigService).getConfigForDate(today.minusDays(6));
+        verify(dutyScheduleRepository).findByRoomIdAndWorkDateBetweenOrderByWorkDateAscShiftAsc(roomId, today, today);
+        verify(paraclinicalOrderDetailRepository, never()).findByOrderIdIn(any());
+        verifyNoInteractions(clinicalExaminationRepository, medicalHistoryRepository, roomRepository);
     }
 
     @Test

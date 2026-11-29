@@ -67,10 +67,13 @@ public class TechnicianQueueController {
             @RequestParam(required = false) UUID roomId,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) String doctorRoom
+            @RequestParam(required = false) String doctorRoom,
+            @RequestParam(defaultValue = "false") boolean summary
     ) {
         UUID currentUserId = jwt != null ? StaffPrincipal.from(jwt).accountId() : null;
-        return ApiResponse.success(technicianQueueService.getQueue(roomId, search, status, doctorRoom, currentUserId));
+        return ApiResponse.success(summary
+                ? technicianQueueService.getQueueSummary(roomId, search, status, doctorRoom, currentUserId)
+                : technicianQueueService.getQueue(roomId, search, status, doctorRoom, currentUserId));
     }
 
     @GetMapping({"/results", "/pending-results"})

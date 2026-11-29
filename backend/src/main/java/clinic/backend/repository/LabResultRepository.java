@@ -17,6 +17,9 @@ public interface LabResultRepository extends JpaRepository<LabResult, UUID> {
 
     List<LabResult> findByOrderDetailIdIn(Collection<UUID> orderDetailIds);
 
+    @Query("select r.orderDetailId from LabResult r where r.orderDetailId in :detailIds and r.submittedAt is null")
+    List<UUID> findDraftDetailIds(@Param("detailIds") Collection<UUID> detailIds);
+
     /** UC-52: the results of several services with their values, in one query. */
     @Query("select distinct r from LabResult r left join fetch r.items where r.orderDetailId in :orderDetailIds")
     List<LabResult> findWithItemsByOrderDetailIdIn(@Param("orderDetailIds") Collection<UUID> orderDetailIds);
