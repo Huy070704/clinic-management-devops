@@ -17,6 +17,7 @@ import {
   Plus,
   CalendarDays,
   FlaskConical,
+  LogOut,
 } from 'lucide-react';
 import { NAV_ITEMS } from '../constants/accountData';
 import { useResponsiveSidebar } from '../hooks/useResponsiveSidebar';
@@ -40,7 +41,7 @@ const ITEM_CLASS = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl tran
 const ACTIVE_CLASS = 'bg-[#d3ebe7] text-[#127e7a] font-semibold';
 const IDLE_CLASS = 'hover:bg-white hover:text-slate-800';
 
-export function AdminSidebar({ activeKey = 'accounts', onNavigate }) {
+export function AdminSidebar({ activeKey = 'accounts', onNavigate, onLogout }) {
   const navigate = useNavigate();
   const { collapsed, setCollapsed, toggleCollapsed } = useResponsiveSidebar();
 
@@ -160,6 +161,18 @@ export function AdminSidebar({ activeKey = 'accounts', onNavigate }) {
             </button>
           );
         })}
+        {onLogout && (
+          <button
+            type="button"
+            onClick={onLogout}
+            aria-label="Đăng xuất"
+            title={collapsed ? 'Đăng xuất' : undefined}
+            className={`${ITEM_CLASS} mt-4 border-t border-slate-200 pt-4 ${collapsed ? 'justify-center px-0' : ''} ${IDLE_CLASS}`}
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!collapsed && <span>Đăng xuất</span>}
+          </button>
+        )}
       </nav>
     </aside>
   );

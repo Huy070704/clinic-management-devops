@@ -90,6 +90,8 @@ describe('DoctorWaitingListPage backend integration', () => {
         const visitApi = {
             getDoctorQueue: vi.fn().mockResolvedValue(queueResponse({
                 waitingCount: 1,
+                inExaminationCount: 0,
+                nextWaitingVisitId: visit.id,
                 visits: { content: [visit], page: { number: 0, size: 10, totalElements: 1, totalPages: 1 } },
             })),
             startExamination: vi.fn().mockResolvedValue({}),
@@ -127,6 +129,7 @@ describe('DoctorWaitingListPage backend integration', () => {
         const visitApi = {
             getDoctorQueue: vi.fn().mockResolvedValue(queueResponse({
                 skippedCount: 1,
+                inExaminationCount: 0,
                 visits: { content: [visit], page: { number: 0, size: 10, totalElements: 1, totalPages: 1 } },
             })),
             startExamination: vi.fn(),
@@ -287,7 +290,8 @@ describe('DoctorWaitingListPage backend integration', () => {
         expect(within(examRow).getByText('Đang khám')).toBeInTheDocument();
         expect(within(examRow).queryByRole('button', { name: 'Bắt đầu' })).not.toBeInTheDocument();
         expect(within(waitRow).getByText('Đang chờ')).toBeInTheDocument();
-        expect(within(waitRow).getByRole('button', { name: 'Bắt đầu' })).toBeInTheDocument();
+        expect(within(waitRow).getByRole('button', { name: 'Bắt đầu' })).toBeDisabled();
+        expect(within(waitRow).getByRole('button', { name: 'Vắng mặt' })).toBeDisabled();
         expect(screen.getByRole('heading', { name: 'Danh sách bệnh nhân' })).toBeInTheDocument();
     });
 
@@ -462,8 +466,41 @@ describe('DoctorWaitingListPage messages', () => {
     const waitingVisit = { id: 'visit-1', patientName: 'Nguyễn Văn An', queueNumber: 1, status: 'WAITING', isSkipped: false };
 
     function queueWith(visit) {
-        return queueResponse({ visits: { content: [visit], page: { number: 0, size: 10, totalElements: 1, totalPages: 1 } } });
+        return queueResponse({
+            nextWaitingVisitId: visit.id,
+            inExaminationCount: 0,
+            visits: { content: [visit], page: { number: 0, size: 10, totalElements: 1, totalPages: 1 } },
+        });
     }
+
+    it('blocks a visible patient when the real queue head is outside the current results', async () => {
+        const queue = { ...queueWith(waitingVisit), nextWaitingVisitId: 'hidden-first-visit' };
+        renderPage({
+            visitApi: apiWith(vi.fn().mockResolvedValue(queue)),
+            loadProfile: vi.fn().mockResolvedValue({}),
+        });
+
+        expect(await screen.findByRole('button', { name: 'Bắt đầu' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Vắng mặt' })).toBeDisabled();
+    });
+
+    it('uses server row order when an older backend omits the queue head', async () => {
+        const first = { ...waitingVisit, queueNumber: 3 };
+        const second = { ...waitingVisit, id: 'visit-2', patientName: 'Lê Thị Chờ', queueNumber: 1 };
+        const queue = queueResponse({
+            inExaminationCount: 0,
+            visits: { content: [first, second], page: { number: 0, size: 10, totalElements: 2, totalPages: 1 } },
+        });
+        renderPage({
+            visitApi: apiWith(vi.fn().mockResolvedValue(queue)),
+            loadProfile: vi.fn().mockResolvedValue({}),
+        });
+
+        const firstRow = (await screen.findByText(first.patientName)).closest('tr');
+        const secondRow = screen.getByText(second.patientName).closest('tr');
+        expect(within(firstRow).getByRole('button', { name: 'Bắt đầu' })).toBeEnabled();
+        expect(within(secondRow).getByRole('button', { name: 'Bắt đầu' })).toBeDisabled();
+    });
 
     it('shows MSG54 after marking a patient absent (UC-44 AF-01)', async () => {
         const visitApi = { ...apiWith(vi.fn().mockResolvedValue(queueWith(waitingVisit))), skipVisit: vi.fn().mockResolvedValue({}) };

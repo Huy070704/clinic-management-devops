@@ -1,5 +1,7 @@
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminTopBar } from "./AdminTopBar";
+import { BreadcrumbHomeContext } from "./BreadcrumbHomeContext";
+import { ROUTES } from "../routes/routes";
 
 export function AdminLayout({
   children,
@@ -17,6 +19,7 @@ export function AdminLayout({
         <AdminSidebar
           activeKey={activeKey}
           onNavigate={onNavigate}
+          onLogout={onLogout}
         />
       </div>
 
@@ -33,7 +36,9 @@ export function AdminLayout({
         </div>
 
         <main className="flex-1">
-          {children}
+          <BreadcrumbHomeContext.Provider value={ROUTES.ADMIN.DASHBOARD}>
+            {children}
+          </BreadcrumbHomeContext.Provider>
         </main>
       </div>
     </div>

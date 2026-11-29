@@ -698,7 +698,8 @@ export function DepartmentManagementPage({ currentAdmin, onLogout, onChangePassw
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-400">
             <button
               type="button"
-              onClick={() => navigate(ADMIN.ACCOUNTS)}
+              aria-label="Trang chủ"
+              onClick={() => navigate(ADMIN.DASHBOARD)}
               className="hover:text-slate-600 transition-colors cursor-pointer flex items-center gap-1"
             >
               <House className="w-3.5 h-3.5" />

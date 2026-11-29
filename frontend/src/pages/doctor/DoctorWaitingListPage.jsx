@@ -214,8 +214,16 @@ export default function DoctorWaitingListPage({
             }, signal);
             if (requestId !== latestQueueRequest.current) return;
             const pageData = response?.visits;
-            setVisits(Array.isArray(pageData?.content) ? pageData.content : []);
-            setQueueInfo(response ?? null);
+            const queueRows = Array.isArray(pageData?.content) ? pageData.content : [];
+            setVisits(queueRows);
+            // An older backend exposes the actual queue head on its unfiltered first page.
+            const legacyQueueHead = activeTab === 'patients' && page === 1 && !search.trim()
+                && priority === 'ALL' && visitType === 'ALL'
+                ? queueRows.find((visit) => visit.status === 'WAITING' && !visit.isSkipped)?.id
+                : undefined;
+            setQueueInfo(response?.nextWaitingVisitId === undefined && response
+                ? { ...response, nextWaitingVisitId: legacyQueueHead }
+                : response ?? null);
             setTotalElements(pageData?.page?.totalElements ?? 0);
             setTotalPages(pageData?.page?.totalPages ?? 0);
             setLoadError('');
@@ -248,9 +256,6 @@ export default function DoctorWaitingListPage({
     const pageCount = Math.max(1, totalPages);
     const currentPage = Math.min(page, pageCount);
     const rows = visits;
-    const nextPatient = activeTab === 'patients' || activeTab === 'conclusion'
-        ? visits.find((visit) => ['WAITING', 'WAITING_CONCLUSION'].includes(visit.status) && !visit.isSkipped) ?? null
-        : null;
     const resetFilters = () => {
         setSearch('');
         setPriority('ALL');
@@ -439,12 +444,18 @@ export default function DoctorWaitingListPage({
                                 <tbody>
                                     {rows.map((visit) => {
                                         const [time, date] = formatDateTime(visit.thoigianvaovien);
-                                        const isFirstPatient = activeTab === 'patients' && visit.id === nextPatient?.id;
+                                        const isFirstPatient = visit.id === queueInfo?.nextWaitingVisitId;
                                         const callable = ['WAITING', 'WAITING_CONCLUSION'].includes(visit.status);
                                         const opensExamination = canOpenExamination(visit);
                                         // BR-19, BR-20: after the shift the Doctor still calls back their own patient for the conclusion.
                                         const rowBlocked = actionsBlocked
                                             && !(visit.status === 'WAITING_CONCLUSION' && visit.assignedToMe);
+                                        const blockedReason = rowBlocked ? 'Ngoài ca trực'
+                                            : visit.status === 'WAITING' && queueInfo?.inExaminationCount > 0
+                                                ? 'Hãy khám xong bệnh nhân hiện tại'
+                                                : visit.status === 'WAITING' && !visit.isSkipped && !isFirstPatient
+                                                    ? 'Hãy xử lý bệnh nhân đầu hàng chờ trước'
+                                                    : undefined;
                                         return (
                                             <tr
                                                 key={visit.id}
@@ -468,11 +479,11 @@ export default function DoctorWaitingListPage({
                                                 <td className="px-3 py-3"><StatusBadge visit={visit} /></td>
                                                 <td className="px-3 py-3">
                                                     {callable && visit.isSkipped && visit.canAcceptAgain
-                                                        ? <button type="button" disabled={calling || rowBlocked} title={rowBlocked ? 'Ngoài ca trực' : undefined} onClick={() => void acceptSkippedPatient(visit)} className="h-9 cursor-pointer rounded-lg border border-teal-600 px-3 text-xs font-semibold text-teal-700 hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50">{processingVisitId === visit.id ? 'Đang xử lý…' : 'Tiếp nhận lại'}</button>
+                                                        ? <button type="button" disabled={calling || Boolean(blockedReason)} title={blockedReason} onClick={() => void acceptSkippedPatient(visit)} className="h-9 cursor-pointer rounded-lg border border-teal-600 px-3 text-xs font-semibold text-teal-700 hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50">{processingVisitId === visit.id ? 'Đang xử lý…' : 'Tiếp nhận lại'}</button>
                                                         : callable && !visit.isSkipped
                                                             ? <div className="flex min-w-40 justify-center gap-2">
-                                                                <button type="button" disabled={calling || rowBlocked} title={rowBlocked ? 'Ngoài ca trực' : undefined} onClick={() => void confirmPresent(visit)} className={`h-9 flex-1 cursor-pointer whitespace-nowrap rounded-lg border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${isFirstPatient ? 'border-teal-700 bg-teal-700 text-white hover:bg-teal-800' : 'border-teal-600 text-teal-700 hover:bg-teal-50'}`}>{processingVisitId === visit.id ? 'Đang xử lý…' : 'Bắt đầu'}</button>
-                                                                <button type="button" disabled={calling || rowBlocked} title={rowBlocked ? 'Ngoài ca trực' : undefined} onClick={() => void skipPatient(visit)} className="h-9 flex-1 cursor-pointer whitespace-nowrap rounded-lg border border-amber-300 px-3 text-xs font-semibold text-amber-700 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50">Vắng mặt</button>
+                                                                <button type="button" disabled={calling || Boolean(blockedReason)} title={blockedReason} onClick={() => void confirmPresent(visit)} className={`h-9 flex-1 cursor-pointer whitespace-nowrap rounded-lg border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${isFirstPatient ? 'border-teal-700 bg-teal-700 text-white hover:bg-teal-800' : 'border-teal-600 text-teal-700 hover:bg-teal-50'}`}>{processingVisitId === visit.id ? 'Đang xử lý…' : 'Bắt đầu'}</button>
+                                                                <button type="button" disabled={calling || Boolean(blockedReason)} title={blockedReason} onClick={() => void skipPatient(visit)} className="h-9 flex-1 cursor-pointer whitespace-nowrap rounded-lg border border-amber-300 px-3 text-xs font-semibold text-amber-700 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50">Vắng mặt</button>
                                                             </div>
                                                             : <span className="text-slate-300">—</span>}
                                                 </td>
