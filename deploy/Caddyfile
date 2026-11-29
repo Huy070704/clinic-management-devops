@@ -8,11 +8,8 @@
 :80 {
 	encode gzip
 
-	# Backend API, and the simulated CA app (only answers when CLINIC_SIGNINGSIMULATOR_CONSOLEENABLED=true).
+	# Backend API.
 	handle /api/* {
-		reverse_proxy backend:8080
-	}
-	handle /dev/ca-sim* {
 		reverse_proxy backend:8080
 	}
 
