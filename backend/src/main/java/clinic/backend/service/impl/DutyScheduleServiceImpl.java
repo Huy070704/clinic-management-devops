@@ -42,6 +42,7 @@ import clinic.backend.service.DutyScheduleService;
 import clinic.backend.service.DutyShiftConfigService;
 import clinic.backend.utils.UuidV7Generator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -342,7 +343,12 @@ public class DutyScheduleServiceImpl implements DutyScheduleService {
             );
         }
 
-        DutySchedule saved = dutyScheduleRepository.save(schedule);
+        DutySchedule saved;
+        try {
+            saved = dutyScheduleRepository.saveAndFlush(schedule);
+        } catch (DataIntegrityViolationException ex) {
+            throw conflictFromConstraint(ex);
+        }
 
         Map<UUID, StaffAccount> staffMap = staffAccountRepository.findAll().stream()
                 .collect(Collectors.toMap(StaffAccount::getId, s -> s, (s1, s2) -> s1));
@@ -456,9 +462,24 @@ public class DutyScheduleServiceImpl implements DutyScheduleService {
             }
         }
 
-        dutyScheduleRepository.saveAll(newSchedules);
+        try {
+            dutyScheduleRepository.saveAllAndFlush(newSchedules);
+        } catch (DataIntegrityViolationException ex) {
+            throw conflictFromConstraint(ex);
+        }
 
         return getWeeklySchedule(startDate, endDate);
+    }
+
+    private static ResponseStatusException conflictFromConstraint(DataIntegrityViolationException ex) {
+        String msg = ex.getMostSpecificCause() != null ? ex.getMostSpecificCause().getMessage() : ex.getMessage();
+        if (msg != null && msg.contains("uq_duty_schedules_room_date_shift")) {
+            return new ResponseStatusException(HttpStatus.CONFLICT, "Phòng này đã có người trực trong ca làm việc này");
+        }
+        if (msg != null && msg.contains("uq_duty_schedules_staff_date_shift")) {
+            return new ResponseStatusException(HttpStatus.CONFLICT, "Nhân viên đã được phân công ca trực này trong ngày");
+        }
+        return new ResponseStatusException(HttpStatus.CONFLICT, "Lịch trực bị xung đột do cập nhật đồng thời, vui lòng tải lại và thử lại");
     }
 
     /**

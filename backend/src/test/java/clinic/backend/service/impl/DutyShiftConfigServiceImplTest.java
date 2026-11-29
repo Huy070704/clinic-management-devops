@@ -1,41 +1,57 @@
 package clinic.backend.service.impl;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import clinic.backend.dto.request.DutyShiftConfigRequest;
 import clinic.backend.dto.response.DutyShiftConfigResponse;
+import clinic.backend.entity.DutyShiftConfig;
 import clinic.backend.enums.DutyShift;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import clinic.backend.repository.DutyShiftConfigRepository;
+import clinic.backend.utils.UuidV7Generator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mockito;
 import org.springframework.web.server.ResponseStatusException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
 class DutyShiftConfigServiceImplTest {
 
-    @TempDir
-    Path tempDir;
-
-    private Path storageFile;
+    private Map<LocalDate, DutyShiftConfig> dbStore;
+    private DutyShiftConfigRepository repository;
     private DutyShiftConfigServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        // Keep tests off the real data/duty_shift_config.json, which the running backend loads.
-        storageFile = tempDir.resolve("data").resolve("duty_shift_config.json");
+        dbStore = new HashMap<>();
+        repository = Mockito.mock(DutyShiftConfigRepository.class);
+        when(repository.findByWeekStartDate(any(LocalDate.class)))
+                .thenAnswer(inv -> Optional.ofNullable(dbStore.get(inv.getArgument(0))));
+        when(repository.save(any(DutyShiftConfig.class)))
+                .thenAnswer(inv -> {
+                    DutyShiftConfig entity = inv.getArgument(0);
+                    dbStore.put(entity.getWeekStartDate(), entity);
+                    return entity;
+                });
         service = newService();
     }
 
     private DutyShiftConfigServiceImpl newService() {
-        return new DutyShiftConfigServiceImpl(new ObjectMapper().findAndRegisterModules(), storageFile);
+        Clock clock = Clock.fixed(Instant.parse("2026-11-06T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"));
+        return new DutyShiftConfigServiceImpl(repository, new UuidV7Generator(clock, new SecureRandom()), clock);
     }
 
     @Test
@@ -52,7 +68,7 @@ class DutyShiftConfigServiceImplTest {
     }
 
     @Test
-    @DisplayName("Updates valid shift config successfully")
+    @DisplayName("Updates valid shift config successfully in repository")
     void testUpdateValidConfig() {
         DutyShiftConfigRequest request = DutyShiftConfigRequest.builder()
                 .startDate(LocalDate.of(2026, 11, 6))
@@ -68,6 +84,7 @@ class DutyShiftConfigServiceImplTest {
         assertThat(result.getMorningEndTime()).isEqualTo("11:45");
         assertThat(result.getAfternoonStartTime()).isEqualTo("13:15");
         assertThat(result.getAfternoonEndTime()).isEqualTo("18:00");
+        assertThat(dbStore).containsKey(LocalDate.of(2026, 11, 2));
 
         DutyShiftConfigResponse fetched = service.getConfigForDate(LocalDate.of(2026, 11, 5));
         assertThat(fetched.getMorningStartTime()).isEqualTo("07:00");
@@ -187,7 +204,7 @@ class DutyShiftConfigServiceImplTest {
     }
 
     @Test
-    @DisplayName("Persists an updated config and loads it again on startup")
+    @DisplayName("Persists an updated config in DB so another service instance reads the same hours")
     void testPersistsAndReloadsConfig() {
         service.updateConfig(DutyShiftConfigRequest.builder()
                 .startDate(LocalDate.of(2026, 11, 2))
@@ -196,12 +213,10 @@ class DutyShiftConfigServiceImplTest {
                 .afternoonStartTime("13:15")
                 .afternoonEndTime("18:00")
                 .build(), UUID.randomUUID());
-        assertThat(Files.exists(storageFile)).isTrue();
 
-        DutyShiftConfigServiceImpl restarted = newService();
-        restarted.init();
+        DutyShiftConfigServiceImpl otherInstance = newService();
 
-        assertThat(restarted.getConfigForDate(LocalDate.of(2026, 11, 6)).getMorningStartTime()).isEqualTo("07:00");
-        assertThat(restarted.shiftAt(LocalDate.of(2026, 11, 6), LocalTime.of(7, 0))).contains(DutyShift.MORNING);
+        assertThat(otherInstance.getConfigForDate(LocalDate.of(2026, 11, 6)).getMorningStartTime()).isEqualTo("07:00");
+        assertThat(otherInstance.shiftAt(LocalDate.of(2026, 11, 6), LocalTime.of(7, 0))).contains(DutyShift.MORNING);
     }
 }
