@@ -207,20 +207,18 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
             });
         }
 
-        boolean isAdmin = false;
         StaffAccount currentStaff = null;
         if (currentUserId != null) {
             currentStaff = staffAccountRepository.findById(currentUserId).orElse(null);
-            if (currentStaff != null && currentStaff.getRole() == Role.ADMIN) {
-                isAdmin = true;
+            if (currentStaff == null || currentStaff.getRole() != Role.TECHNICIAN) {
+                return List.of();
             }
         }
 
-        final boolean userIsAdmin = isAdmin;
         final Set<UUID> manageableRoomIds = new HashSet<>();
 
         // Tối ưu hóa: tính toán trước quyền quản lý phòng trong bộ nhớ, loại bỏ N+1 truy vấn DB lặp lại
-        if (!userIsAdmin && currentStaff != null && currentStaff.getRole() == Role.TECHNICIAN) {
+        if (currentStaff != null && currentStaff.getRole() == Role.TECHNICIAN) {
             // Phòng có lịch trực: KTV phải trực đúng ca hiện tại
             if (currentShift.isPresent()) {
                 for (DutySchedule s : todaySchedules) {
@@ -263,7 +261,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                 : Set.of();
 
         List<Room> targetRooms = rooms;
-        if (!userIsAdmin && currentStaff != null && currentStaff.getRole() == Role.TECHNICIAN) {
+        if (currentStaff != null && currentStaff.getRole() == Role.TECHNICIAN) {
             Set<UUID> ownRoomIds = new HashSet<>(manageableRoomIds);
             ownRoomIds.addAll(workRoomIds);
             todaySchedules.stream()
@@ -283,7 +281,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
 
         return targetRooms.stream()
                 .map(room -> {
-                    boolean canManage = userIsAdmin || manageableRoomIds.contains(room.getId());
+                    boolean canManage = manageableRoomIds.contains(room.getId());
                     return new TechnicianRoomResponse(
                             room.getId(),
                             room.getRoomCode(),
@@ -890,8 +888,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
             return false;
         }
         QueueAccess access = queueAccess(staffId);
-        return access.role == Role.ADMIN
-                || (access.isTechnician() && (access.canManageRoom(roomId) || access.canObserveRoom(roomId)));
+        return access.isTechnician() && (access.canManageRoom(roomId) || access.canObserveRoom(roomId));
     }
 
     private static void validateCompletedFilters(String search, LocalDate from, LocalDate to, int page, int size) {
@@ -1321,7 +1318,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
 
         private boolean canManageRoom(UUID roomId) {
             if (roomId == null || !isTechnician()) {
-                return roomId != null && role == Role.ADMIN;
+                return false;
             }
             return roomPermissions.computeIfAbsent(roomId, room -> {
                 LocalDate today = LocalDate.ofInstant(now, CLINIC_ZONE);
@@ -1442,9 +1439,6 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         }
 
         private boolean canView(ParaclinicalOrderDetail detail) {
-            if (role == Role.ADMIN) {
-                return true;
-            }
             if (!isTechnician()) {
                 return false;
             }
@@ -1465,14 +1459,10 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         }
 
         private boolean canShowPendingResultOnDashboard(ParaclinicalOrderDetail detail) {
-            return role == Role.ADMIN
-                    || (isTechnician() && (detail.awaitsResultFrom(staffId) || canObserveRoom(detail.getRoomId())));
+            return isTechnician() && (detail.awaitsResultFrom(staffId) || canObserveRoom(detail.getRoomId()));
         }
 
         private boolean canManage(ParaclinicalOrderDetail detail) {
-            if (role == Role.ADMIN) {
-                return true;
-            }
             if (!isTechnician()) {
                 return false;
             }
