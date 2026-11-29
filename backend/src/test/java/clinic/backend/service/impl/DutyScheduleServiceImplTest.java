@@ -77,7 +77,7 @@ class DutyScheduleServiceImplTest {
         DutyShiftConfigResponse shiftCfg = new DutyShiftConfigResponse(
                 TODAY, "08:00", "11:30", "13:00", "17:30"
         );
-        when(dutyShiftConfigService.getConfigForDate(any())).thenReturn(shiftCfg);
+        org.mockito.Mockito.lenient().when(dutyShiftConfigService.getConfigForDate(any())).thenReturn(shiftCfg);
     }
 
     @Test
@@ -167,5 +167,39 @@ class DutyScheduleServiceImplTest {
 
         service.deleteDuty(scheduleId);
         verify(dutyScheduleRepository).delete(schedule);
+    }
+
+    @Test
+    void saveDuty_translatesConcurrentRoomUniqueConstraintToConflict() {
+        UUID staffId = UUID.randomUUID();
+        UUID roomId = UUID.randomUUID();
+        LocalDate tomorrow = TODAY.plusDays(1);
+
+        StaffAccount doctor = mock(StaffAccount.class);
+        when(doctor.getRole()).thenReturn(Role.DOCTOR);
+        when(staffAccountRepository.findById(staffId)).thenReturn(Optional.of(doctor));
+
+        Room room = mock(Room.class);
+        when(room.getType()).thenReturn(RoomType.EXAMINATION);
+        when(roomRepository.findById(roomId)).thenReturn(Optional.of(room));
+
+        when(uuidV7Generator.next()).thenReturn(UUID.randomUUID());
+        when(dutyScheduleRepository.saveAndFlush(any(DutySchedule.class)))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException(
+                        "duplicate key value violates unique constraint \"uq_duty_schedules_room_date_shift\""));
+
+        DutyScheduleSaveRequest request = new DutyScheduleSaveRequest();
+        request.setWorkDate(tomorrow);
+        request.setShift(DutyShift.MORNING);
+        request.setStaffAccountId(staffId);
+        request.setRoomId(roomId);
+
+        assertThatThrownBy(() -> service.saveDuty(request, UUID.randomUUID()))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> {
+                    ResponseStatusException rse = (ResponseStatusException) ex;
+                    assertThat(rse.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(rse.getReason()).isEqualTo("Phòng này đã có người trực trong ca làm việc này");
+                });
     }
 }
