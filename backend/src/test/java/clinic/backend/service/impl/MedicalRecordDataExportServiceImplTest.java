@@ -25,14 +25,13 @@ import clinic.backend.enums.ExportFormat;
 import clinic.backend.enums.ExportLogPurpose;
 import clinic.backend.enums.MedicalRecordStatus;
 import clinic.backend.exceptions.AppException;
-import clinic.backend.repository.ConclusionRepository;
 import clinic.backend.repository.ExportLogRepository;
 import clinic.backend.repository.MedicalRecordRepository;
 import clinic.backend.repository.PatientRepository;
 import clinic.backend.repository.RecordArchiveRepository;
-import clinic.backend.repository.StaffAccountRepository;
 import clinic.backend.repository.VisitRepository;
 import clinic.backend.service.AuditLogService;
+import clinic.backend.utils.Cv365XmlSerializer;
 import clinic.backend.utils.UuidV7Generator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -57,12 +56,11 @@ class MedicalRecordDataExportServiceImplTest {
     @Mock private MedicalRecordRepository medicalRecordRepository;
     @Mock private VisitRepository visitRepository;
     @Mock private PatientRepository patientRepository;
-    @Mock private StaffAccountRepository staffAccountRepository;
-    @Mock private ConclusionRepository conclusionRepository;
     @Mock private AuditLogService auditLogService;
-    @Mock private ArchivePackageBuilder archivePackageBuilder;
     @Mock private ExportLogRepository exportLogRepository;
     @Mock private RecordArchiveRepository recordArchiveRepository;
+    @Mock private ExportFailureRecorder failureRecorder;
+    @Mock private ArchiveStore archiveStore;
     @Mock private UuidV7Generator ids;
 
     private Clock clock;
@@ -72,6 +70,13 @@ class MedicalRecordDataExportServiceImplTest {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
     }
 
+    private void stubFrozenArchive(RecordArchive archive, byte[] frozenJson) throws Exception {
+        String uri = "2026/archive-test.json";
+        when(archive.getPackageUri()).thenReturn(uri);
+        when(archive.getPackageSha256()).thenReturn(sha256Hex(frozenJson));
+        when(archiveStore.read(uri)).thenReturn(frozenJson);
+    }
+
     @BeforeEach
     void setUp() {
         clock = Clock.fixed(Instant.parse("2026-11-17T15:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"));
@@ -79,11 +84,10 @@ class MedicalRecordDataExportServiceImplTest {
                 medicalRecordRepository,
                 visitRepository,
                 patientRepository,
-                staffAccountRepository,
-                conclusionRepository,
                 recordArchiveRepository,
                 exportLogRepository,
-                archivePackageBuilder,
+                failureRecorder,
+                archiveStore,
                 auditLogService,
                 ids,
                 clock);
@@ -102,8 +106,6 @@ class MedicalRecordDataExportServiceImplTest {
         when(record.getId()).thenReturn(recordId);
         when(record.getSoba()).thenReturn("BA-2026-00099");
         when(record.getVisitId()).thenReturn(visitId);
-        when(record.getSoluutru()).thenReturn("LT-DK2026-001");
-        when(record.getClosedAt()).thenReturn(Instant.parse("2026-11-17T14:30:00Z"));
         when(record.getStatus()).thenReturn(MedicalRecordStatus.LOCKED);
 
         RecordArchive mockArchive = mock(RecordArchive.class);
@@ -122,7 +124,7 @@ class MedicalRecordDataExportServiceImplTest {
 
         byte[] jsonPayload = "{\"HoSoBenhAn\":{\"ThongTinBenhNhan\":{\"hoten\":\"NGUYEN VAN A\"}}}".getBytes(StandardCharsets.UTF_8);
         String expectedSha256 = sha256Hex(jsonPayload);
-        when(archivePackageBuilder.build(any())).thenReturn(jsonPayload);
+        stubFrozenArchive(mockArchive, jsonPayload);
 
         ExportMedicalRecordDataRequest request = ExportMedicalRecordDataRequest.builder()
                 .format(ExportFormat.JSON)
@@ -187,8 +189,6 @@ class MedicalRecordDataExportServiceImplTest {
         when(record.getId()).thenReturn(recordId);
         when(record.getSoba()).thenReturn("BA-2026-00100");
         when(record.getVisitId()).thenReturn(visitId);
-        when(record.getSoluutru()).thenReturn("LT-DK2026-002");
-        when(record.getClosedAt()).thenReturn(Instant.parse("2026-11-17T14:45:00Z"));
         when(record.getStatus()).thenReturn(MedicalRecordStatus.LOCKED);
 
         RecordArchive mockArchive = mock(RecordArchive.class);
@@ -205,9 +205,11 @@ class MedicalRecordDataExportServiceImplTest {
         when(patientRepository.findById(patientId)).thenReturn(Optional.of(patient));
         when(ids.next()).thenReturn(exportLogId);
 
-        byte[] xmlPayload = "<HoSoBenhAn><ThongTinBenhNhan><hoten>TRAN THI B</hoten></ThongTinBenhNhan></HoSoBenhAn>".getBytes(StandardCharsets.UTF_8);
+        byte[] frozenJson = "{\"HoSoBenhAn\":{\"ThongTinBenhNhan\":{\"hoten\":\"TRAN THI B\"}}}".getBytes(StandardCharsets.UTF_8);
+        stubFrozenArchive(mockArchive, frozenJson);
+        byte[] xmlPayload = Cv365XmlSerializer.serialize(Map.of(
+                "HoSoBenhAn", Map.of("ThongTinBenhNhan", Map.of("hoten", "TRAN THI B"))));
         String expectedSha256 = sha256Hex(xmlPayload);
-        when(archivePackageBuilder.buildXml(any())).thenReturn(xmlPayload);
 
         ExportMedicalRecordDataRequest request = ExportMedicalRecordDataRequest.builder()
                 .format(ExportFormat.XML)
@@ -305,7 +307,7 @@ class MedicalRecordDataExportServiceImplTest {
 
     @Test
     @DisplayName("exportMedicalRecordData: xuất dạng JSON thành công và ghi nhận export_logs")
-    void exportMedicalRecordData_json_success() {
+    void exportMedicalRecordData_json_success() throws Exception {
         UUID recordId = UUID.randomUUID();
         UUID visitId = UUID.randomUUID();
         UUID patientId = UUID.randomUUID();
@@ -316,8 +318,6 @@ class MedicalRecordDataExportServiceImplTest {
         when(record.getId()).thenReturn(recordId);
         when(record.getSoba()).thenReturn("BA0001");
         when(record.getVisitId()).thenReturn(visitId);
-        when(record.getSoluutru()).thenReturn("LT-DK000001");
-        when(record.getClosedAt()).thenReturn(Instant.now());
         when(record.getStatus()).thenReturn(MedicalRecordStatus.LOCKED);
 
         RecordArchive archive = mock(RecordArchive.class);
@@ -334,8 +334,8 @@ class MedicalRecordDataExportServiceImplTest {
         when(patientRepository.findById(patientId)).thenReturn(Optional.of(patient));
         when(ids.next()).thenReturn(exportLogId);
 
-        byte[] fakeJson = "{\"HoSoBenhAn\":{\"ThongTinBenhNhan\":{}}}".getBytes();
-        when(archivePackageBuilder.build(any())).thenReturn(fakeJson);
+        byte[] fakeJson = "{\"HoSoBenhAn\":{\"ThongTinBenhNhan\":{}}}".getBytes(StandardCharsets.UTF_8);
+        stubFrozenArchive(archive, fakeJson);
 
         ExportMedicalRecordDataRequest req = ExportMedicalRecordDataRequest.builder()
                 .format(ExportFormat.JSON)
@@ -363,8 +363,8 @@ class MedicalRecordDataExportServiceImplTest {
     }
 
     @Test
-    @DisplayName("exportMedicalRecordData: xuất dạng XML thành công và gọi archivePackageBuilder.buildXml")
-    void exportMedicalRecordData_xml_success() {
+    @DisplayName("exportMedicalRecordData: xuất dạng XML thành công từ gói lưu trữ đóng băng")
+    void exportMedicalRecordData_xml_success() throws Exception {
         UUID recordId = UUID.randomUUID();
         UUID visitId = UUID.randomUUID();
         UUID patientId = UUID.randomUUID();
@@ -375,8 +375,6 @@ class MedicalRecordDataExportServiceImplTest {
         when(record.getId()).thenReturn(recordId);
         when(record.getSoba()).thenReturn("BA0002");
         when(record.getVisitId()).thenReturn(visitId);
-        when(record.getSoluutru()).thenReturn("LT-DK000002");
-        when(record.getClosedAt()).thenReturn(Instant.now());
         when(record.getStatus()).thenReturn(MedicalRecordStatus.LOCKED);
 
         RecordArchive archive = mock(RecordArchive.class);
@@ -393,8 +391,9 @@ class MedicalRecordDataExportServiceImplTest {
         when(patientRepository.findById(patientId)).thenReturn(Optional.of(patient));
         when(ids.next()).thenReturn(exportLogId);
 
-        byte[] fakeXml = "<HoSoBenhAn><ThongTinBenhNhan/></HoSoBenhAn>".getBytes();
-        when(archivePackageBuilder.buildXml(any())).thenReturn(fakeXml);
+        byte[] frozenJson = "{\"HoSoBenhAn\":{\"ThongTinBenhNhan\":{}}}".getBytes(StandardCharsets.UTF_8);
+        stubFrozenArchive(archive, frozenJson);
+        byte[] expectedXml = Cv365XmlSerializer.serialize(Map.of("HoSoBenhAn", Map.of("ThongTinBenhNhan", Map.of())));
 
         ExportMedicalRecordDataRequest req = ExportMedicalRecordDataRequest.builder()
                 .format(ExportFormat.XML)
@@ -406,7 +405,7 @@ class MedicalRecordDataExportServiceImplTest {
 
         assertThat(res.fileName()).isEqualTo("HoSoBenhAn_BA0002_DK000002.xml");
         assertThat(res.contentType()).isEqualTo("application/xml; charset=UTF-8");
-        assertThat(res.content()).isEqualTo(fakeXml);
+        assertThat(res.content()).isEqualTo(expectedXml);
 
         verify(exportLogRepository).save(any());
     }
@@ -425,7 +424,6 @@ class MedicalRecordDataExportServiceImplTest {
         when(record.getVisitId()).thenReturn(visitId);
         when(record.getStatus()).thenReturn(MedicalRecordStatus.LOCKED);
         when(record.getSoba()).thenReturn("BA0003");
-        when(record.getSoluutru()).thenReturn("LT0003");
         when(medicalRecordRepository.findById(recordId)).thenReturn(Optional.of(record));
 
         RecordArchive archive = mock(RecordArchive.class);
@@ -439,8 +437,8 @@ class MedicalRecordDataExportServiceImplTest {
         Patient patient = mock(Patient.class);
         when(patientRepository.findById(patientId)).thenReturn(Optional.of(patient));
 
-        byte[] fakeXml = "<HoSoBenhAn/>".getBytes(StandardCharsets.UTF_8);
-        when(archivePackageBuilder.buildXml(any())).thenReturn(fakeXml);
+        byte[] frozenJson = "{\"HoSoBenhAn\":{}}".getBytes(StandardCharsets.UTF_8);
+        stubFrozenArchive(archive, frozenJson);
         when(ids.next()).thenReturn(exportLogId);
 
         ExportMedicalRecordDataRequest req = ExportMedicalRecordDataRequest.builder()
@@ -477,7 +475,6 @@ class MedicalRecordDataExportServiceImplTest {
         when(record.getVisitId()).thenReturn(visitId);
         when(record.getStatus()).thenReturn(MedicalRecordStatus.LOCKED);
         when(record.getSoba()).thenReturn("BA0004");
-        when(record.getSoluutru()).thenReturn("LT0004");
         when(medicalRecordRepository.findById(recordId)).thenReturn(Optional.of(record));
 
         RecordArchive archive = mock(RecordArchive.class);
@@ -491,8 +488,8 @@ class MedicalRecordDataExportServiceImplTest {
         Patient patient = mock(Patient.class);
         when(patientRepository.findById(patientId)).thenReturn(Optional.of(patient));
 
-        byte[] fakeXml = "<HoSoBenhAn/>".getBytes(StandardCharsets.UTF_8);
-        when(archivePackageBuilder.buildXml(any())).thenReturn(fakeXml);
+        byte[] frozenJson = "{\"HoSoBenhAn\":{}}".getBytes(StandardCharsets.UTF_8);
+        stubFrozenArchive(archive, frozenJson);
         when(ids.next()).thenReturn(exportLogId);
 
         ExportMedicalRecordDataRequest req = ExportMedicalRecordDataRequest.builder()
@@ -599,5 +596,37 @@ class MedicalRecordDataExportServiceImplTest {
                 .isInstanceOf(AppException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.EXPORT_INVALID);
+    }
+
+    @Test
+    @DisplayName("exportMedicalRecordData: từ chối xuất và ghi log lỗi khi gói lưu trữ đóng băng sai SHA-256")
+    void exportMedicalRecordData_hashMismatch_throwsExportFailed() {
+        UUID recordId = UUID.randomUUID();
+        UUID visitId = UUID.randomUUID();
+        MedicalRecord record = mock(MedicalRecord.class);
+        when(record.getId()).thenReturn(recordId);
+        when(record.getVisitId()).thenReturn(visitId);
+        when(record.getSoba()).thenReturn("BA-TAMPERED");
+        when(record.getStatus()).thenReturn(MedicalRecordStatus.LOCKED);
+        when(medicalRecordRepository.findById(recordId)).thenReturn(Optional.of(record));
+
+        RecordArchive archive = mock(RecordArchive.class);
+        when(archive.getPackageUri()).thenReturn("2026/tampered.json");
+        when(archive.getPackageSha256()).thenReturn("0".repeat(64));
+        when(recordArchiveRepository.findByMedicalRecordId(recordId)).thenReturn(Optional.of(archive));
+        when(archiveStore.read("2026/tampered.json")).thenReturn("{\"tampered\":true}".getBytes(StandardCharsets.UTF_8));
+        when(ids.next()).thenReturn(UUID.randomUUID());
+
+        ExportMedicalRecordDataRequest req = ExportMedicalRecordDataRequest.builder()
+                .format(ExportFormat.JSON)
+                .purpose(ExportLogPurpose.LUU_TRU)
+                .build();
+
+        assertThatThrownBy(() -> service.exportMedicalRecordData(recordId, req, UUID.randomUUID()))
+                .isInstanceOf(AppException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.EXPORT_FAILED);
+        verify(failureRecorder).record(any(ExportLog.class));
+        verify(exportLogRepository, never()).save(any());
     }
 }
