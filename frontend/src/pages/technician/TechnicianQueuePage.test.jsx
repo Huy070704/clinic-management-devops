@@ -14,6 +14,7 @@ vi.mock('../../apis/technicianApi', () => ({
   default: {
     getRooms: vi.fn(),
     getQueue: vi.fn(),
+    getQueueDetail: vi.fn(),
     checkInOrder: vi.fn(),
     callQueue: vi.fn(),
     acceptOrder: vi.fn(),
@@ -108,24 +109,6 @@ describe('TechnicianQueuePage – UC-66 Perform Paraclinical Order', () => {
     expect(technicianApi.completeOrder).toHaveBeenCalledWith(inProgress.id);
   });
 
-  it('returns the service to the waiting list with a reason', async () => {
-    const user = userEvent.setup();
-    renderPage();
-
-    await user.click(within(await rowOf('Nguyễn Văn Bình')).getByRole('button', { name: 'Trả về' }));
-    const dialog = screen.getByRole('dialog', { name: 'Trả chỉ định về hàng chờ' });
-    await user.click(within(dialog).getByRole('button', { name: 'Trả về hàng chờ' }));
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(PERFORM_MESSAGES.reasonRequired);
-    expect(technicianApi.returnToWaiting).not.toHaveBeenCalled();
-
-    await user.type(within(dialog).getByLabelText('Lý do *'), 'Máy siêu âm mất nguồn');
-    await user.click(within(dialog).getByRole('button', { name: 'Trả về hàng chờ' }));
-
-    expect(technicianApi.returnToWaiting).toHaveBeenCalledWith('detail-1', 'Máy siêu âm mất nguồn');
-    expect(toast.info).toHaveBeenCalledWith(expect.stringContaining('Nguyễn Văn Bình'));
-    expect(screen.queryByRole('dialog', { name: 'Trả chỉ định về hàng chờ' })).not.toBeInTheDocument();
-  });
-
   it('lets the on-duty technician accept a handed-over service and completes it immediately to pending result', async () => {
     const waiting = { ...inProgress, status: 'WAITING', canComplete: false, canManageOrder: true };
     const other = {
@@ -162,6 +145,28 @@ describe('TechnicianQueuePage – UC-66 Perform Paraclinical Order', () => {
     await user.click(within(await rowOf('Nguyễn Văn Bình')).getByRole('button', { name: 'Đã thực hiện' }));
 
     expect(toast.error).toHaveBeenCalledWith(message);
+  });
+
+  it('loads clinical details once when the read-only row is opened', async () => {
+    const waiting = { ...inProgress, status: 'WAITING', canComplete: false, canManageOrder: false };
+    technicianApi.getQueue.mockResolvedValue({
+      items: [waiting], stats: { total: 1, waiting: 1, priority: 0, skipped: 0 }, canManage: false,
+    });
+    technicianApi.getQueueDetail.mockResolvedValue({ ...waiting, medicalHistory: 'Tiền sử kiểm thử' });
+    const user = userEvent.setup();
+    renderPage();
+
+    const row = await rowOf(waiting.patientName);
+    expect(technicianApi.getQueue).toHaveBeenCalledWith(
+      expect.objectContaining({ roomId: 'room-1', summary: true }), expect.any(AbortSignal),
+    );
+    expect(technicianApi.getQueueDetail).not.toHaveBeenCalled();
+
+    await user.click(within(row).getByRole('button', { name: 'Chi tiết' }));
+
+    expect(await screen.findByText('Tiền sử kiểm thử')).toBeVisible();
+    expect(technicianApi.getQueueDetail).toHaveBeenCalledTimes(1);
+    expect(technicianApi.getQueueDetail).toHaveBeenCalledWith(waiting.id, expect.any(AbortSignal));
   });
 
   it('shows no perform actions for an order that is still waiting', async () => {

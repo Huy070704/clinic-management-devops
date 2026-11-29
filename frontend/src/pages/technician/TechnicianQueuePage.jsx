@@ -31,7 +31,6 @@ import {
   CheckInTicketModal,
   PatientClinicalDrawer,
   ReacceptSkippedModal,
-  ReturnToWaitingDialog,
 } from '../../components/technician';
 import { PERFORM_MESSAGES, performErrorMessage } from '../../components/technician/performOrder';
 import { groupStatusOf, isServiceCheckedIn, serviceForAction } from '../../components/technician/queueGroups';
@@ -90,7 +89,8 @@ export function TechnicianQueuePage() {
   // 4. Drawer & Modal states
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [orderToReturn, setOrderToReturn] = useState(null);
+  const [detailLoadingId, setDetailLoadingId] = useState(null);
+  const detailRequestRef = useRef(null);
   const [ticketModalData, setTicketModalData] = useState(null);
   const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
   const [reacceptModalOpen, setReacceptModalOpen] = useState(false);
@@ -145,7 +145,9 @@ export function TechnicianQueuePage() {
   }, [rooms, currentRoomId]);
 
   // Ref theo dõi cờ in-flight tránh gọi chồng chéo khi mạng trễ
-  const inFlightRef = useRef(false);
+  const inFlightRef = useRef(null);
+  const queueSearch = activeTab === 'skipped' ? undefined : debouncedSearch;
+  const queueStatus = activeTab === 'active_queue' ? statusFilter : 'ALL';
 
   // Giữ cache cái hàm (giữ nguyên địa chỉ bộ nhớ của hàm đó :RAM) 
   // nếu các biến phụ thuộc bên trong nó không thay đổi.
@@ -153,9 +155,10 @@ export function TechnicianQueuePage() {
   const loadQueue = useCallback(
     async (roomId, options = {}) => {
       if (!roomId) return;
-      if (inFlightRef.current && options.silent) return;
-      const { signal, silent = false } = options;
-      inFlightRef.current = true;
+      const { signal, silent = false, poll = false } = options;
+      if (poll && inFlightRef.current) return;
+      const request = {};
+      inFlightRef.current = request;
       if (!silent) {
         Promise.resolve().then(() => setQueueLoading(true));
       }
@@ -163,13 +166,15 @@ export function TechnicianQueuePage() {
         const response = await technicianApi.getQueue(
           {
             roomId,
-            search: activeTab === 'skipped' ? undefined : debouncedSearch,
-            status: activeTab === 'active_queue' ? statusFilter : 'ALL',
+            search: queueSearch,
+            status: queueStatus,
             doctorRoom: doctorRoomFilter,
+            summary: true,
           },
           signal
         );
 
+        if (signal?.aborted || inFlightRef.current !== request) return;
         const items = Array.isArray(response?.items) ? response.items : [];
         const stats = response?.stats || { total: 0, waiting: 0, priority: 0, skipped: 0 };
         const canManage = typeof response?.canManage === 'boolean' ? response.canManage : false;
@@ -198,17 +203,19 @@ export function TechnicianQueuePage() {
           });
         }
       } catch (err) {
-        if (err?.name === 'AbortError') return;
+        if (err?.name === 'AbortError' || signal?.aborted || inFlightRef.current !== request) return;
         if (!silent) {
           toast.error(err?.message || 'Không thể cập nhật danh sách hàng đợi.');
         }
       } finally {
-        inFlightRef.current = false;
-        if (!silent) setQueueLoading(false);
-        setRefreshing(false);
+        if (inFlightRef.current === request) {
+          inFlightRef.current = null;
+          setQueueLoading(false);
+          setRefreshing(false);
+        }
       }
     },
-    [debouncedSearch, statusFilter, doctorRoomFilter, activeTab]
+    [queueSearch, queueStatus, doctorRoomFilter]
   );
 
   // Tải dữ liệu và đặt lịch tự động làm mới nền mỗi 10 giây (chỉ khi tab đang active)
@@ -222,13 +229,13 @@ export function TechnicianQueuePage() {
 
     const intervalTimer = window.setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        void loadQueue(currentRoomId, { signal: controller.signal, silent: true });
+        void loadQueue(currentRoomId, { signal: controller.signal, silent: true, poll: true });
       }
     }, 10_000);
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        void loadQueue(currentRoomId, { silent: true });
+        void loadQueue(currentRoomId, { signal: controller.signal, silent: true, poll: true });
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -466,9 +473,37 @@ export function TechnicianQueuePage() {
   };
 
   // Thao tác: Mở Drawer xem chi tiết lâm sàng
-  const handleOpenDetail = (order) => {
-    setSelectedOrder(order);
-    setIsDrawerOpen(true);
+  useEffect(() => () => {
+    detailRequestRef.current?.abort();
+  }, [currentRoomId]);
+
+  const handleOpenDetail = async (order) => {
+    if (detailLoadingId === order.id) return;
+    detailRequestRef.current?.abort();
+    const controller = new AbortController();
+    detailRequestRef.current = controller;
+    setDetailLoadingId(order.id);
+    try {
+      const detail = await technicianApi.getQueueDetail(order.id, controller.signal);
+      if (controller.signal.aborted) return;
+      setSelectedOrder({
+        ...order,
+        ...detail,
+        status: order.status,
+        isCheckedIn: order.isCheckedIn,
+        isSkipped: order.isSkipped,
+      });
+      setIsDrawerOpen(true);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        toast.error(error?.message || 'Không thể tải chi tiết bệnh nhân.');
+      }
+    } finally {
+      if (detailRequestRef.current === controller) {
+        detailRequestRef.current = null;
+        setDetailLoadingId(null);
+      }
+    }
   };
 
   // Thao tác: KTV xác nhận bệnh nhân có mặt tại phòng (Check-in cấp STT cho toàn bộ lượt khám)
@@ -665,37 +700,7 @@ export function TechnicianQueuePage() {
     }
   };
 
-  // UC-66: tra dich vu dang lam ve hang cho kem ly do
-  const handleConfirmReturn = async (order, reason) => {
-    try {
-      setActionLoadingId(order.id);
-      await technicianApi.returnToWaiting(order.id, reason);
-      setOrderToReturn(null);
-      if (selectedOrder?.id === order.id) {
-        setIsDrawerOpen(false);
-        setSelectedOrder(null);
-      }
-      toast.info(`Đã trả bệnh nhân ${order.patientName} về hàng chờ gọi.`);
-      await loadQueue(currentRoomId, { silent: true });
-    } catch (err) {
-      toast.error(performErrorMessage(err));
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
-
-  if (isInitialLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-3">
-        <Loader2 className="w-8 h-8 text-[#0d9488] animate-spin" />
-        <p className="text-sm font-semibold text-slate-600">
-          Đang nạp dữ liệu hàng đợi cận lâm sàng...
-        </p>
-      </div>
-    );
-  }
-
-  if (rooms.length === 0) {
+  if (!roomsLoading && rooms.length === 0) {
     return (
       <div className="p-8 text-center bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
         <Microscope className="w-10 h-10 text-slate-400 mx-auto" />
@@ -1021,11 +1026,13 @@ export function TechnicianQueuePage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
-                {queueLoading && displayedOrders.length === 0 ? (
+                {(isInitialLoading || queueLoading) && displayedOrders.length === 0 ? (
                   <tr>
                     <td colSpan={10} className="py-12 text-center text-slate-400">
                       <Loader2 className="w-8 h-8 text-[#0d9488] animate-spin mx-auto mb-2" />
-                      <p className="text-xs font-semibold">Đang cập nhật danh sách...</p>
+                      <p className="text-xs font-semibold">
+                        {isInitialLoading ? 'Đang nạp dữ liệu hàng đợi cận lâm sàng...' : 'Đang cập nhật danh sách...'}
+                      </p>
                     </td>
                   </tr>
                 ) : displayedOrders.map((order) => {
@@ -1045,6 +1052,7 @@ export function TechnicianQueuePage() {
                     <tr
                       key={order.id}
                       onClick={() => handleOpenDetail(order)}
+                      aria-busy={detailLoadingId === order.id}
                       className={`hover:bg-slate-50/80 transition-colors cursor-pointer group ${
                         isSkipped ? 'bg-slate-50/40 text-slate-400' : ''
                       } ${isRowBusy ? 'opacity-50 pointer-events-none' : ''}`}
@@ -1249,12 +1257,17 @@ export function TechnicianQueuePage() {
                           <div className="flex items-center justify-center">
                             <button
                               type="button"
-                              onClick={() => handleOpenDetail(order)}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                void handleOpenDetail(order);
+                              }}
+                              disabled={detailLoadingId === order.id}
+                              aria-busy={detailLoadingId === order.id}
                               className="h-7 inline-flex items-center gap-1.5 px-2.5 text-[10.5px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg shadow-2xs transition-all cursor-pointer shrink-0"
                               title="Xem chi tiết lâm sàng & y lệnh"
                             >
                               <Eye className="w-3 h-3 text-slate-500 shrink-0" />
-                              <span>Chi tiết</span>
+                              <span>{detailLoadingId === order.id ? 'Đang tải…' : 'Chi tiết'}</span>
                             </button>
                           </div>
                         ) : activeTab === 'waiting_unconfirmed' ? (
@@ -1333,18 +1346,6 @@ export function TechnicianQueuePage() {
                                 title="Xác nhận đã thực hiện xong dịch vụ"
                               >
                                 <span>Đã thực hiện</span>
-                              </button>
-                            )}
-                            {canManageOrder && isInProgress && (
-                              <button
-                                type="button"
-                                disabled={isRowBusy}
-                                onClick={(e) => { e.stopPropagation(); setOrderToReturn({ ...order, id: orderService.id }); }}
-                                className="h-7 inline-flex items-center gap-1 px-2 text-[10.5px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg shadow-2xs transition-all cursor-pointer active:scale-95 shrink-0 disabled:opacity-50"
-                                title="Không thực hiện được: trả về hàng chờ kèm lý do"
-                              >
-                                <RotateCcw className="w-3 h-3 shrink-0" />
-                                <span>Trả về</span>
                               </button>
                             )}
                           </div>
@@ -1535,14 +1536,6 @@ export function TechnicianQueuePage() {
         onStartOrder={(order) => handleStartOrder(order)}
         onSkipOrder={(order) => handleSkipOrder(order)}
         onCompleteOrder={(order) => handleCompleteOrder(order)}
-      />
-
-      {/* UC-66 AF-02: TRẢ VỀ HÀNG CHỜ */}
-      <ReturnToWaitingDialog
-        key={orderToReturn?.id ?? 'none'}
-        order={orderToReturn}
-        onClose={() => setOrderToReturn(null)}
-        onConfirm={handleConfirmReturn}
       />
 
       {/* 7. POP-UP PHIẾU SỐ THỨ TỰ SAU KHI XÁC NHẬN CÓ MẶT */}

@@ -83,7 +83,7 @@ class TechnicianQueueControllerTest {
         when(technicianQueueService.getQueue(roomId, "BN01", "WAITING", "P.101", null))
                 .thenReturn(queueResponse);
 
-        ApiResponse<TechnicianQueueResponse> response = controller.getQueue(null, roomId, "BN01", "WAITING", "P.101");
+        ApiResponse<TechnicianQueueResponse> response = controller.getQueue(null, roomId, "BN01", "WAITING", "P.101", false);
 
         assertThat(response.getData()).isEqualTo(queueResponse);
         verify(technicianQueueService).getQueue(roomId, "BN01", "WAITING", "P.101", null);

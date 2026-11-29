@@ -164,7 +164,10 @@ public class DutyShiftConfigServiceImpl implements DutyShiftConfigService {
     @Override
     @Transactional(readOnly = true)
     public Optional<DutyShift> shiftAt(LocalDate date, LocalTime time) {
-        DutyShiftConfigResponse config = getConfigForDate(date);
+        return shiftAt(getConfigForDate(date), time);
+    }
+
+    static Optional<DutyShift> shiftAt(DutyShiftConfigResponse config, LocalTime time) {
         if (within(time, parse(config.getMorningStartTime(), DEFAULT_MORNING_START),
                 parse(config.getMorningEndTime(), DEFAULT_MORNING_END))) {
             return Optional.of(DutyShift.MORNING);

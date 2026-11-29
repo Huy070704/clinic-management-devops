@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Building2,
@@ -164,33 +164,41 @@ export function TechnicianDashboardPage({
   const [schedule, setSchedule] = useState(null);
   const [scheduleError, setScheduleError] = useState('');
 
-  const load = useCallback(async (signal) => {
+  const dashboardRequest = useRef(null);
+
+  const load = useCallback(async ({ poll = false } = {}) => {
+    if (poll && dashboardRequest.current) return;
+    dashboardRequest.current?.abort();
+    const request = new AbortController();
+    dashboardRequest.current = request;
     try {
-      const result = await api.getDashboard({}, signal);
-      if (signal?.aborted) return;
+      const result = await api.getDashboard({}, request.signal);
+      if (request.signal.aborted) return;
       if (result?.room?.id) api.setActiveRoomId?.(result.room.id);
       setDashboard(result);
       setError('');
       setLastRefreshedAt(new Date());
     } catch (failure) {
-      if (failure?.name === 'AbortError' || signal?.aborted) return;
+      if (failure?.name === 'AbortError' || request.signal.aborted) return;
       setError(errorMessage(failure));
+    } finally {
+      if (dashboardRequest.current === request) dashboardRequest.current = null;
     }
   }, [api]);
 
   useEffect(() => {
-    const controller = new AbortController();
     // tai lan dau o tick sau, roi tu tai lai moi 10 giay
     const first = setTimeout(() => {
-      void load(controller.signal);
+      void load();
     }, 0);
     const timer = setInterval(() => {
       if (typeof document === 'undefined' || document.visibilityState === 'visible') {
-        void load(controller.signal);
+        void load({ poll: true });
       }
     }, REFRESH_MS);
     return () => {
-      controller.abort();
+      dashboardRequest.current?.abort();
+      dashboardRequest.current = null;
       clearTimeout(first);
       clearInterval(timer);
     };
@@ -200,7 +208,10 @@ export function TechnicianDashboardPage({
   useEffect(() => {
     const controller = new AbortController();
     const endDate = addDays(todayIso, SCHEDULE_DAYS - 1).toISOString().slice(0, 10);
+    let scheduleLoading = false;
     const loadSchedule = async () => {
+      if (scheduleLoading) return;
+      scheduleLoading = true;
       try {
         const result = await scheduleApi.getPersonalSchedule(todayIso, endDate, controller.signal);
         if (controller.signal.aborted) return;
@@ -208,6 +219,8 @@ export function TechnicianDashboardPage({
         setScheduleError('');
       } catch (failure) {
         if (failure?.name !== 'AbortError' && !controller.signal.aborted) setScheduleError(MSG.schedule);
+      } finally {
+        scheduleLoading = false;
       }
     };
     void loadSchedule();
@@ -232,7 +245,7 @@ export function TechnicianDashboardPage({
   );
 
   const room = dashboard?.room;
-  const stats = dashboard?.stats;
+  const stats = dashboard?.stats ?? { waiting: 0, priority: 0, skipped: 0, pendingResult: 0, draft: 0, overdue: 0, completedToday: 0 };
   const canManage = Boolean(dashboard?.canManage);
   const currentShift = canManage && scheduleDays[0].shifts.find((shift) => shift.isCurrent && shift.roomId === room?.id);
   const hasOwnWork = Boolean(room?.hasOwnWork);
@@ -329,9 +342,8 @@ export function TechnicianDashboardPage({
     });
   }, [dashboard?.pendingResults]);
 
-  if (!dashboard && !error) {
-    return <p className="text-sm text-slate-500">Đang tải dữ liệu tổng quan…</p>;
-  }
+  const loadingDashboard = !dashboard && !error;
+  const showDashboardShell = loadingDashboard || Boolean(room);
 
   return (
     <div className="space-y-6 w-full pb-10">
@@ -346,17 +358,22 @@ export function TechnicianDashboardPage({
         <p className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600">{MSG.noRoom}</p>
       )}
 
-      {room && (
+      {showDashboardShell && (
         <>
           {/* 1. Phong lam viec va trang thai ca truc (BR-05, BR-19, BR-55) */}
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-teal-50 text-[#0d9488] border border-teal-200/80">
-                  Phòng: {room.code}
+                  Phòng: {room?.code || '—'}
                 </span>
-                {canManage ? (
-                  room.activeTech?.startsWith('Chưa phân ca trực') ? (
+                {loadingDashboard ? (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200 shadow-2xs">
+                    <RefreshCw className="w-3 h-3 animate-spin text-teal-600" />
+                    Đang tải dữ liệu tổng quan…
+                  </span>
+                ) : canManage ? (
+                  room?.activeTech?.startsWith('Chưa phân ca trực') ? (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
                       <span className="w-2 h-2 rounded-full bg-amber-500" />
                       {room.activeTech}
@@ -376,9 +393,9 @@ export function TechnicianDashboardPage({
               </div>
 
               <div>
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">{room.name}</h1>
+                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">{room?.name || 'Tổng quan phòng cận lâm sàng'}</h1>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1 font-medium">
-                  {room.location && (
+                  {room?.location && (
                     <span className="flex items-center gap-1 text-slate-700 font-semibold">
                       <MapPin className="w-3.5 h-3.5 text-slate-400" />
                       {room.location}
@@ -481,7 +498,7 @@ export function TechnicianDashboardPage({
                     </div>
                     <div>
                       <h2 id="next-queue-title" className="text-sm font-extrabold text-slate-900">Bệnh nhân sắp tới lượt</h2>
-                      <p className="text-[11px] text-slate-500">Đầu hàng đợi phòng {room.code}</p>
+                      <p className="text-[11px] text-slate-500">Đầu hàng đợi phòng {room?.code || '—'}</p>
                     </div>
                   </div>
                   <button type="button" onClick={() => navigate('/technician/queue')} className="inline-flex items-center gap-1 text-xs font-bold text-[#0d9488] hover:text-[#0f766e] transition-colors cursor-pointer group">
@@ -490,7 +507,9 @@ export function TechnicianDashboardPage({
                   </button>
                 </div>
 
-                {groupedNextQueue.length === 0 ? (
+                {loadingDashboard ? (
+                  <p className="py-6 text-center text-xs text-slate-400">Đang tải danh sách bệnh nhân…</p>
+                ) : groupedNextQueue.length === 0 ? (
                   <p className="py-6 text-center text-xs text-slate-400">Không có bệnh nhân nào đang chờ.</p>
                 ) : (
                   <ul className="divide-y divide-slate-100">
@@ -575,7 +594,9 @@ export function TechnicianDashboardPage({
                   </button>
                 </div>
 
-                {groupedPendingResults.length === 0 ? (
+                {loadingDashboard ? (
+                  <p className="py-6 text-center text-xs text-slate-400">Đang tải danh sách kết quả…</p>
+                ) : groupedPendingResults.length === 0 ? (
                   <p className="py-6 text-center text-xs text-slate-400">Không có kết quả nào đang chờ nhập.</p>
                 ) : (
                   <ul className="divide-y divide-slate-100">

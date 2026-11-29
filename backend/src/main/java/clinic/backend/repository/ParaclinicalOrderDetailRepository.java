@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import clinic.backend.entity.ParaclinicalOrderDetail;
 import clinic.backend.enums.ParaclinicalOrderDetailStatus;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -101,6 +102,10 @@ public interface ParaclinicalOrderDetailRepository extends JpaRepository<Paracli
     List<ParaclinicalOrderDetail> findQueueDetails(
             @Param("roomId") UUID roomId,
             @Param("startOfDay") Instant startOfDay);
+
+    @EntityGraph(attributePaths = "order")
+    List<ParaclinicalOrderDetail> findByRoomIdAndStatusOrderByQueueNumberAscNgaychidinhAsc(
+            UUID roomId, ParaclinicalOrderDetailStatus status);
 
     @Query("""
             select d from ParaclinicalOrderDetail d

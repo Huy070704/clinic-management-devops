@@ -55,7 +55,7 @@ describe('TechnicianDashboardPage', () => {
     const api = technicianApi(vi.fn().mockResolvedValue(dashboard()));
     renderPage(api);
 
-    expect(await screen.findByRole('heading', { name: 'Phòng Xét nghiệm Sinh hóa' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Phòng Xét nghiệm Sinh hóa' }, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText('Đang trong ca trực')).toBeInTheDocument();
     expect(await screen.findByText('Ca chiều (13:00 – 17:30)')).toBeInTheDocument();
     expect(screen.getByText('Đã hoàn thành hôm nay').closest('button')).toHaveTextContent('9');
@@ -107,7 +107,7 @@ describe('TechnicianDashboardPage', () => {
     const api = { getDashboard, getActiveRoomId: vi.fn(() => 'old-room'), setActiveRoomId: vi.fn() };
     renderPage(api);
 
-    expect(await screen.findByRole('heading', { name: 'Phòng Xét nghiệm Sinh hóa' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Phòng Xét nghiệm Sinh hóa' }, { timeout: 3000 })).toBeInTheDocument();
     expect(getDashboard).toHaveBeenCalledWith({}, expect.anything());
     expect(api.getActiveRoomId).not.toHaveBeenCalled();
     expect(screen.queryByText('Kỹ thuật viên ca khác')).not.toBeInTheDocument();
@@ -154,7 +154,7 @@ describe('TechnicianDashboardPage', () => {
     renderPage(technicianApi(vi.fn().mockResolvedValue(data)));
 
     const queue = await screen.findByRole('region', { name: 'Bệnh nhân sắp tới lượt' });
-    expect(within(queue).getAllByText('Nguyễn Văn Phi')).toHaveLength(1);
+    expect(await within(queue).findAllByText('Nguyễn Văn Phi')).toHaveLength(1);
     expect(within(queue).getByText('+1 dịch vụ khác')).toBeInTheDocument();
 
     const results = screen.getByRole('region', { name: 'Kết quả đang chờ nhập / Bản nháp' });

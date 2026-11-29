@@ -73,8 +73,10 @@ export const technicianApi = {
     return apiClient.request(`/technician/dashboard${queryString}`, { signal });
   },
 
-  async getQueue({ roomId, search, status, doctorRoom } = {}, signal) {
-    const queryString = buildQueueQuery({ roomId, search, status, doctorRoom });
+  async getQueue({ roomId, search, status, doctorRoom, summary = false } = {}, signal) {
+    const query = new URLSearchParams(buildQueueQuery({ roomId, search, status, doctorRoom }));
+    if (summary) query.set('summary', 'true');
+    const queryString = query.size ? `?${query}` : '';
     return apiClient.request(`/technician/queue${queryString}`, { signal });
   },
 
