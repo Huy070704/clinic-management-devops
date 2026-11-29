@@ -22,11 +22,9 @@ export const NAV_ITEMS = [
   { id: 'services', label: 'Dịch vụ', iconName: 'BriefcaseMedical' },
   { id: 'lab-parameters', label: 'Chỉ số xét nghiệm', iconName: 'FlaskConical' },
   { id: 'medicines', label: 'Danh mục thuốc', iconName: 'Pill' },
-  { id: 'shared-catalogs', label: 'Danh mục dùng chung', iconName: 'BookOpen' },
   {
     id: 'medical-records', label: 'Hồ sơ bệnh án', iconName: 'FileHeart',
     children: [
-      { id: 'unlock-medical-record', label: 'Mở khóa hồ sơ' },
       { id: 'record-archive', label: 'Lưu trữ hồ sơ' },
     ],
   },
@@ -35,11 +33,9 @@ export const NAV_ITEMS = [
     children: [
       { id: 'accounts', label: 'Quản lý tài khoản' },
       { id: 'audit', label: 'Nhật ký hệ thống' },
-      { id: 'merge-patients', label: 'Gộp hồ sơ trùng' },
     ],
   },
   { id: 'hospital-information', label: 'Thông tin bệnh viện', iconName: 'Hospital' },
-  { id: 'settings', label: 'Cài đặt', iconName: 'Settings' },
 ];
 
 export const ROLE_PERMISSIONS = {

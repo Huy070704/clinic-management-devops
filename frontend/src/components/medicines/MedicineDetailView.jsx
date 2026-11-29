@@ -1,4 +1,6 @@
 import { CalendarClock, CalendarPlus, ChevronRight, FileText, FlaskConical, House, Pencil, Pill, Power, PowerOff } from 'lucide-react';
+import { Link } from 'react-router';
+import { ROUTES } from '../../routes/routes';
 import { FormAlert } from '../shared/FormFields';
 import { MEDICINE_CONTROL_GROUP_LABELS, MEDICINE_STATUS_LABELS } from '../../constants/medicineData';
 import { FIELD_LABELS } from './medicineForm';
@@ -78,7 +80,9 @@ export function MedicineDetailView({ medicine, onGoToList, onEdit, onToggleStatu
   return (
     <div className="space-y-6">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500 flex-wrap">
-        <House className="w-3.5 h-3.5" />
+        <Link to={ROUTES.ADMIN.DASHBOARD} aria-label="Trang chủ" className="hover:text-[#127e7a]">
+          <House className="w-3.5 h-3.5" aria-hidden="true" />
+        </Link>
         <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
         <button type="button" onClick={onGoToList} className="hover:text-[#127e7a] cursor-pointer">Danh mục thuốc</button>
         <ChevronRight className="w-3.5 h-3.5 text-slate-400" />

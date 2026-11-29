@@ -16,5 +16,6 @@ public record DoctorQueueResponse(
         long waitingParaclinicalCount,
         long waitingConclusionCount,
         long skippedCount,
+        UUID nextWaitingVisitId,
         PageResponse<DoctorQueueItemResponse> visits) {
 }

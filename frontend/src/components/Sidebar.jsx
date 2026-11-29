@@ -73,12 +73,6 @@ const NAV_ITEMS = {
       iconName: 'CalendarDays',
       path: '/admin/schedules',
     },
-    {
-      id: 'settings',
-      label: 'Cài đặt',
-      iconName: 'Settings',
-      path: '/admin/settings',
-    },
   ],
 
   CASHIER: [
@@ -109,12 +103,6 @@ const NAV_ITEMS = {
   ],
 
   DOCTOR: [
-    {
-      id: 'overview',
-      label: 'Tổng quan',
-      iconName: 'LayoutDashboard',
-      path: '/doctor',
-    },
     {
       id: 'examination-management',
       label: 'Quản lý khám bệnh',
@@ -347,10 +335,11 @@ export function Sidebar({ user, onNavigate, onLogout }) {
           </p>
         )}
 
-        {role === 'DOCTOR' && (
+        {onLogout && (
           <button
             type="button"
             onClick={onLogout}
+            aria-label="Đăng xuất"
             title={collapsed ? 'Đăng xuất' : undefined}
             className={`${ITEM_CLASS} mt-4 border-t border-slate-200 pt-4 ${collapsed ? 'justify-center px-0' : ''} ${IDLE_CLASS}`}
           >

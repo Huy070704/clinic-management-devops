@@ -841,7 +841,9 @@ export function AccountManagementPage({
             aria-label="Breadcrumb"
             className="flex items-center gap-1.5 text-xs text-slate-500"
           >
-            <House className="w-3.5 h-3.5" />
+            <button type="button" aria-label="Trang chủ" onClick={() => navigate(ROUTES.ADMIN.DASHBOARD)} className="cursor-pointer hover:text-[#127e7a]">
+              <House className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             <span className="text-slate-700 font-medium">
               Quản lý tài khoản

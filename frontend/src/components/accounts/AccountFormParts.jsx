@@ -1,5 +1,7 @@
 // Layout pieces shared by the account forms (UC-4, UC-7, UC-8).
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { Link } from 'react-router';
+import { BreadcrumbHomeContext } from '../../layouts/BreadcrumbHomeContext';
 import { House, ChevronRight, Eye, EyeOff } from 'lucide-react';
 
 export const INPUT_CLASS =
@@ -51,10 +53,15 @@ export function FormSection({ icon: Icon, title, description, children, action }
 
 /** Page title with breadcrumb, shared by the account sub-pages. */
 export function AccountPageHeader({ title, description, crumbs, onHome }) {
+  const homePath = useContext(BreadcrumbHomeContext);
   return (
     <div className="flex flex-col items-start gap-3">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500 flex-wrap">
-        {onHome ? (
+        {homePath ? (
+          <Link to={homePath} aria-label="Trang chủ" className="hover:text-[#127e7a]">
+            <House className="w-3.5 h-3.5" aria-hidden="true" />
+          </Link>
+        ) : onHome ? (
           <button type="button" aria-label="Trang chủ" onClick={onHome} className="cursor-pointer hover:text-[#127e7a]">
             <House className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
