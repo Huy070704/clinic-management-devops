@@ -35,6 +35,13 @@ import {
 import { PERFORM_MESSAGES, performErrorMessage } from '../../components/technician/performOrder';
 import { groupStatusOf, isServiceCheckedIn, serviceForAction } from '../../components/technician/queueGroups';
 
+/**
+ * Hàm tiện ích gom nhóm và thống kê số liệu hàng đợi của phòng CLS:
+ * - Loại bỏ các chỉ định chưa thanh toán (PENDING_PAYMENT) hoặc đã hủy (CANCELLED).
+ * - Nhóm các dịch vụ theo ca khám/bệnh nhân (orderId/patientId).
+ * - Tính toán số lượng: Tổng bệnh nhân, tổng dịch vụ, ca chờ tiếp nhận (chưa check-in),
+ *   ca đang ở hàng đợi vào phòng, ca ưu tiên và ca bị bỏ qua (vắng mặt).
+ */
 function summarizeQueueItems(rawItems) {
   const paidOrders = (rawItems || []).filter(
     (item) => item.status !== 'PENDING_PAYMENT' && item.status !== 'CANCELLED'
@@ -193,9 +200,13 @@ export function TechnicianQueuePage() {
   const isQueueFiltered = Boolean(queueSearch) || queueStatus !== 'ALL' || doctorRoomFilter !== 'ALL';
   const [frozenRoomStats, setFrozenRoomStats] = useState(null);
 
-  // Giữ cache cái hàm (giữ nguyên địa chỉ bộ nhớ của hàm đó :RAM) 
-  // nếu các biến phụ thuộc bên trong nó không thay đổi.
-  // Hàm tải dữ liệu hàng đợi từ backend
+  /**
+   * Hàm gọi API tải danh sách hàng đợi của phòng máy hiện tại (loadQueue):
+   * - Hỗ trợ cờ silent (tải ngầm không bật spinner toàn trang) và abort signal khi đổi phòng.
+   * - Quản lý ref inFlight tránh gửi request trùng lặp khi mạng chập chờn hoặc đang polling.
+   * - Đồng bộ 4 chỉ số thống kê KPI cố định (frozenRoomStats) khi chưa áp dụng bộ lọc tìm kiếm.
+   * - Tự động trích xuất danh sách phòng bác sĩ chỉ định để điền vào dropdown lọc.
+   */
   const loadQueue = useCallback(
     async (roomId, options = {}) => {
       if (!roomId) return;
@@ -314,6 +325,11 @@ export function TechnicianQueuePage() {
   }, [queueData.items]);
 
   // Gom nhóm danh sách chờ: Mỗi bệnh nhân / lượt khám hiển thị 1 dòng duy nhất trong danh sách chờ của phòng
+  /**
+   * Gom nhóm danh sách chỉ định đơn lẻ (ParaclinicalOrderDetail) theo ca khám / bệnh nhân:
+   * - Nếu một bệnh nhân có nhiều dịch vụ làm tại cùng phòng này, gom thành 1 dòng (group).
+   * - Gắn các dịch vụ con vào mảng roomServices để KTV thấy được toàn bộ các dịch vụ cần làm.
+   */
   const groupedOrders = useMemo(() => {
     const groups = new Map();
 
@@ -364,8 +380,10 @@ export function TechnicianQueuePage() {
     });
   }, [orders]);
 
-  // Tab 1: Bệnh nhân chưa có mặt (chưa check-in, chưa có STT, chưa bị bỏ qua) - Sắp xếp theo ưu tiên và thời gian chỉ định
-  // Giữ cache kết quả dữ liệu do hàm đó tính toán ra nếu các biến phụ thuộc không thay đổi.
+  /**
+   * Tab 1: Danh sách bệnh nhân chưa có mặt tại phòng (chưa check-in, chưa có STT, chưa bị bỏ qua)
+   * Sắp xếp: Ca ưu tiên lên trước -> Sau đó theo thời gian bác sĩ chỉ định.
+   */
   const unconfirmedList = useMemo(() => {
     return groupedOrders
       .filter((o) => !o.isCheckedIn && !o.isSkipped && o.status !== 'SKIPPED')
@@ -376,8 +394,11 @@ export function TechnicianQueuePage() {
       });
   }, [groupedOrders]);
 
-  // Tab 2: Bệnh nhân đã có mặt ngoài sảnh và đã được cấp số thứ tự - SẮP XẾP SỐ THỨ TỰ TĂNG DẦN
-  // Tự động loại bỏ các ca đã thực hiện xong (PENDING_RESULT, COMPLETED) vì đã chuyển sang màn Nhập kết quả
+  /**
+   * Tab 2: Danh sách bệnh nhân đã có mặt (Đã check-in và được cấp STT)
+   * Sắp xếp: Ưu tiên lên trước -> Số thứ tự (queueNumber) tăng dần (#01, #02, #03...)
+   * Loại bỏ các ca đã thực hiện xong (PENDING_RESULT, COMPLETED) vì đã chuyển sang màn Nhập kết quả.
+   */
   const activeQueueList = useMemo(() => {
     return groupedOrders
       .filter(
@@ -407,7 +428,11 @@ export function TechnicianQueuePage() {
     return null;
   };
 
-  // Tab 3: Bệnh nhân / chỉ định bị bỏ qua - Sắp xếp mặc định theo thời điểm bỏ qua (cũ nhất lên trước)
+  /**
+   * Tab 3: Danh sách bệnh nhân bị bỏ qua do vắng mặt khi gọi tên
+   * Sắp xếp: Thời điểm bỏ qua cũ nhất lên trước (để ưu tiên giải quyết người chờ lâu trước).
+   * Hỗ trợ bộ lọc đối tượng (BHYT / Viện phí) và phân trang riêng biệt.
+   */
   const skippedList = useMemo(() => {
     return groupedOrders
       .filter((o) => o.isSkipped || o.status === 'SKIPPED')
@@ -556,7 +581,12 @@ export function TechnicianQueuePage() {
     }
   };
 
-  // Thao tác: KTV xác nhận bệnh nhân có mặt tại phòng (Check-in cấp STT cho toàn bộ lượt khám)
+  /**
+   * Thao tác: KTV xác nhận bệnh nhân có mặt tại phòng (Check-in cấp STT)
+   * - Gọi API checkInOrder cho dịch vụ hợp lệ của ca khám.
+   * - Backend tự động cấp STT và cập nhật cho tất cả dịch vụ cùng phòng của bệnh nhân.
+   * - Tự động chuyển activeTab sang Tab 2 (active_queue) và mở Pop-up in phiếu STT (CheckInTicketModal).
+   */
   const handleCheckInOrder = async (order, e) => {
     e?.stopPropagation();
     const targetService = manageableService(order);
@@ -597,7 +627,12 @@ export function TechnicianQueuePage() {
     }
   };
 
-  // UC-66: bấm Tiếp nhận = tiếp nhận + xác nhận đã thực hiện luôn, chuyển sang chờ nhập kết quả
+  /**
+   * Thao tác: KTV bấm "Tiếp nhận" (UC-66)
+   * - Luồng xử lý liên tiếp: Gọi acceptOrder (nhận ca vào làm) -> completeOrder (hoàn thành kỹ thuật lấy mẫu/chụp).
+   * - Chuyển dịch vụ sang trạng thái Chờ nhập kết quả (PENDING_RESULT) và rời khỏi hàng đợi.
+   * - Hiển thị toast thông báo kèm nút bấm "Nhập KQ ngay" để chuyển nhanh sang màn hình nhập kết luận.
+   */
   const handleStartOrder = async (order, e) => {
     e?.stopPropagation();
     const targetService = manageableService(order);
@@ -636,7 +671,10 @@ export function TechnicianQueuePage() {
     }
   };
 
-  // Thao tác: Bỏ qua lượt bệnh nhân vắng mặt
+  /**
+   * Thao tác: Bỏ qua lượt bệnh nhân vắng mặt khi gọi tên
+   * - Gọi API skipOrder, chuyển bệnh nhân vào Tab 3 (Đã bỏ qua).
+   */
   const handleSkipOrder = async (order, e) => {
     e?.stopPropagation();
     const targetService = manageableService(order);
@@ -679,7 +717,11 @@ export function TechnicianQueuePage() {
     }
   };
 
-  // Thao tác: Mở modal Tiếp nhận lại bệnh nhân bị bỏ qua (UC-46)
+  /**
+   * Thao tác: Tiếp nhận lại / Khôi phục bệnh nhân bị bỏ qua (UC-46)
+   * - Mở modal xác nhận và ghi chú lý do tiếp nhận lại (ReacceptSkippedModal).
+   * - Gọi API unskipOrder để đưa bệnh nhân quay trở lại Tab 2 (active_queue) với STT cũ.
+   */
   const handleOpenReacceptModal = (order) => {
     setOrderToReaccept(order);
     setReacceptModalOpen(true);

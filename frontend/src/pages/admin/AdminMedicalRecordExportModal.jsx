@@ -72,7 +72,12 @@ export function AdminMedicalRecordExportModal({
   };
 
   /**
-   * Tính toán lỗi của các trường dữ liệu
+   * Tính toán và kiểm tra tính hợp lệ của các trường dữ liệu theo từng mục đích xuất:
+   * 1. LIEN_THONG: Bắt buộc tên cơ sở KCB tiếp nhận (tối đa 255 ký tự), mã cơ sở tối đa 50 ký tự.
+   * 2. CUNG_CAP_NGUOI_BENH:
+   *    - Bản thân (SELF): Kiểm tra định dạng CCCD đúng 12 chữ số.
+   *    - Người đại diện (REPRESENTATIVE): Bắt buộc họ tên, CCCD 12 số, ngày văn bản ủy quyền không được sau hôm nay.
+   * 3. CO_QUAN_CO_THAM_QUYEN: Bắt buộc chọn loại cơ quan, tên cơ quan, số công văn và ngày ký văn bản.
    */
   const errors = useMemo(() => {
     const errs = {};
@@ -173,7 +178,8 @@ export function AdminMedicalRecordExportModal({
   };
 
   /**
-   * Tạo đường dẫn nhị phân tạm thời và kích hoạt tải file về máy
+   * Tạo Object URL tạm thời từ Blob nhị phân trả về từ API và kích hoạt thẻ <a> để tải file về máy.
+   * Tự động thu hồi Object URL sau 1 giây để giải phóng bộ nhớ RAM trình duyệt.
    */
   const handleDownloadFile = (blob, fileName) => {
     if (typeof window === 'undefined') return;
@@ -201,7 +207,15 @@ export function AdminMedicalRecordExportModal({
   };
 
   /**
-   * Xử lý gửi yêu cầu xuất dữ liệu
+   * Xử lý gửi yêu cầu xuất dữ liệu bệnh án EMR (XML / JSON):
+   * 1. Xác thực form: nếu còn lỗi hoặc thiếu mã hồ sơ thì chặn lại.
+   * 2. Chuẩn hóa payload: map các trường tương ứng theo từng mục đích xuất.
+   * 3. Gọi API exportMedicalRecordData: nhận Blob file nhị phân và mã SHA-256 từ response header.
+   * 4. Gọi handleDownloadFile để tải tệp về máy tính người dùng.
+   * 5. Xử lý bắt lỗi chi tiết từ backend:
+   *    - EXPORT_RECORD_NOT_CLOSED: Hồ sơ chưa đóng.
+   *    - EXPORT_INVALID: Sai định dạng CCCD hoặc ngày tương lai.
+   *    - EXPORT_FAILED: Sai mã băm SHA-256 (PACKAGE_HASH_MISMATCH), thiếu file gói lưu trữ (PACKAGE_UNREADABLE)...
    */
   const handleExportData = async () => {
     setHasSubmitted(true);
