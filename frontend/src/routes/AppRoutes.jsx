@@ -30,7 +30,6 @@ import PaymentManagementPage from "../pages/cashier/PaymentManagementPage.jsx";
 import PaymentDetailPage from "../pages/cashier/PaymentDetailPage.jsx";
 import PaymentHistoryPage from "../pages/cashier/PaymentHistoryPage.jsx";
 import HomeRedirect from "./HomeRedirect.jsx";
-import ReceptionistOverviewPage from "../pages/receptionist/ReceptionistOverviewPage.jsx";
 import ReceptionistPatientsPage from "../pages/receptionist/ReceptionistPatientsPage.jsx";
 import ReceptionistAppointmentsPage from "../pages/receptionist/ReceptionistAppointmentsPage.jsx";
 import ReceptionistCreatePatientPage from "../pages/receptionist/ReceptionistCreatePatientPage.jsx";
@@ -332,8 +331,8 @@ export function AppRoutes({
             />
           }
         >
-          {/* Tổng quan lễ tân */}
-          <Route index element={<ReceptionistOverviewPage />} />
+          {/* Lễ tân không có trang tổng quan: vào thẳng Quản lý bệnh nhân */}
+          <Route index element={<Navigate to="patients" replace />} />
 
           {/* Quản lý bệnh nhân */}
           <Route path="patients" element={<ReceptionistPatientsPage />} />
