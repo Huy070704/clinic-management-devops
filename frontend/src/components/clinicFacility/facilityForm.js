@@ -21,7 +21,11 @@ export const ORGANIZATION_FORMS = [
   { value: 'CO_SO_Y_HOC_GIA_DINH', label: 'Cơ sở khám bệnh, chữa bệnh y học gia đình' },
 ];
 
-export const FIELDS = ['maCskcb', 'tenCskcb', 'diachi', 'sodienthoai', 'soGiayPhepHoatDong', 'hinhThucToChuc'];
+export const FIELDS = [
+  'maCskcb', 'tenCskcb', 'diachi', 'sodienthoai', 'soGiayPhepHoatDong', 'hinhThucToChuc', 'maLienthongDonthuoc',
+];
+// BR-66: ma lien thong don thuoc khong bat buoc o day (can co truoc khi ke don thuoc)
+const OPTIONAL_FIELDS = ['maLienthongDonthuoc'];
 
 export const FIELD_LABEL = {
   maCskcb: 'Mã cơ sở KBCB',
@@ -30,9 +34,11 @@ export const FIELD_LABEL = {
   sodienthoai: 'Số điện thoại',
   soGiayPhepHoatDong: 'Số giấy phép hoạt động',
   hinhThucToChuc: 'Hình thức tổ chức',
+  maLienthongDonthuoc: 'Mã liên thông đơn thuốc',
 };
 
-const MAX_LENGTH = { tenCskcb: 255, diachi: 1024, soGiayPhepHoatDong: 100 };
+const MAX_LENGTH = { tenCskcb: 255, diachi: 1024, soGiayPhepHoatDong: 100, maLienthongDonthuoc: 50 };
+const LINK_CODE_PATTERN = /^[A-Za-z0-9]+$/;
 const CODE_PATTERN = /^[0-9]{5}$/;
 const PHONE_PATTERN = /^(?:0[35789][0-9]{8}|02[0-9]{9}|1[89]00[0-9]{4}(?:[0-9]{2})?)$/;
 
@@ -59,6 +65,7 @@ export function formToRequest(form, facility) {
     sodienthoai: normalizePhone(form.sodienthoai),
     soGiayPhepHoatDong: form.soGiayPhepHoatDong.trim(),
     hinhThucToChuc: form.hinhThucToChuc,
+    maLienthongDonthuoc: form.maLienthongDonthuoc.trim() || null,
     version: facility?.configured ? facility.version : null,
   };
 }
@@ -67,7 +74,7 @@ export function formToRequest(form, facility) {
 export function validateFacilityForm(form) {
   const errors = {};
   FIELDS.forEach((field) => {
-    if (!String(form[field] ?? '').trim()) {
+    if (!OPTIONAL_FIELDS.includes(field) && !String(form[field] ?? '').trim()) {
       errors[field] = field === 'hinhThucToChuc'
         ? 'Vui lòng chọn hình thức tổ chức.'
         : `Vui lòng nhập ${FIELD_LABEL[field].toLowerCase()}.`;
@@ -83,6 +90,10 @@ export function validateFacilityForm(form) {
   }
   if (!errors.sodienthoai && !PHONE_PATTERN.test(normalizePhone(form.sodienthoai))) {
     errors.sodienthoai = 'Số điện thoại không đúng định dạng.';
+  }
+  const linkCode = form.maLienthongDonthuoc.trim();
+  if (!errors.maLienthongDonthuoc && linkCode && !LINK_CODE_PATTERN.test(linkCode)) {
+    errors.maLienthongDonthuoc = 'Mã liên thông đơn thuốc chỉ gồm chữ và số.';
   }
   return errors;
 }

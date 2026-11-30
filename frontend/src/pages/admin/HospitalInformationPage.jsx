@@ -180,10 +180,10 @@ export function HospitalInformationPage({ currentAdmin, onLogout, onChangePasswo
     );
   }
 
-  const textField = (field, { hint, inputMode, autoComplete, className, disabled } = {}) => {
+  const textField = (field, { hint, inputMode, autoComplete, className, disabled, required = true } = {}) => {
     const id = `facility-${field}`;
     return (
-      <Field id={id} label={FIELD_LABEL[field]} required error={shownErrors[field]} hint={hint} className={className}>
+      <Field id={id} label={FIELD_LABEL[field]} required={required} error={shownErrors[field]} hint={hint} className={className}>
         <input
           id={id}
           value={form[field]}
@@ -240,6 +240,10 @@ export function HospitalInformationPage({ currentAdmin, onLogout, onChangePasswo
               {textField('tenCskcb', { className: 'md:col-span-2', hint: 'Ghi đúng như trên giấy phép hoạt động.' })}
               {textField('diachi', { className: 'md:col-span-2' })}
               {textField('soGiayPhepHoatDong')}
+              {textField('maLienthongDonthuoc', {
+                required: false,
+                hint: 'Do Hệ thống đơn thuốc quốc gia cấp; cần có trước khi bác sĩ kê đơn. Tối đa 50 chữ và số.',
+              })}
 
               <Field
                 id="facility-hinhThucToChuc"

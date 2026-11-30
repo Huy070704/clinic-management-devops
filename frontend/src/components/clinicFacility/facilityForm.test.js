@@ -32,6 +32,17 @@ describe('facilityForm', () => {
     expect(validateFacilityForm({ ...facilityToForm(facility), sodienthoai: '0901 234.567' })).toEqual({});
   });
 
+  it('takes an optional e-prescription link code of letters and digits (BR-66)', () => {
+    const form = facilityToForm(facility);
+    expect(validateFacilityForm({ ...form, maLienthongDonthuoc: '' })).toEqual({});
+    expect(validateFacilityForm({ ...form, maLienthongDonthuoc: 'CS-01' }).maLienthongDonthuoc)
+      .toBe('Mã liên thông đơn thuốc chỉ gồm chữ và số.');
+    expect(validateFacilityForm({ ...form, maLienthongDonthuoc: 'A'.repeat(51) }).maLienthongDonthuoc)
+      .toBe('Mã liên thông đơn thuốc không được vượt quá 50 ký tự.');
+    expect(formToRequest({ ...form, maLienthongDonthuoc: ' CSKCB001 ' }, facility).maLienthongDonthuoc).toBe('CSKCB001');
+    expect(formToRequest({ ...form, maLienthongDonthuoc: ' ' }, facility).maLienthongDonthuoc).toBeNull();
+  });
+
   it('normalizes the phone and trims text in the request', () => {
     const request = formToRequest({ ...facilityToForm(facility), sodienthoai: '028 1234 5678', tenCskcb: ' PK ' }, facility);
     expect(request).toMatchObject({ sodienthoai: '02812345678', tenCskcb: 'PK', version: 3 });

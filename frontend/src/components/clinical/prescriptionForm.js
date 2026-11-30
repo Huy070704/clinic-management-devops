@@ -14,6 +14,8 @@ export const MSG = {
     QUANTITY: `Số lượng phải là số nguyên từ 1 đến ${LIMITS.quantity.toLocaleString('vi-VN')}.`, // MSG05
     // SL tu tinh = lieu x lan/ngay x so ngay nen lieu phai la so nguyen theo don vi tinh
     DOSE_WHOLE: 'Liều mỗi lần phải là số nguyên theo đơn vị tính (ví dụ: 1 hoặc 1 viên).',
+    // BR-107: cach dung 2-255 ky tu
+    USAGE_SHORT: 'Cách dùng phải có từ 2 đến 255 ký tự.',
     TIMES: `Số lần mỗi ngày từ 1 đến ${LIMITS.timesPerDay}.`,
     DAYS: `Số ngày dùng từ 1 đến ${LIMITS.days}.`,
     LONG_TERM: `Số ngày dùng tối đa ${LIMITS.daysWithoutLongTerm} ngày. Chỉ kê đến ${LIMITS.days} ngày khi chẩn đoán thuộc danh mục bệnh được kê dài ngày.`, // MSG114
@@ -126,6 +128,7 @@ export function validatePrescription(form, longTermAllowed) {
         }
         const usage = line.usage.trim();
         if (!usage) errors[key('usage')] = MSG.required(LABELS.usage);
+        else if (usage.length < 2) errors[key('usage')] = MSG.USAGE_SHORT;
         else if (usage.length > LIMITS.usage) errors[key('usage')] = MSG.tooLong(LIMITS.usage);
     });
     if (form.notes.trim().length > LIMITS.notes) errors.notes = MSG.tooLong(LIMITS.notes);
@@ -171,6 +174,7 @@ export function prescriptionError(error) {
                 : details.field === 'dosePerTime' ? LIMITS.dose : LIMITS.notes);
             if (details.reason === 'DUPLICATE') message = MSG.DUPLICATE;
             if (details.reason === 'NOT_WHOLE') message = MSG.DOSE_WHOLE;
+            if (details.reason === 'TOO_SHORT' && details.field === 'usage') message = MSG.USAGE_SHORT;
             return { fields: { [lineKey(details.field)]: message }, message: MSG.CHECK_FIELDS };
         }
         case 'PRESCRIPTION_LONG_TERM_NOT_ALLOWED':

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MOCK_RESULT_ORDERS } from './resultMockData';
 import {
   MAX_FILES, checkFiles, formForSave, formatReference, interpret, parseNumber, qualitativeOptions, resultToForm,
-  RECEIVED_IN_FUTURE, receivedAtError, resultErrorMessage, resultFieldErrors, templateFor, validateResult,
+  RECEIVED_BEFORE_ORDER, RECEIVED_IN_FUTURE, receivedAtError, resultErrorMessage, resultFieldErrors, templateFor, validateResult,
 } from './resultForm';
 import { composeDescription, normalSections } from './resultSections';
 
@@ -71,6 +71,15 @@ describe('resultForm', () => {
     expect(validateResult(lab, { ...form, receivedAt: '2026-12-01T08:00' }, now))
       .toHaveProperty('receivedAt', RECEIVED_IN_FUTURE);
     expect(validateResult(lab, { ...form, receivedAt: '2026-11-30T08:00' }, now)).toEqual({});
+  });
+
+  it('refuses a sample received before the order, compared by the minute (BR-104)', () => {
+    const now = new Date('2026-11-30T10:00:00');
+    const orderedAt = new Date('2026-11-30T09:00:40').toISOString();
+    expect(receivedAtError({ receivedAt: '2026-11-30T08:59' }, now, orderedAt)).toBe(RECEIVED_BEFORE_ORDER);
+    // cung phut voi luc chi dinh thi hop le (o nhap chi co den phut)
+    expect(receivedAtError({ receivedAt: '2026-11-30T09:00' }, now, orderedAt)).toBe('');
+    expect(receivedAtError({ receivedAt: '2026-11-30T09:30' }, now, null)).toBe('');
   });
 
   it('lists the field errors the backend returns, even for a field the form does not show', () => {

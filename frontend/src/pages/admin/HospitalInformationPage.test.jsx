@@ -41,7 +41,7 @@ describe('HospitalInformationPage (UC-77)', { timeout: 15000 }, () => {
 
     await waitFor(() => expect(api.save).toHaveBeenCalledWith({
       maCskcb: '79001', tenCskcb: 'PK Đa khoa An Bình', diachi: '1 Lê Lợi', sodienthoai: '02812345678',
-      soGiayPhepHoatDong: '01234/HCM-GPHĐ', hinhThucToChuc: 'PHONG_KHAM_DA_KHOA', version: null,
+      soGiayPhepHoatDong: '01234/HCM-GPHĐ', hinhThucToChuc: 'PHONG_KHAM_DA_KHOA', maLienthongDonthuoc: null, version: null,
     }));
   });
 

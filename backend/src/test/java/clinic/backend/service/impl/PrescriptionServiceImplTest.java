@@ -260,6 +260,20 @@ class PrescriptionServiceImplTest {
     }
 
     @Test
+    void refusesAUsageShorterThanTwoCharacters() {
+        stubConclusion();
+        stubMedicines(amoxicillin);
+        when(prescriptionRepository.findByMedicalRecordId(context.record().getId())).thenReturn(Optional.empty());
+        var line = new SavePrescriptionRequest.Line(amoxicillin.getId(), null, "1 viên", (short) 3, (short) 7,
+                " U ", null);
+
+        // BR-107: cach dung 2-255 ky tu
+        assertThatThrownBy(() -> service.save(principal(), VISIT_ID, request(line)))
+                .isInstanceOfSatisfying(AppException.class, error -> assertThat(error.getDetails())
+                        .containsEntry("field", "usage").containsEntry("reason", "TOO_SHORT"));
+    }
+
+    @Test
     void refusesAQuantityAbove9999WorkedOutFromTheDose() {
         stubConclusion();
         stubMedicines(amoxicillin);

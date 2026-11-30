@@ -22,5 +22,7 @@ public record UpdateClinicFacilityRequest(
         String sodienthoai,
         @NotBlank @Size(max = 100) String soGiayPhepHoatDong,
         @NotNull FacilityOrganizationForm hinhThucToChuc,
+        // BR-66: ma lien thong don thuoc cua co so; khong bat buoc o day (bat buoc truoc khi ke don), toi da 50 chu va so
+        @Pattern(regexp = "^$|^[A-Za-z0-9]{1,50}$", message = "INVALID_FORMAT") String maLienthongDonthuoc,
         @PositiveOrZero Long version) {
 }

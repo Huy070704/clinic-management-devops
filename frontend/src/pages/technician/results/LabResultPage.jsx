@@ -20,6 +20,7 @@ export function LabResultPage({ order, api }) {
                   id="result-receivedAt"
                   type="datetime-local"
                   value={form.receivedAt}
+                  min={order.orderedAt ? toLocalInput(order.orderedAt) : undefined}
                   max={toLocalInput(new Date().toISOString())}
                   onChange={(event) => set('receivedAt', event.target.value)}
                   disabled={readOnly}

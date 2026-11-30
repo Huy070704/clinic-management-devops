@@ -402,6 +402,7 @@ class ParaclinicalOrderServiceImplTest {
         when(medicalServiceRepository.findAllById(List.of(ultrasound.getId()))).thenReturn(List.of(ultrasound));
         when(medicalRecordRepository.findByVisitId(VISIT_ID)).thenReturn(Optional.of(new MedicalRecord(
                 UUID.randomUUID(), NOW, VISIT_ID, "BA-1", "NGOAITRU", MedicalRecordStatus.LOCKED, NOW, DOCTOR_ID)));
+        staffGroups(List.of(ultrasound));
 
         assertThatThrownBy(() -> service.createOrder(DOCTOR_ID, request(ultrasound.getId())))
                 .isInstanceOfSatisfying(AppException.class,
@@ -423,7 +424,26 @@ class ParaclinicalOrderServiceImplTest {
         assertThat(response.details()).singleElement()
                 .satisfies(detail -> assertThat(detail.roomId()).isNull());
         verify(paymentCompletionService, never()).releaseOrder(any());
-        verify(roomDuty, never()).staffedRooms(any());
+    }
+
+    @Test
+    void refusesAServiceWhoseGroupHasNoTechnicianOnDuty() {
+        Visit visit = visit(VisitStatus.IN_EXAMINATION, DOCTOR_ID);
+        MedicalService ultrasound = service("SA-OB", "Siêu âm ổ bụng", MedicalServiceType.IMAGING, 200000);
+        when(visitRepository.findById(VISIT_ID)).thenReturn(Optional.of(visit));
+        when(medicalServiceRepository.findAllById(List.of(ultrasound.getId()))).thenReturn(List.of(ultrasound));
+        // BR-10: nhom dich vu co phong dang hoat dong nhung khong co KTV trong ca hien tai
+        when(roomRepository.findByTypeAndStatusOrderByRoomCodeAsc(RoomType.PARACLINICAL, ActivationStatus.ACTIVE))
+                .thenReturn(List.of(paraclinicalRoom(ultrasound.getServiceGroupId(), ActivationStatus.ACTIVE)));
+        when(roomDuty.staffedRooms(any())).thenReturn(Set.of());
+
+        assertThatThrownBy(() -> service.createOrder(DOCTOR_ID, request(ultrasound.getId())))
+                .isInstanceOfSatisfying(AppException.class, e -> {
+                    assertThat(e.getErrorCode()).isEqualTo(ErrorCode.SERVICE_INACTIVE);
+                    assertThat(e.getDetails()).containsEntry("serviceId", ultrasound.getId().toString())
+                            .containsEntry("reason", "NO_TECHNICIAN_ON_DUTY");
+                });
+        verify(paymentRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -478,6 +498,7 @@ class ParaclinicalOrderServiceImplTest {
         when(medicalServiceRepository.findAllById(List.of(ultrasound.getId()))).thenReturn(List.of(ultrasound));
         Room labRoom = paraclinicalRoom(UUID.randomUUID(), ActivationStatus.ACTIVE);
         when(roomRepository.findById(labRoom.getId())).thenReturn(Optional.of(labRoom));
+        staffGroups(List.of(ultrasound));
 
         assertThatThrownBy(() -> service.createOrder(DOCTOR_ID, requestWithRoom(ultrasound.getId(), labRoom.getId())))
                 .isInstanceOfSatisfying(AppException.class, e -> {
@@ -494,6 +515,7 @@ class ParaclinicalOrderServiceImplTest {
         when(medicalServiceRepository.findAllById(List.of(ultrasound.getId()))).thenReturn(List.of(ultrasound));
         Room closed = paraclinicalRoom(ultrasound.getServiceGroupId(), ActivationStatus.INACTIVE);
         when(roomRepository.findById(closed.getId())).thenReturn(Optional.of(closed));
+        staffGroups(List.of(ultrasound));
 
         assertThatThrownBy(() -> service.createOrder(DOCTOR_ID, requestWithRoom(ultrasound.getId(), closed.getId())))
                 .isInstanceOfSatisfying(AppException.class,
@@ -745,6 +767,19 @@ class ParaclinicalOrderServiceImplTest {
         when(medicalRecordRepository.save(any(MedicalRecord.class))).thenAnswer(i -> i.getArgument(0));
         when(visitRepository.nextPaymentCode()).thenReturn(42L);
         when(paraclinicalOrderRepository.saveAndFlush(any(ParaclinicalOrder.class))).thenAnswer(i -> i.getArgument(0));
+        staffGroups(services);
+    }
+
+    // BR-10: moi nhom dich vu co 1 phong dang hoat dong co KTV trong ca (test nao can khac thi stub lai sau)
+    private void staffGroups(List<MedicalService> services) {
+        List<Room> staffedRooms = services.stream()
+                .filter(s -> s.getServiceGroupId() != null)
+                .map(s -> paraclinicalRoom(s.getServiceGroupId(), ActivationStatus.ACTIVE))
+                .toList();
+        lenient().when(roomRepository.findByTypeAndStatusOrderByRoomCodeAsc(RoomType.PARACLINICAL, ActivationStatus.ACTIVE))
+                .thenReturn(staffedRooms);
+        lenient().when(roomDuty.staffedRooms(any()))
+                .thenReturn(staffedRooms.stream().map(Room::getId).collect(java.util.stream.Collectors.toSet()));
     }
 
     private static CreateParaclinicalOrderRequest request(UUID... serviceIds) {

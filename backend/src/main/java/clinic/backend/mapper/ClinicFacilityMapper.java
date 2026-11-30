@@ -14,7 +14,7 @@ public interface ClinicFacilityMapper {
 
     /** The facility has not been declared yet. */
     default ClinicFacilityResponse unconfigured(boolean maCskcbLocked) {
-        return new ClinicFacilityResponse(false, null, null, null, null, null, null, null,
+        return new ClinicFacilityResponse(false, null, null, null, null, null, null, null, null,
                 maCskcbLocked, null, null);
     }
 }

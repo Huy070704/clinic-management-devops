@@ -93,6 +93,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     static final int MAX_DAYS_WITHOUT_LONG_TERM_DISEASE = 30;
     static final int DOSE_MAX = 50;
     static final int USAGE_MAX = 255;
+    static final int USAGE_MIN = 2;
     static final int NOTES_MAX = 2000;
     static final int SEARCH_MIN_LENGTH = 2;
     static final int SEARCH_LIMIT = 20;
@@ -333,6 +334,8 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             throw new AppException(ErrorCode.PRESCRIPTION_LONG_TERM_NOT_ALLOWED, Map.of("line", String.valueOf(index)));
         }
         String usage = requiredText(line.usage(), "usage", index, USAGE_MAX);
+        // BR-107: cach dung 2-255 ky tu
+        if (usage.length() < USAGE_MIN) throw invalid("usage", index, "TOO_SHORT");
         return new ValidLine(medicines.get(line.medicineId()), quantity.setScale(0), dose, times, days, usage,
                 normalize(line.note()));
     }
