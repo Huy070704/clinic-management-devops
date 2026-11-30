@@ -119,8 +119,8 @@ export function withDerivedCodes(previous, name, value) {
     if (name === 'dantoc') return { ...previous, dantoc: value, dantocMa: ethnicityCode(value) ?? previous.dantocMa };
     if (name === 'nghenghiep') {
         const next = { ...previous, nghenghiep: value, nghenghiepMa: value ? occupationCode(value) ?? previous.nghenghiepMa : '' };
-        // bo chon Ngoai kieu thi xoa nuoc da chon
-        return isForeigner(next) ? next : { ...next, ngoaikieu: '', ngoaikieuMa: '' };
+        // chon Ngoai kieu thi xoa CCCD (ngoai kieu khong co CCCD, BR-83); bo chon thi xoa nuoc da chon
+        return isForeigner(next) ? { ...next, cccdSo: '' } : { ...next, ngoaikieu: '', ngoaikieuMa: '' };
     }
     if (name === 'ngoaikieu') return { ...previous, ngoaikieu: value, ngoaikieuMa: countryCode(value) ?? '' };
     return { ...previous, [name]: value };
@@ -157,6 +157,7 @@ export const INITIAL_PATIENT_FORM = {
 // thong bao theo bang System Messages
 export const FIELD_MSG = {
     IDENTIFICATION_REQUIRED: 'Vui lòng nhập CCCD hoặc số hộ chiếu.',
+    NOT_ALLOWED: 'Ngoại kiều không nhập CCCD.',
     REQUIRED: 'Trường này là bắt buộc.',
     INVALID_FORMAT: 'Định dạng không hợp lệ.',
     TOO_LONG: 'Vượt quá độ dài tối đa cho phép.',
@@ -281,16 +282,20 @@ export function validatePatientForm(form, today) {
         if (text('hotennguoithan').length > 255) errors.hotennguoithan = FIELD_MSG.TOO_LONG;
         else if (!NAME_REGEX.test(text('hotennguoithan'))) errors.hotennguoithan = FIELD_MSG.INVALID_FORMAT;
     }
+    // BR-12, BR-83 (giong backend, ca tao va sua ho so): Ngoai kieu khong co CCCD, tu 14 tuoi bat buoc ho chieu;
+    // nguoi Viet (ca Viet kieu) tu 14 tuoi can CCCD hoac ho chieu
+    const identificationAge = age !== null && age >= IDENTIFICATION_AGE;
+    if (isForeigner(form)) {
+        if (text('cccdSo')) errors.cccdSo = FIELD_MSG.NOT_ALLOWED;
+        if (identificationAge && !text('hochieuSo')) errors.hochieuSo = FIELD_MSG.REQUIRED;
+    } else if (identificationAge && !text('cccdSo') && !text('hochieuSo')) {
+        errors.cccdSo = FIELD_MSG.IDENTIFICATION_REQUIRED;
+    }
     return errors;
 }
 
 export function validateCreatePatientForm(form, today) {
-    const errors = validatePatientForm(form, today);
-    const age = formAge(form, today);
-    if (age !== null && age >= IDENTIFICATION_AGE && !form.cccdSo?.trim() && !form.hochieuSo?.trim()) {
-        errors.cccdSo = FIELD_MSG.IDENTIFICATION_REQUIRED;
-    }
-    return errors;
+    return validatePatientForm(form, today);
 }
 
 // tao body gui len: bo khoang trang, truong rong thanh null, chuan hoa Title Case ho ten

@@ -377,7 +377,10 @@ export function PatientFormSections({
                             onBlur={handleBlur}
                             inputMode="numeric"
                             maxLength={12}
-                            placeholder="12 chữ số"
+                            // BR-83: Ngoai kieu khong co CCCD, o bi khoa
+                            disabled={isForeigner(form)}
+                            title={isForeigner(form) ? 'Ngoại kiều không có CCCD; nhập số hộ chiếu' : undefined}
+                            placeholder={isForeigner(form) ? 'Ngoại kiều không có CCCD' : '12 chữ số'}
                         />
 
                         <Field
@@ -388,7 +391,7 @@ export function PatientFormSections({
                             onChange={handleChange}
                             onBlur={handleBlur}
                             maxLength={15}
-                            placeholder="Nếu có"
+                            placeholder={isForeigner(form) ? 'Bắt buộc từ 14 tuổi' : 'Nếu có'}
                         />
 
                         <Field
