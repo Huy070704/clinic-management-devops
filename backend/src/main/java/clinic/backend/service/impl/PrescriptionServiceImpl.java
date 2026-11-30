@@ -311,26 +311,48 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     private static ValidLine validLine(
             SavePrescriptionRequest.Line line, int index, Map<UUID, MedicineCatalog> medicines,
             boolean longTermAllowed) {
-        BigDecimal quantity = line.quantity();
-        if (quantity == null) throw invalid("quantity", index, "REQUIRED");
-        // BR-59-04: a whole number of the dispensing unit from 1 to 9,999 (TT 26/2025 Điều 6 khoản 7a); a split dose
-        // such as "½ viên" belongs to the dose per time.
-        if (quantity.signum() <= 0 || quantity.compareTo(MAX_QUANTITY) > 0 || quantity.stripTrailingZeros().scale() > 0) {
-            throw invalid("quantity", index, "RANGE");
-        }
         String dose = requiredText(line.dosePerTime(), "dosePerTime", index, DOSE_MAX);
+        // so luong tu tinh = lieu x lan/ngay x so ngay (o SL chi doc o FE) nen lieu phai la so nguyen theo don vi
+        // tinh: "1" hoac "1 viên" voi thuoc tinh theo Viên (giong FE doseCount)
+        MedicineCatalog medicine = medicines.get(line.medicineId());
+        Integer dosePerTime = doseCount(dose, medicine == null ? null : medicine.getDonvitinh());
+        if (dosePerTime == null) throw invalid("dosePerTime", index, "NOT_WHOLE");
         Short times = line.timesPerDay();
         if (times == null) throw invalid("timesPerDay", index, "REQUIRED");
         if (times < 1 || times > MAX_TIMES_PER_DAY) throw invalid("timesPerDay", index, "RANGE");
         Short days = line.days();
         if (days == null) throw invalid("days", index, "REQUIRED");
         if (days < 1 || days > MAX_DAYS) throw invalid("days", index, "RANGE");
+        // BR-59-04: a whole number of the dispensing unit from 1 to 9,999 (TT 26/2025 Điều 6 khoản 7a), always worked
+        // out here from the dose, times a day and days; the quantity sent by the client is not trusted.
+        BigDecimal quantity = BigDecimal.valueOf((long) dosePerTime * times * days);
+        if (quantity.compareTo(MAX_QUANTITY) > 0) {
+            throw invalid("quantity", index, "RANGE");
+        }
         if (days > MAX_DAYS_WITHOUT_LONG_TERM_DISEASE && !longTermAllowed) {
             throw new AppException(ErrorCode.PRESCRIPTION_LONG_TERM_NOT_ALLOWED, Map.of("line", String.valueOf(index)));
         }
         String usage = requiredText(line.usage(), "usage", index, USAGE_MAX);
         return new ValidLine(medicines.get(line.medicineId()), quantity.setScale(0), dose, times, days, usage,
                 normalize(line.note()));
+    }
+
+    private static final java.util.regex.Pattern DOSE = java.util.regex.Pattern.compile("^\\s*(\\d+)\\s*(.*?)\\s*$");
+    private static final java.util.Locale VIETNAMESE = java.util.Locale.forLanguageTag("vi");
+
+    /** So nguyen lieu moi lan theo don vi tinh ("2" / "2 viên"), null neu khong phai dang do hoac khac don vi. */
+    static Integer doseCount(String dose, String unit) {
+        java.util.regex.Matcher match = DOSE.matcher(dose == null ? "" : dose);
+        if (!match.matches() || match.group(1).length() > 6) {
+            return null;
+        }
+        String doseUnit = match.group(2).toLowerCase(VIETNAMESE);
+        String medicineUnit = unit == null ? "" : unit.strip().toLowerCase(VIETNAMESE);
+        if (!doseUnit.isEmpty() && !doseUnit.equals(medicineUnit)) {
+            return null;
+        }
+        int count = Integer.parseInt(match.group(1));
+        return count > 0 ? count : null;
     }
 
     /** TT 26/2025: more than 30 days needs a main or secondary diagnosis of the long-term list. */

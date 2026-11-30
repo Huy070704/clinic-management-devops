@@ -66,7 +66,9 @@ describe('PrescriptionPanel (UC-59)', () => {
 
         await addAmoxicillin(user);
         await fillLine(user);
-        expect(screen.getByLabelText(/^Số lượng/)).toHaveValue(21);
+        // SL chi doc, tu tinh = 1 x 3 x 7
+        expect(screen.getByLabelText(/^Số lượng/)).toHaveValue('21');
+        expect(screen.getByLabelText(/^Số lượng/)).toHaveAttribute('readonly');
         await user.click(screen.getByRole('button', { name: 'Lưu đơn thuốc' }));
 
         expect(client.savePrescription).toHaveBeenCalledWith('v1', expect.objectContaining({
@@ -170,25 +172,27 @@ describe('PrescriptionPanel (UC-59)', () => {
         expect(client.savePrescription.mock.calls[0][1]).not.toHaveProperty('confirmAllergy');
     });
 
-    it('refuses a quantity that is not a whole number of the unit (BR-59-04)', async () => {
+    it('needs a whole dose of the unit because the quantity is worked out from it (BR-59-04)', async () => {
         const user = userEvent.setup();
         const client = api();
         render(<PrescriptionPanel visitId="v1" api={client} />);
         await screen.findByText('Penicillin');
         await addAmoxicillin(user);
         await fillLine(user);
-        const quantity = screen.getByLabelText(/^Số lượng/);
+        const dose = screen.getByLabelText(/^Liều mỗi lần/);
 
-        await user.clear(quantity);
-        await user.type(quantity, '0.12');
+        await user.clear(dose);
+        await user.type(dose, '½ viên');
+        expect(screen.getByLabelText(/^Số lượng/)).toHaveValue('');
         await user.click(screen.getByRole('button', { name: 'Lưu đơn thuốc' }));
-        expect(screen.getByText(MSG.QUANTITY)).toBeInTheDocument();
+        expect(screen.getByText(MSG.DOSE_WHOLE)).toBeInTheDocument();
         expect(client.savePrescription).not.toHaveBeenCalled();
 
-        await user.clear(quantity);
-        await user.type(quantity, '20');
+        await user.clear(dose);
+        await user.type(dose, '2');
+        expect(screen.getByLabelText(/^Số lượng/)).toHaveValue('42');
         await user.click(screen.getByRole('button', { name: 'Lưu đơn thuốc' }));
-        expect(client.savePrescription.mock.calls[0][1].lines[0].quantity).toBe(20);
+        expect(client.savePrescription.mock.calls[0][1].lines[0].quantity).toBe(42);
     });
 
     it('shows MSG106 under the line when a medicine left the ordinary group (EF-03)', async () => {
