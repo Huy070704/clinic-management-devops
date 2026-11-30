@@ -79,6 +79,28 @@ describe('PaymentManagementPage (UC-70)', () => {
     expect(screen.getByRole('button', { name: 'Trang trước' })).toBeEnabled();
   });
 
+  it('shows one row for an insurance visit and collects all its receipts at once', async () => {
+    const user = userEvent.setup();
+    const examFee = {
+      ...payment(1), status: 'PENDING', patientTotalAmount: 99400,
+      collectGroup: {
+        patientTotalAmount: 117900,
+        receipts: [{ id: 'pay-2', paymentCode: 'HD0002', type: 'PARACLINICAL_FEE', patientTotalAmount: 18500 }],
+      },
+    };
+    paymentApi.list.mockResolvedValue(page([examFee], 1));
+    paymentApi.confirm.mockResolvedValue({ data: { ...examFee, status: 'PAID' } });
+    render(<MemoryRouter><PaymentManagementPage /></MemoryRouter>);
+
+    expect(await screen.findByText('+ HD0002')).toBeInTheDocument();
+    expect(screen.getByText('Thu chung cả lượt BHYT')).toBeInTheDocument();
+    const row = screen.getByRole('link', { name: 'HD0001' }).closest('tr');
+    expect(row).toHaveTextContent('117.900');
+
+    await user.click(screen.getByRole('button', { name: /Tiền mặt/ }));
+    expect((await screen.findByText('Tổng tiền thu:')).parentElement).toHaveTextContent('117.900');
+  });
+
   it('keeps a single matching pending receipt in the list instead of opening its detail', async () => {
     const user = userEvent.setup();
     const pending = { ...payment(1), status: 'PENDING', sovaovien: 'DK0000000001' };

@@ -3,6 +3,7 @@ package clinic.backend.service.impl;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -104,6 +105,52 @@ class PayOSPaymentServiceImplTest {
 
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.PAID);
         verify(paymentCompletionService).completePaidReceipt(payment, null);
+    }
+
+    @Test
+    void paysEveryPendingReceiptOfAnInsuranceVisitWithOneQrCode() throws Exception {
+        Payment cls = Payment.createParaclinicalFee(UUID.randomUUID(), NOW.plusSeconds(60), "HD2",
+                payment.getVisitId(), BigDecimal.valueOf(18500), BigDecimal.ZERO, BigDecimal.valueOf(18500));
+        when(paymentRepository.findById(payment.getId())).thenReturn(Optional.of(payment));
+        when(visitRepository.findById(payment.getVisitId()))
+                .thenReturn(Optional.of(insuranceVisit(payment.getVisitId(), VisitStatus.COMPLETED)));
+        when(paymentRepository.findByVisitId(payment.getVisitId())).thenReturn(List.of(payment, cls));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        vn.payos.model.v2.paymentRequests.CreatePaymentLinkResponse created =
+                mock(vn.payos.model.v2.paymentRequests.CreatePaymentLinkResponse.class);
+        when(created.getCheckoutUrl()).thenReturn("https://pay.payos.vn/web/abc");
+        when(created.getQrCode()).thenReturn("000201qr");
+        when(created.getPaymentLinkId()).thenReturn("link-1");
+        when(payOS.paymentRequests().create(any())).thenReturn(created);
+
+        service.createQr(payment.getId());
+
+        // 1 ma QR cho tong 2 phieu: 100 000 + 18 500
+        org.mockito.ArgumentCaptor<vn.payos.model.v2.paymentRequests.CreatePaymentLinkRequest> request =
+                org.mockito.ArgumentCaptor.forClass(vn.payos.model.v2.paymentRequests.CreatePaymentLinkRequest.class);
+        verify(payOS.paymentRequests()).create(request.capture());
+        assertThat(request.getValue().getAmount()).isEqualTo(118500L);
+
+        // PayOS bao da tra: ca 2 phieu deu da thu
+        when(paymentRepository.findByPayosOrderCode(payment.getPayosOrderCode())).thenReturn(Optional.of(payment));
+        PaymentLink link = mock(PaymentLink.class);
+        when(link.getStatus()).thenReturn(PaymentLinkStatus.PAID);
+        when(payOS.paymentRequests().get(payment.getPayosOrderCode())).thenReturn(link);
+
+        service.confirmPayOSResult(new ConfirmPayOSResultRequest(payment.getPayosOrderCode(), null, null, false));
+
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.PAID);
+        assertThat(cls.getStatus()).isEqualTo(PaymentStatus.PAID);
+        verify(paymentCompletionService).completePaidReceipt(payment, null);
+        verify(paymentCompletionService).completePaidReceipt(cls, null);
+    }
+
+    private static Visit insuranceVisit(UUID visitId, VisitStatus status) {
+        return new Visit(visitId, NOW, "DK0000000002", UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), NOW, VisitDoituongbnLoai.BHYT, "DN4797000000001", "7000000001",
+                LocalDate.of(2026, 1, 1), LocalDate.of(2030, 12, 31), "79014", "Bệnh viện Đa khoa Sài Gòn", null,
+                (short) 80, null, null, "Khám bệnh", false, null, LocalDate.of(2026, 11, 3), 1,
+                status, VisitInsuranceVerifyStatus.VALID);
     }
 
     @Test

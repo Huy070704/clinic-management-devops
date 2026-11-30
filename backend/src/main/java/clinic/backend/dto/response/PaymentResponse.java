@@ -40,6 +40,11 @@ public record PaymentResponse(
         boolean awaitingConclusion,
         /** Examination fee only: the visit's queue number, issued once the fee is paid (I1-D48); otherwise null. */
         Integer visitQueueNumber,
+        /**
+         * Insurance visit collected once at the end: the other pending receipts of the visit that are collected
+         * together with this one, and the total to collect; null when this receipt is collected on its own.
+         */
+        CollectGroup collectGroup,
         /** UC-70, UC-72: the bill of the whole visit; only on the receipt detail and print, null in lists. */
         VisitBillResponse visitBill
 ) {
@@ -47,7 +52,14 @@ public record PaymentResponse(
         return new PaymentResponse(id, paymentCode, visitId, sovaovien, patientId, patientName, patientCode,
                 patientDob, patientGender, patientPhone, roomName, type, status, totalAmount, insuranceTotalAmount,
                 patientTotalAmount, paymentMethod, receiptNumber, paidAt, createdAt, note, payosOrderCode,
-                payosCheckoutUrl, payosQrCode, items, awaitingConclusion, visitQueueNumber, bill);
+                payosCheckoutUrl, payosQrCode, items, awaitingConclusion, visitQueueNumber, collectGroup, bill);
+    }
+
+    /** Thu chung 1 lan cac phieu cho thu cua luot BHYT: tong tien va cac phieu di kem. */
+    public record CollectGroup(BigDecimal patientTotalAmount, List<GroupedReceipt> receipts) {
+    }
+
+    public record GroupedReceipt(UUID id, String paymentCode, PaymentType type, BigDecimal patientTotalAmount) {
     }
 
     @JsonProperty("paymentType")

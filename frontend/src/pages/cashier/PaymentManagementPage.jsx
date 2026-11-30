@@ -21,6 +21,7 @@ import {
     AWAITING_CONCLUSION_LABEL, MSG, confirmErrorMessage, confirmedNoticeText, queueTicketVisitId as ticketVisitOf,
 } from '../../components/payments/paymentConfirm';
 import { PayosQrCountdown } from '../../components/payments/PayosQrCountdown';
+import { collectAmount } from '../../components/payments/visitBill';
 import { QueueTicketDialog } from '../../components/visits/QueueTicketDialog';
 import { PAYMENT_PAGE_SIZE, SEARCH_MSG, searchParams } from '../../components/payments/paymentSearch';
 import { clinicToday } from '../../components/visits/visitForm';
@@ -72,7 +73,15 @@ function StatusBadge({ value }) {
     );
 }
 
-function TypeBadge({ type }) {
+function TypeBadge({ type, grouped = false }) {
+    // luot BHYT thu 1 lan cuoi cung: phi kham + cac phieu CLS thu chung
+    if (grouped) {
+        return (
+            <span className="inline-flex items-center rounded-md bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-700 ring-1 ring-inset ring-teal-200">
+                Thu chung cả lượt BHYT
+            </span>
+        );
+    }
     if (type === 'EXAMINATION_FEE') {
         return (
             <span className="inline-flex items-center rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 ring-1 ring-inset ring-blue-200">
@@ -418,10 +427,12 @@ export default function PaymentManagementPage() {
                             </thead>
                             <tbody className="divide-y divide-[#edf2f0]">
                                 {filtered.map((p) => {
+                                    const grouped = p.collectGroup?.receipts ?? [];
                                     const serviceTitle =
-                                        p.type === 'EXAMINATION_FEE'
+                                        (p.type === 'EXAMINATION_FEE'
                                             ? `Khám bệnh (${p.roomName || 'Phòng khám'})`
-                                            : `Chỉ định CLS (${p.items?.length || 1} dịch vụ)`;
+                                            : `Chỉ định CLS (${p.items?.length || 1} dịch vụ)`)
+                                        + (grouped.length ? ` + ${grouped.length} phiếu khác` : '');
 
                                     return (
                                         <tr key={p.id} className="hover:bg-[#f8fbfa] transition">
@@ -429,6 +440,11 @@ export default function PaymentManagementPage() {
                                                 <Link to={p.id} className="font-semibold text-teal-700 hover:underline">
                                                     {p.paymentCode}
                                                 </Link>
+                                                {grouped.map((other) => (
+                                                    <p key={other.id} className="mt-0.5 text-xs font-semibold text-teal-700">
+                                                        + {other.paymentCode}
+                                                    </p>
+                                                ))}
                                                 {p.sovaovien && (
                                                     <p className="mt-0.5 text-xs text-[#8c9da6]">Số VV: {p.sovaovien}</p>
                                                 )}
@@ -443,7 +459,7 @@ export default function PaymentManagementPage() {
                                                 </p>
                                             </td>
                                             <td className="px-5 py-4">
-                                                <TypeBadge type={p.type} />
+                                                <TypeBadge type={p.type} grouped={grouped.length > 0} />
                                             </td>
                                             <td className="px-5 py-4">
                                                 <p className="font-medium text-slate-700">{serviceTitle}</p>
@@ -454,7 +470,7 @@ export default function PaymentManagementPage() {
                                                 )}
                                             </td>
                                             <td className="px-5 py-4 font-bold text-slate-900 tabular-nums">
-                                                {money(p.patientTotalAmount)}
+                                                {money(collectAmount(p))}
                                             </td>
                                             <td className="px-5 py-4">
                                                 <StatusBadge value={p.status} />
@@ -563,11 +579,11 @@ export default function PaymentManagementPage() {
                                 </div>
                                 <div className="flex justify-between text-sm">
                                     <span className="text-slate-500">Loại phí:</span>
-                                    <TypeBadge type={cashModalPayment.type} />
+                                    <TypeBadge type={cashModalPayment.type} grouped={Boolean(cashModalPayment.collectGroup)} />
                                 </div>
                                 <div className="flex justify-between text-base font-bold border-t border-slate-200 pt-2">
                                     <span className="text-slate-700">Tổng tiền thu:</span>
-                                    <span className="text-emerald-700">{money(cashModalPayment.patientTotalAmount)}</span>
+                                    <span className="text-emerald-700">{money(collectAmount(cashModalPayment))}</span>
                                 </div>
                             </div>
 
@@ -657,7 +673,7 @@ export default function PaymentManagementPage() {
                                         )}
                                     </div>
                                     <p className="mt-3 text-lg font-extrabold text-teal-800">
-                                        {money(qrModalPayment.patientTotalAmount)}
+                                        {money(collectAmount(qrModalPayment))}
                                     </p>
                                     <p className="text-xs text-slate-500 font-medium">
                                         Mã phiếu: <strong>{qrModalPayment.paymentCode}</strong> • Mã đơn:{' '}

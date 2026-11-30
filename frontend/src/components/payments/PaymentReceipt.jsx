@@ -1,6 +1,7 @@
 import { formatDateTime, formatMoney } from '../visits/visitFormat';
 import { VISIT_TYPE_LABELS } from '../../constants/visitData';
 import VisitBillTable from './VisitBillTable';
+import { collectAmount } from './visitBill';
 
 const TYPE_LABEL = { EXAMINATION_FEE: 'Phí khám bệnh', PARACLINICAL_FEE: 'Phí cận lâm sàng' };
 const METHOD_LABEL = { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản', CARD: 'Thẻ' };
@@ -45,7 +46,7 @@ export function PaymentReceipt({ receipt }) {
             {payment.visitBill ? (
                 <VisitBillTable
                     bill={payment.visitBill}
-                    currentAmount={payment.patientTotalAmount}
+                    currentAmount={collectAmount(payment)}
                     print
                     lineDetail={paraclinical ? (line) => roomOf(payment.items.find((item) => item.id === line.id)) : undefined}
                 />

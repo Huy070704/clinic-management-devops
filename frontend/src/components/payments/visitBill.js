@@ -48,3 +48,13 @@ export function lineReceiptNote(line) {
     }
     return `Chưa thu (${line.paymentCode})`;
 }
+
+/**
+ * So tien thu lan nay. Luot BHYT thu 1 lan cuoi cung: tong cac phieu cho thu cua luot (collectGroup), hoac tong cac
+ * phieu da thu chung (bang ke); luot dich vu: so tien cua phieu.
+ */
+export function collectAmount(payment) {
+    return payment?.collectGroup?.patientTotalAmount
+        ?? payment?.visitBill?.currentAmount
+        ?? payment?.patientTotalAmount;
+}
