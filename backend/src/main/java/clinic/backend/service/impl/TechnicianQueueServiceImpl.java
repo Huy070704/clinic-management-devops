@@ -132,6 +132,15 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
     private final Clock clock;
 
     // Lấy danh sách phòng cận lâm sàng kèm thông tin KTV trực ca và quyền thao tác (canManage)
+    /**
+     * Lấy danh sách các phòng cận lâm sàng (XN, CĐHA, TDCN...) mà KTV phụ trách hoặc có quyền trực.
+     * Logic phân quyền & hiển thị:
+     * 1. Xác định ca làm việc hiện tại (Sáng / Chiều) qua DutyShiftConfigService.
+     * 2. Lấy danh sách DutySchedule hôm nay: nếu phòng có lịch trực, hiển thị KTV đang trực ca này.
+     * 3. Nếu phòng chưa xếp lịch trực: fallback hiển thị KTV được phân công phòng cố định (StaffRoomAssignment).
+     * 4. Tính toán quyền quản lý (isManageable): KTV có đúng ca trực tại phòng đó trong ngày và giờ hiện tại.
+     * 5. Chỉ trả về danh sách nếu người dùng hiện tại mang role TECHNICIAN (theo BR-120).
+     */
     @Override
     @Transactional(readOnly = true)
     public List<TechnicianRoomResponse> getTechnicianRooms(UUID currentUserId) {
@@ -295,13 +304,19 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                 .toList();
     }
 
-    // Tải danh sách hàng đợi theo phòng và tính toán 4 thẻ số liệu KPI (chờ, ưu tiên, bỏ qua)
+    /**
+     * Tải danh sách hàng đợi chỉ định CLS theo phòng máy (kèm chi tiết lâm sàng đầy đủ).
+     * Phục vụ màn hình Danh sách chờ & Phân loại của KTV.
+     */
     @Override
     @Transactional(readOnly = true)
     public TechnicianQueueResponse getQueue(UUID roomId, String search, String status, String doctorRoom, UUID currentUserId) {
         return getQueue(roomId, search, status, doctorRoom, currentUserId, true);
     }
 
+    /**
+     * Tải tóm tắt danh sách hàng đợi (rút gọn chi tiết lâm sàng) để tối ưu hiệu năng cho dashboard tổng quan.
+     */
     @Override
     @Transactional(readOnly = true)
     public TechnicianQueueResponse getQueueSummary(
@@ -309,6 +324,10 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return getQueue(roomId, search, status, doctorRoom, currentUserId, false);
     }
 
+    /**
+     * Tải đồng thời cả 2 danh sách: Hàng đợi chờ tiếp nhận (WAITING) và Danh sách chờ nhập kết quả (PENDING_RESULT)
+     * trong một lần gọi API duy nhất để phục vụ trang Dashboard của KTV, tránh gọi nhiều API rời rạc.
+     */
     @Override
     @Transactional(readOnly = true)
     public DashboardLists getDashboardLists(UUID roomId, UUID currentUserId) {
@@ -334,9 +353,17 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                 pendingResponse(pending, data, access, roomId, null, null, null, true));
     }
 
+    /**
+     * DTO nội bộ chứa dữ liệu hiển thị nạp trước theo lô (batch loading)
+     * giúp loại bỏ hoàn toàn vấn đề N+1 query khi hiển thị danh sách hàng đợi.
+     */
     private record DisplayData(Map<UUID, MedicalService> services, Map<UUID, MedicalRecord> records,
                                Map<UUID, Visit> visits, Map<UUID, Patient> patients, Map<UUID, StaffAccount> doctors) {}
 
+    /**
+     * Nạp trước toàn bộ Service, MedicalRecord, Visit, Patient, Bác sĩ chỉ định cho danh sách chi tiết y lệnh.
+     * Gom tất cả các ID liên quan và chỉ thực hiện 5 câu truy vấn findAllById duy nhất.
+     */
     private DisplayData loadDisplayData(List<ParaclinicalOrderDetail> details) {
         if (details.isEmpty()) {
             return new DisplayData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
@@ -364,6 +391,13 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return new DisplayData(serviceMap, recordMap, visitMap, patientMap, doctorMap);
     }
 
+    /**
+     * Hàm điều phối xử lý truy vấn hàng đợi nội bộ:
+     * - Kiểm tra tính hợp lệ của tham số tìm kiếm, lọc trạng thái.
+     * - Tự động chọn phòng trực đầu tiên nếu KTV không truyền roomId.
+     * - Lấy các chỉ định trong hàng đợi (WAITING, IN_PROGRESS, SKIPPED) của phòng đó.
+     * - Lọc theo quyền xem (canView) và chuyển sang hàm queueResponse để tính toán thống kê và phân trang/lọc.
+     */
     private TechnicianQueueResponse getQueue(UUID roomId, String search, String status, String doctorRoom,
                                               UUID currentUserId, boolean includeClinicalDetails) {
         validateFilters(search, status, QUEUE_STATUSES);
@@ -394,6 +428,13 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                 false, includeClinicalDetails, hasWorkOutsideQueue);
     }
 
+    /**
+     * Chuyển đổi danh sách thực thể ParaclinicalOrderDetail thành TechnicianQueueResponse:
+     * - Tính toán 4 chỉ số thống kê (Stats): Tổng BN, Đang chờ vào phòng, Ưu tiên, Đã bỏ qua
+     *   (dựa trên toàn bộ danh sách phòng trước khi áp dụng bộ lọc tìm kiếm để số liệu luôn chính xác).
+     * - Áp dụng bộ lọc tìm kiếm (tên bệnh nhân, mã hồ sơ, BHYT, CCCD...), lọc theo trạng thái và phòng bác sĩ gửi.
+     * - Sắp xếp theo mức độ ưu tiên: Cấp cứu/Ưu tiên -> STT hàng đợi -> Thời gian chỉ định.
+     */
     private TechnicianQueueResponse queueResponse(List<ParaclinicalOrderDetail> details, DisplayData data,
             QueueAccess access, UUID targetRoomId, String search, String status, String doctorRoom,
             boolean dashboard, boolean includeClinicalDetails, boolean hasWorkOutsideQueue) {
@@ -560,7 +601,10 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                 hasWorkOutsideQueue || details.stream().anyMatch(access::hasOwnWork));
     }
 
-    // Tải danh sách các ca đã thực hiện xong đang chờ nhập kết luận hoặc đang lưu nháp
+    /**
+     * Tải danh sách các ca CLS đã thực hiện xong kỹ thuật, đang chờ KTV nhập kết quả hoặc kết luận (PENDING_RESULT)
+     * Phục vụ màn hình "Nhập kết quả & Quản lý kết luận CLS" (tab Chờ nhập kết quả).
+     */
     @Override
     @Transactional(readOnly = true)
     public TechnicianPendingResultResponse getPendingResults(
@@ -585,6 +629,12 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return pendingResponse(details, loadDisplayData(details), access, targetRoomId, search, status, doctorRoom, false);
     }
 
+    /**
+     * Chuyển đổi và tính toán số liệu thống kê cho danh sách chờ nhập kết quả:
+     * - Thống kê 4 thẻ: Tổng chờ nhập, Chưa nhập, Đang lưu nháp, Quá hạn chờ (> 30 phút).
+     * - Tra cứu trạng thái bản nháp kết quả từ imagingResultRepository và labResultRepository.
+     * - Lọc theo từ khóa tìm kiếm và phòng bác sĩ gửi.
+     */
     private TechnicianPendingResultResponse pendingResponse(List<ParaclinicalOrderDetail> details, DisplayData data,
             QueueAccess access, UUID roomId, String search, String status, String doctorRoom, boolean dashboard) {
         boolean canManage = access.canManageRoom(roomId);
@@ -746,7 +796,11 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
 
     static final int MAX_COMPLETED_PAGE_SIZE = 100;
 
-    // Tab "Da hoan thanh" (UC-67, UC-68): ca COMPLETED cua phong KTV phu trach, loc theo ngay gui KQ (gio VN)
+    /**
+     * Tải danh sách kết quả CLS đã hoàn thành (COMPLETED) của phòng máy (UC-67, UC-68).
+     * Phục vụ tab "Đã hoàn thành" trên màn hình Nhập kết quả.
+     * Hỗ trợ lọc theo khoảng ngày gửi kết quả (giờ VN), người thực hiện, phòng gửi và phân trang.
+     */
     @Override
     @Transactional(readOnly = true)
     public TechnicianCompletedResultResponse getCompletedResults(
@@ -880,7 +934,11 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return new TechnicianCompletedResultResponse(results, performers, doctorRooms);
     }
 
-    // KTV thuoc phong: dang truc / duoc phan cong phong co dinh / co lich truc tu hom nay; ADMIN xem moi phong
+    /**
+     * Kiểm tra xem nhân viên có thuộc phòng máy cận lâm sàng này hay không:
+     * - Phải có Role TECHNICIAN.
+     * - Đang có ca trực hôm nay (canManageRoom) hoặc được phân công theo dõi/phân công phòng cố định (canObserveRoom).
+     */
     @Override
     @Transactional(readOnly = true)
     public boolean isRoomMember(UUID roomId, UUID staffId) {
@@ -923,7 +981,11 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return Normalizer.normalize(lower, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
     }
 
-    // Lấy thông tin chi tiết một y lệnh cận lâm sàng kèm hồ sơ bệnh án và tiền sử bệnh
+    /**
+     * Lấy thông tin chi tiết đầy đủ của một y lệnh CLS (UC-64 / BR-64):
+     * Kèm theo chẩn đoán sơ bộ của bác sĩ khám, tiền sử bệnh án, các dịch vụ cùng đợt chỉ định,
+     * kết quả đã nhập (nếu có) và file đính kèm để KTV nắm rõ thông tin trước khi thực hiện.
+     */
     @Override
     @Transactional(readOnly = true)
     public TechnicianQueueItemResponse getQueueDetail(UUID detailId, UUID currentUserId) {
@@ -976,7 +1038,13 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         );
     }
 
-    // Xác nhận bệnh nhân có mặt tại phòng và cấp phát số thứ tự (STT) hàng đợi tự động
+    /**
+     * Xác nhận bệnh nhân có mặt tại phòng thực hiện CLS (Check-in) (UC-65 / BR-65-01):
+     * - Kiểm tra y lệnh đã thanh toán (không ở trạng thái PENDING_PAYMENT) và đang ở trạng thái WAITING.
+     * - Cấp phát số thứ tự (STT) tự động tăng dần trong ngày của phòng đó qua RoomQueueCounter.
+     * - Tự động check-in đồng loạt cho tất cả các dịch vụ khác cùng phiếu chỉ định được thực hiện tại cùng phòng này.
+     * - Ghi nhận thời điểm và tài khoản KTV thực hiện check-in vào audit log.
+     */
     @Override
     @Transactional
     public TechnicianQueueItemResponse checkInOrder(UUID detailId, UUID technicianAccountId) {
@@ -1040,7 +1108,13 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return queueDetail(detail, access);
     }
 
-    // Tiếp nhận bệnh nhân vào phòng thực hiện kỹ thuật và chuyển trạng thái sang IN_PROGRESS
+    /**
+     * KTV bấm Tiếp nhận bệnh nhân vào thực hiện kỹ thuật (UC-65 / BR-65-02):
+     * - Bắt buộc bệnh nhân phải đã check-in (có STT).
+     * - Chuyển trạng thái chi tiết y lệnh từ WAITING sang IN_PROGRESS (Đang thực hiện).
+     * - Gán người thực hiện (performerAccountId) chính là tài khoản KTV đang thao tác.
+     * - Đồng thời tự động tiếp nhận các dịch vụ cùng phiếu, cùng phòng mà bệnh nhân đã có mặt.
+     */
     @Override
     @Transactional
     public TechnicianQueueItemResponse acceptOrder(UUID detailId, UUID technicianAccountId) {
@@ -1090,7 +1164,11 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return queueDetail(detail, access);
     }
 
-    // Đánh dấu tạm bỏ qua bệnh nhân vắng mặt khi gọi tên và chuyển vào tab Đã bỏ qua
+    /**
+     * Đánh dấu tạm bỏ qua bệnh nhân khi gọi tên nhưng vắng mặt (UC-65 / BR-65-03):
+     * - Chuyển cờ isSkipped = true để tách bệnh nhân sang tab "Đã bỏ qua", không làm nghẽn hàng đợi chính.
+     * - Tự động áp dụng bỏ qua cho các dịch vụ cùng đợt của bệnh nhân tại phòng này.
+     */
     @Override
     @Transactional
     public TechnicianQueueItemResponse skipOrder(UUID detailId, UUID technicianAccountId) {
@@ -1127,7 +1205,11 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return queueDetail(detail, access);
     }
 
-    // Tiếp nhận lại bệnh nhân vắng mặt quay lại phòng và khôi phục vào hàng đợi
+    /**
+     * Khôi phục bệnh nhân đã bị bỏ qua quay lại hàng đợi (UC-65 / BR-65-04):
+     * - Khi bệnh nhân quay lại phòng máy, KTV bấm "Có mặt lại".
+     * - Bỏ cờ isSkipped = false, đưa bệnh nhân trở lại danh sách chờ tiếp nhận với số STT cũ đã cấp.
+     */
     @Override
     @Transactional
     public TechnicianQueueItemResponse unskipOrder(UUID detailId, UUID technicianAccountId) {
@@ -1165,7 +1247,13 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return queueDetail(detail, access);
     }
 
-    // UC-66: KTV xac nhan da thuc hien xong, dich vu chuyen sang cho nhap ket qua
+    /**
+     * KTV hoàn thành thực hiện kỹ thuật chụp chiếu / lấy mẫu (UC-66 / BR-66-01):
+     * - Bắt buộc dịch vụ đang ở trạng thái IN_PROGRESS và do đúng KTV này tiếp nhận.
+     * - Chuyển trạng thái chi tiết sang PENDING_RESULT (Chờ nhập kết quả).
+     * - Dịch vụ rời khỏi hàng đợi tiếp nhận và chuyển sang danh sách chờ nhập kết quả / kết luận.
+     * - Hoàn tất đồng thời các dịch vụ cùng phiếu do KTV này tiếp nhận trong phòng.
+     */
     @Override
     @Transactional
     public TechnicianQueueItemResponse completeOrder(UUID detailId, UUID technicianAccountId) {
@@ -1210,7 +1298,12 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return queueDetail(detail, queueAccess(technicianAccountId));
     }
 
-    // UC-66: tra dich vu dang lam (hoac cho nhap KQ chua gui) ve hang cho (giu so thu tu) kem ly do
+    /**
+     * Trả dịch vụ đang thực hiện (hoặc đang chờ nhập KQ nhưng chưa gửi chính thức) về lại hàng đợi chờ (UC-66 / BR-66-02):
+     * - Dùng khi xảy ra sự cố kỹ thuật (máy hỏng, mẫu phẩm lỗi, bệnh nhân cần chuẩn bị lại...).
+     * - Khôi phục trạng thái về WAITING, giữ nguyên số thứ tự cũ để bệnh nhân không phải lấy số lại từ đầu.
+     * - Bắt buộc nhập lý do trả về và ghi nhận lại vào AuditLog.
+     */
     @Override
     @Transactional
     public TechnicianQueueItemResponse returnToWaiting(
@@ -1296,6 +1389,10 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return new QueueAccess(staffId, staffId == null ? null : staffAccountRepository.findById(staffId).orElse(null));
     }
 
+    /**
+     * Lớp nội bộ chuyên trách kiểm tra ma trận phân quyền và phạm vi thao tác của KTV trên phòng máy (QueueAccess).
+     * Đảm bảo chỉ KTV đúng ca trực hôm nay mới được phép tiếp nhận, đổi trạng thái hay sửa kết quả.
+     */
     private final class QueueAccess {
         private final UUID staffId;
         private final Role role;
@@ -1488,7 +1585,13 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         }
     }
 
-    // Ánh xạ thực thể chỉ định và các bảng liên quan trong RAM thành DTO hoàn chỉnh cho Frontend
+    /**
+     * Ánh xạ thực thể chỉ định CLS và các bảng liên quan trong bộ nhớ (RAM) thành DTO TechnicianQueueItemResponse:
+     * - Ghép thông tin bệnh nhân (tuổi, giới tính, CCCD, BHYT).
+     * - Ghép thông tin phòng khám và bác sĩ gửi chỉ định.
+     * - Tính toán độ ưu tiên và các cờ hành động (canCheckIn, canAccept, canSkip, canReturn...).
+     * - Nạp các dịch vụ CLS khác cùng đợt (sibling details) và chẩn đoán sơ bộ nếu yêu cầu chi tiết lâm sàng.
+     */
     private TechnicianQueueItemResponse mapToItemResponse(
             ParaclinicalOrderDetail detail,
             MedicalService service,
