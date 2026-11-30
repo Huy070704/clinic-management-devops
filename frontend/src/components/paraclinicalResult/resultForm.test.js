@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { MOCK_RESULT_ORDERS } from './resultMockData';
 import {
   MAX_FILES, checkFiles, formForSave, formatReference, interpret, parseNumber, qualitativeOptions, resultToForm,
-  validateResult,
+  resultErrorMessage, resultFieldErrors, templateFor, validateResult,
 } from './resultForm';
-import { normalSections } from './resultSections';
+import { composeDescription, normalSections } from './resultSections';
 
 const glucose = { code: 'GLU', valueType: 'NUMERIC', ref: { type: 'RANGE', low: 3.9, high: 6.4 } };
 const ldl = { code: 'LDL', valueType: 'NUMERIC', ref: { type: 'UPPER', high: 3.9 } };
@@ -37,19 +37,38 @@ describe('resultForm', () => {
     expect(formatReference(protein.ref)).toBe('Âm tính');
   });
 
-  it('requires every lab value, numbers for numeric ones, and a conclusion', () => {
+  it('requires the sample time, every lab value, numbers for numeric ones, and a conclusion', () => {
     const lab = order('cls-002');
-    const errors = validateResult(lab, { ...resultToForm(lab), values: { GLU: 'x' } });
-    expect(errors).toEqual({ 'value:GLU': 'Phải là số', conclusion: 'Vui lòng nhập kết luận.' });
-    expect(validateResult(lab, { ...resultToForm(lab), values: { GLU: '5,1' }, conclusion: 'Bình thường' })).toEqual({});
+    const errors = validateResult(lab, { ...resultToForm(lab), receivedAt: '', values: { GLU: 'x' } });
+    expect(errors).toEqual({
+      receivedAt: 'Vui lòng nhập thời gian nhận mẫu.',
+      'value:GLU': 'Phải là số',
+      conclusion: 'Vui lòng nhập kết luận.',
+    });
+    expect(validateResult(lab, {
+      ...resultToForm(lab), receivedAt: '2026-11-30T08:00', values: { GLU: '5,1' }, conclusion: 'Bình thường',
+    })).toEqual({});
   });
 
-  it('requires every endoscopy site, keeps saved drafts and joins sites into the description', () => {
+  it('uses one free-text description for an endoscopy and keeps the sites of an old draft', () => {
     const endoscopy = order('cls-005');
     const form = resultToForm(endoscopy);
-    expect(form.sections.thucQuan).toContain('vết trợt');
-    expect(validateResult(endoscopy, form)).toHaveProperty('section:tamVi', 'Bắt buộc');
-    expect(formForSave(endoscopy, form).description).toContain('Thực quản: Có vết trợt');
+    expect(form.sections).toBeUndefined();
+    expect(form.description).toContain('Thực quản: Có vết trợt');
+    // vi tri khong soi (de trong) khong con bi bao loi
+    expect(validateResult(endoscopy, form)).not.toHaveProperty('section:tamVi');
+    expect(validateResult(endoscopy, { ...form, description: ' ' })).toHaveProperty('description');
+    expect(formForSave(endoscopy, form).description).toBe(form.description);
+  });
+
+  it('lists the field errors the backend returns, even for a field the form does not show', () => {
+    const error = {
+      code: 'REQUEST_VALIDATION_FAILED',
+      errorResponse: { details: { description: 'Vui lòng nhập mô tả kết quả', 'section:huyetAp': 'Bắt buộc' } },
+    };
+    expect(resultFieldErrors(error)).toEqual({ description: 'Vui lòng nhập mô tả kết quả', 'section:huyetAp': 'Bắt buộc' });
+    expect(resultErrorMessage(error)).toBe('Vui lòng sửa các ô được đánh dấu. Vui lòng nhập mô tả kết quả; Bắt buộc.');
+    expect(resultFieldErrors({ code: 'NOT_FOUND' })).toEqual({});
   });
 
   it('requires a free-text description for X-ray', () => {
@@ -57,9 +76,10 @@ describe('resultForm', () => {
     expect(validateResult(xray, { ...resultToForm(xray), description: ' ' })).toHaveProperty('description');
   });
 
-  it('prints the ECG as blood pressure then the analysis', () => {
+  it('fills the normal ECG text into the one result box, blood pressure then the analysis', () => {
     const ecg = order('cls-007');
-    const text = formForSave(ecg, { ...resultToForm(ecg), sections: { ...normalSections(ecg), huyetAp: '120/70' } }).description;
+    const text = composeDescription(ecg, { ...normalSections(ecg), huyetAp: '120/70' });
+    expect(templateFor(ecg).description).toContain('- PHÂN TÍCH KẾT QUẢ');
     expect(text.split('\n').slice(0, 3)).toEqual(['- HA: 120/70 mmHg', '- PHÂN TÍCH KẾT QUẢ', '- Chuyển đạo mẫu: DII']);
   });
 
@@ -78,7 +98,7 @@ describe('resultForm', () => {
   // The API returns null for every blank field of a draft (here: saved before anything was typed).
   const blankDraft = {
     status: 'DRAFT', savedAt: '2026-11-12T09:31:35Z', submittedAt: null, receivedAt: null, values: {},
-    interpretations: {}, conclusion: null, technique: null, description: null, sections: null, recommendation: null,
+    interpretations: {}, conclusion: null, technique: null, description: null, sections: null,
     readingDoctor: null, instrumentId: null, instrumentName: null, files: [],
   };
 

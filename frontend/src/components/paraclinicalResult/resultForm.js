@@ -1,6 +1,6 @@
 // UC-67: quy tac form ket qua: danh gia chi so, kiem tra du lieu, kiem tra file
 import { QUALITATIVE_LABELS, QUALITATIVE_OPTIONS, RESULT_TEMPLATES } from './resultMockData';
-import { composeDescription, emptySections, normalSections, sectionsFor } from './resultSections';
+import { composeDescription, normalSections, sectionsFor } from './resultSections';
 
 // anh: toi da 10 anh, chi JPG / PNG, moi anh toi da 10 MB
 export const MAX_FILES = 10;
@@ -105,7 +105,7 @@ export function emptyLabResult(order) {
 // form mo ta (hinh anh, tham do) rong
 export function emptyDescriptiveResult() {
   return {
-    technique: '', description: '', conclusion: '', recommendation: '', readingDoctor: '', files: [],
+    technique: '', description: '', conclusion: '', readingDoctor: '', files: [],
     instrumentId: '',
   };
 }
@@ -123,21 +123,32 @@ export function resultToForm(order) {
     if (!saved) return empty;
     return { ...empty, ...withoutBlanks(saved), values: { ...empty.values, ...withoutBlanks(saved.values) } };
   }
-  const form = { ...emptyDescriptiveResult(), ...withoutBlanks(saved), files: saved?.files ?? [] };
-  if (sectionsFor(order)) form.sections = { ...emptySections(order), ...withoutBlanks(saved?.sections) };
+  // moi phieu mo ta chi co 1 o mo ta tu do; ban nhap cu chia tung vi tri da duoc gop san vao description
+  const { sections: oldSections, ...form } = {
+    ...emptyDescriptiveResult(), ...withoutBlanks(saved), files: saved?.files ?? [],
+  };
+  // ban nhap cu chi luu tung vi tri: gop vao o mo ta de khong mat noi dung (bo vi tri de trong)
+  if (!form.description?.trim() && oldSections && sectionsFor(order)) {
+    const filled = Object.fromEntries(Object.entries(oldSections).filter(([, value]) => String(value ?? '').trim()));
+    const lines = composeDescription(order, filled).split('\n')
+      .filter((line) => !/:\s*(mmHg)?\s*$/.test(line));
+    form.description = lines.join('\n');
+  }
   return form;
 }
 
-// form khi luu / in: gop cac muc tung co quan thanh mo ta
+// form khi luu / in
 export function formForSave(order, form) {
-  if (isLab(order) || !form.sections) return form;
-  return { ...form, description: composeDescription(order, form.sections) };
+  return form;
 }
 
 // mau ket qua binh thuong cua dich vu
 export function templateFor(order) {
   const template = RESULT_TEMPLATES[order.serviceCode] ?? {};
-  if (sectionsFor(order)) return { sections: normalSections(order), conclusion: template.conclusion };
+  // noi soi / dien tim: dien san mo ta binh thuong theo tung vi tri vao o mo ta (vi tri nao khong lam thi xoa dong do)
+  if (sectionsFor(order)) {
+    return { description: composeDescription(order, normalSections(order)), conclusion: template.conclusion };
+  }
   return template.description ? template : null;
 }
 
@@ -148,6 +159,8 @@ const TECHNIQUE_FORMS = ['CT', 'MRI'];
 export function validateResult(order, form) {
   const errors = {};
   if (isLab(order)) {
+    // xet nghiem: bat buoc gio nhan mau khi gui (giong backend)
+    if (!String(form.receivedAt ?? '').trim()) errors.receivedAt = MSG.required('thời gian nhận mẫu');
     order.parameters.forEach((parameter) => {
       const value = form.values[parameter.code];
       const key = `value:${parameter.code}`;
@@ -160,10 +173,6 @@ export function validateResult(order, form) {
         && !qualitativeOptions(parameter).some((option) => option.value === value)) {
         errors[key] = 'Giá trị không hợp lệ';
       }
-    });
-  } else if (form.sections) {
-    sectionsFor(order).forEach((section) => {
-      if (!String(form.sections[section.key] ?? '').trim()) errors[`section:${section.key}`] = 'Bắt buộc';
     });
   } else if (!form.description.trim()) {
     errors.description = MSG.required('mô tả kết quả');
@@ -238,6 +247,17 @@ const ERROR_MESSAGE = {
 const FALLBACK = 'Đã xảy ra lỗi. Vui lòng thử lại hoặc liên hệ quản trị viên.'; // MSG99
 
 // doi loi tai / luu / gui thanh thong bao tieng Viet
+// loi tung truong backend tra ve (vd { conclusion: 'Vui long nhap ket luan' }), chi lay cac gia tri chu
+export function resultFieldErrors(error) {
+  if (error?.code !== 'REQUEST_VALIDATION_FAILED') return {};
+  const details = error?.errorResponse?.details;
+  if (!details || typeof details !== 'object') return {};
+  return Object.fromEntries(Object.entries(details).filter(([, value]) => typeof value === 'string' && value));
+}
+
 export function resultErrorMessage(error) {
+  const fieldMessages = [...new Set(Object.values(resultFieldErrors(error)))];
+  // ke ra loi backend de nguoi dung biet sua gi, ke ca khi o do khong hien tren form
+  if (fieldMessages.length) return `${MSG.fixFields} ${fieldMessages.join('; ')}.`.replace('..', '.');
   return ERROR_MESSAGE[error?.code] ?? FALLBACK;
 }

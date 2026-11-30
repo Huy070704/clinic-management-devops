@@ -250,7 +250,7 @@ export const MOCK_RESULT_ORDERS = [
     performer: MOCK_TECHNICIAN,
     result: {
       status: 'DRAFT', technique: '', description: '', sections: { thucQuan: 'Có vết trợt dài < 5 mm trên đường Z.' },
-      conclusion: '', recommendation: '', files: [], savedAt: '2026-11-01T08:45:00Z',
+      conclusion: '', files: [], savedAt: '2026-11-01T08:45:00Z',
     },
   },
   {
@@ -284,7 +284,7 @@ export const MOCK_RESULT_ORDERS = [
     result: {
       status: 'SUBMITTED', technique: '',
       description: '- Không thấy bất thường nhu mô phổi.\n- Không thấy tràn dịch, tràn khí màng phổi hai bên.\n- Hình tim và trung thất không thấy bất thường.',
-      conclusion: 'Hình ảnh tim phổi bình thường.', recommendation: '', files: [],
+      conclusion: 'Hình ảnh tim phổi bình thường.', files: [],
       savedAt: '2026-11-01T07:30:00Z', submittedAt: '2026-11-01T07:30:00Z',
     },
   },

@@ -25,14 +25,11 @@ public record SaveParaclinicalResultRequest(
         @Size(max = 4000, message = "Kỹ thuật không được vượt quá 4.000 ký tự")
         String technique,
 
-        @Size(max = 8000, message = "Mô tả không được vượt quá 8.000 ký tự")
+        // mo ta ket qua: 1 o tu do, khong gioi han ky tu (cot kqcls_mota la TEXT)
         String description,
 
         @Size(max = 50, message = "Tối đa 50 mục mô tả")
         Map<@NotBlank @Size(max = 50) String, @Size(max = 2000, message = "Mỗi mục mô tả không được vượt quá 2.000 ký tự") String> sections,
-
-        @Size(max = 1000, message = "Lời dặn không được vượt quá 1.000 ký tự")
-        String recommendation,
 
         @Size(max = 255, message = "Tên bác sĩ đọc kết quả không được vượt quá 255 ký tự")
         String readingDoctor,

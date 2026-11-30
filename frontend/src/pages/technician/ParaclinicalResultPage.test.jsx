@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -24,7 +24,7 @@ describe('ParaclinicalResultPage (UC-67, UC-68)', () => {
     const blankDraft = {
       status: 'DRAFT', savedAt: '2026-11-12T09:31:35Z', submittedAt: null, receivedAt: null, values: {},
       interpretations: {}, conclusion: null, technique: null, description: null, sections: null,
-      recommendation: null, readingDoctor: null, instrumentId: null, instrumentName: null, files: [],
+      readingDoctor: null, instrumentId: null, instrumentName: null, files: [],
     };
     const lab = MOCK_RESULT_ORDERS.find((entry) => entry.id === 'cls-002');
     renderPage('cls-002', createMockResultApi({ orders: [{ ...lab, result: blankDraft }], latency: 0 }));
@@ -60,6 +60,10 @@ describe('ParaclinicalResultPage (UC-67, UC-68)', () => {
     await user.type(await screen.findByLabelText('Glucose'), '11,4');
     expect(screen.getByText('Cao ↑')).toBeInTheDocument();
     await user.type(screen.getByLabelText(/^Nhận xét/), 'Tăng đường huyết.');
+    // TG nhan mau bat buoc khi gui
+    await user.click(screen.getByRole('button', { name: 'Gửi kết quả' }));
+    expect(screen.getByLabelText(/^TG nhận mẫu/)).toHaveAccessibleDescription('Vui lòng nhập thời gian nhận mẫu.');
+    fireEvent.change(screen.getByLabelText(/^TG nhận mẫu/), { target: { value: '2026-11-30T08:00' } });
     await user.click(screen.getByRole('button', { name: 'Gửi kết quả' }));
 
     const dialog = screen.getByRole('dialog');
@@ -205,11 +209,11 @@ describe('ParaclinicalResultPage (UC-67, UC-68)', () => {
 
   it.each([
     ['cls-001', 'Phiếu kết quả xét nghiệm', /^WBC/],
-    ['cls-005', 'Phiếu nội soi', /^Hang vị/],
+    ['cls-005', 'Phiếu nội soi', /^Mô tả/],
     ['cls-006', 'Phiếu chụp cắt lớp vi tính', /^Kỹ thuật/],
     ['cls-009', 'Phiếu chụp cộng hưởng từ', /^Kỹ thuật/],
     ['cls-008', 'Phiếu chiếu/chụp x-quang', /^Mô tả/],
-    ['cls-007', 'Phiếu điện tim', /^QRS/],
+    ['cls-007', 'Phiếu điện tim', /^Kết quả/],
   ])('opens %s on its own page "%s"', async (id, title, field) => {
     renderPage(id);
     expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
@@ -225,7 +229,7 @@ describe('ParaclinicalResultPage (UC-67, UC-68)', () => {
     renderPage('cls-007');
 
     expect(await screen.findByText(/Chỉ người thực hiện dịch vụ mới được nhập kết quả/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^QRS/)).toBeDisabled();
+    expect(screen.getByLabelText(/^Kết quả/)).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Gửi kết quả' })).not.toBeInTheDocument();
   });
 

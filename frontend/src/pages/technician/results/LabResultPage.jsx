@@ -14,13 +14,15 @@ export function LabResultPage({ order, api }) {
             description="Nhập giá trị đo được. Hệ thống tự đánh giá cao/thấp theo khoảng tham chiếu (dữ liệu mẫu)."
           >
             <div className="max-w-xs">
-              <Field id="result-receivedAt" label="TG nhận mẫu">
+              <Field id="result-receivedAt" label="TG nhận mẫu" required error={errors.receivedAt}>
                 <input
                   id="result-receivedAt"
                   type="datetime-local"
                   value={form.receivedAt}
                   onChange={(event) => set('receivedAt', event.target.value)}
                   disabled={readOnly}
+                  aria-invalid={errors.receivedAt ? 'true' : undefined}
+                  aria-describedby={errors.receivedAt ? 'result-receivedAt-error' : undefined}
                   className={INPUT_CLASS}
                 />
               </Field>

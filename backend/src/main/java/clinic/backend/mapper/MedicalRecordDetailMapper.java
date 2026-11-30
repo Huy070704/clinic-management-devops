@@ -63,7 +63,6 @@ public interface MedicalRecordDetailMapper {
     @Mapping(target = "ticketNumber", source = "source.sophieu")
     @Mapping(target = "description", source = "source.kqclsMota")
     @Mapping(target = "conclusion", source = "source.kqclsKetluan")
-    @Mapping(target = "recommendation", source = "source.kqclsDenghi")
     @Mapping(target = "externalLink", source = "source.kqclsLinkhinhanh")
     @Mapping(target = "images", source = "images")
     ImagingResultDetail toImagingResult(ImagingResult source, List<ImageAttachment> images);

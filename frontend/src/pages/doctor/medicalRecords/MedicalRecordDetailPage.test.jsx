@@ -107,7 +107,6 @@ const mockRecordDetail = {
             ticketNumber: 'KQ001',
             description: 'Điện tâm đồ bình thường',
             conclusion: 'Nhịp xoang đều',
-            recommendation: 'Theo dõi định kỳ',
             images: [
               {
                 imageId: 'att-1',

@@ -10,7 +10,7 @@ import { ResultApiContext } from './resultContext';
 import { Field, INPUT_CLASS } from '../shared/FormFields';
 import { PRINT_FORMS } from './resultMockData';
 import {
-  KIND_LABEL, MSG, formForSave, formatDateTime, resultErrorMessage, resultToForm, templateFor, validateResult,
+  KIND_LABEL, MSG, formForSave, formatDateTime, resultErrorMessage, resultFieldErrors, resultToForm, templateFor, validateResult,
 } from './resultForm';
 
 export function ResultSection({ title, description, action, children }) {
@@ -83,6 +83,8 @@ export function ResultEditor({ order: initialOrder, api, children }) {
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState('');
   const [submitError, setSubmitError] = useState('');
+  // loi tung truong tu backend, danh dau o tuong ung tren form
+  const [serverErrors, setServerErrors] = useState({});
   const [confirm, setConfirm] = useState(null);
   const [showPreview, setShowPreview] = useState(false);
   // mo tu tab "Da hoan thanh" bang nut In lai: phieu luon ghi "BAN SAO" va in ngay (UC-68 AF-01)
@@ -94,7 +96,7 @@ export function ResultEditor({ order: initialOrder, api, children }) {
   const submitted = order.result?.status === 'SUBMITTED';
   const readOnly = submitted || !order.isPerformer;
   const errors = validateResult(order, form);
-  const shownErrors = touched ? errors : {};
+  const shownErrors = touched ? { ...serverErrors, ...errors } : serverErrors;
   const template = templateFor(order);
   const saveable = formForSave(order, form);
 
@@ -104,6 +106,7 @@ export function ResultEditor({ order: initialOrder, api, children }) {
   const run = async (kind, action) => {
     setBusy(kind);
     setSubmitError('');
+    setServerErrors({});
     try {
       const saved = await action();
       setOrder(saved);
@@ -111,6 +114,7 @@ export function ResultEditor({ order: initialOrder, api, children }) {
       return saved;
     } catch (error) {
       setSubmitError(resultErrorMessage(error));
+      setServerErrors(resultFieldErrors(error));
       if (error?.code === 'RESULT_ALREADY_SUBMITTED' || error?.code === 'NOT_PERFORMER') {
         try {
           setOrder(await api.get(order.id));

@@ -668,12 +668,6 @@ export function MedicalRecordDetailPage({ isVisitRoute = false, printApi = defau
                                 <p className="text-slate-900 font-bold mt-0.5">{svc.imagingResult.conclusion}</p>
                               </div>
                             )}
-                            {svc.imagingResult.recommendation && (
-                              <div>
-                                <strong className="text-slate-700 block">Đề nghị:</strong>
-                                <p className="text-slate-600 mt-0.5">{svc.imagingResult.recommendation}</p>
-                              </div>
-                            )}
 
                             {/* Danh sách tệp đính kèm kết quả (I.3.3 / BR-42) */}
                             {svc.imagingResult.images && svc.imagingResult.images.length > 0 && (
