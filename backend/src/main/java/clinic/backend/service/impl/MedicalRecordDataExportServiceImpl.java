@@ -306,6 +306,13 @@ public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExpo
         );
     }
 
+    /**
+     * Đọc tệp gói lưu trữ đóng băng (.json) từ đĩa qua ArchiveStore và đối chiếu mã băm SHA-256.
+     * Logic toàn vẹn:
+     * - Nếu file bị mất hoặc đường dẫn sai: ném lỗi PACKAGE_UNREADABLE và ghi log thất bại.
+     * - Nếu mã băm SHA-256 của nội dung file không khớp với mã băm đã lưu trong DB lúc đóng bệnh án:
+     *   lập tức chặn lại với lỗi PACKAGE_HASH_MISMATCH để bảo vệ tính toàn vẹn theo Luật Lưu trữ 2024.
+     */
     private byte[] readFrozenPackage(RecordArchive archive, MedicalRecord record, String sovaovien,
                                      ExportFormat format, ExportLogPurpose purpose, String recipient,
                                      UUID actorAccountId, Instant now) {
@@ -323,6 +330,10 @@ public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExpo
         return content;
     }
 
+    /**
+     * Chuyển đổi chuỗi nhị phân JSON của gói lưu trữ đóng băng thành đối tượng Map (LinkedHashMap)
+     * để phục vụ bước tuần tự hóa sang định dạng XML chuẩn Công văn 365.
+     */
     private LinkedHashMap<String, Object> parseFrozenPayload(byte[] frozenPackage, RecordArchive archive,
                                                              MedicalRecord record, String sovaovien,
                                                              ExportLogPurpose purpose, String recipient,
@@ -335,6 +346,10 @@ public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExpo
         }
     }
 
+    /**
+     * Ghi nhận log sự cố xuất dữ liệu thất bại (ExportLog.failed) phục vụ kiểm toán hệ thống
+     * và tạo ngoại lệ AppException kèm mã lý do lỗi chi tiết (details.reason).
+     */
     private AppException failExport(MedicalRecord record, String sovaovien, ExportFormat format,
                                     ExportLogPurpose purpose, String recipient, UUID actorAccountId,
                                     Instant now, String reason) {
