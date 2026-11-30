@@ -416,7 +416,7 @@ public class VisitServiceImpl implements VisitService {
                         visits.stream().map(Visit::getPatientId).collect(Collectors.toSet()))
                 .stream().collect(Collectors.toMap(Patient::getId, patient -> patient));
         Map<UUID, VisitTransfer> latestTransfers = latestTransfers(visits, room.getId());
-        Map<UUID, Instant> transferredPaymentTimes = transferredPaymentTimes(visits, latestTransfers);
+        Map<UUID, Instant> paymentTimes = examinationPaymentTimes(visits);
         Map<UUID, String> sourceRoomNames = sourceRoomNames(latestTransfers.values());
 
         List<DoctorQueueItemResponse> allItems = visits.stream()
@@ -426,7 +426,7 @@ public class VisitServiceImpl implements VisitService {
                         patientsById.get(visit.getPatientId()),
                         latestTransfers.get(visit.getId()),
                         sourceRoomNames))
-                .sorted((left, right) -> compareDoctorQueueItems(left, right, transferredPaymentTimes))
+                .sorted((left, right) -> compareDoctorQueueItems(left, right, paymentTimes))
                 .toList();
 
         String normalizedKeyword = keyword == null ? "" : keyword.strip().toLowerCase(Locale.ROOT);
@@ -569,10 +569,11 @@ public class VisitServiceImpl implements VisitService {
         return notes.isEmpty() ? null : String.join("\n", notes);
     }
 
-    private Map<UUID, Instant> transferredPaymentTimes(List<Visit> visits, Map<UUID, VisitTransfer> transfers) {
+    /** Examination fee payment times of the waiting service (DV) visits, keyed by visit id. */
+    private Map<UUID, Instant> examinationPaymentTimes(List<Visit> visits) {
         List<UUID> serviceVisitIds = visits.stream()
                 .filter(visit -> visit.getStatus() == VisitStatus.WAITING && !visit.isSkipped())
-                .filter(visit -> visit.getDoituongbnLoai() == VisitDoituongbnLoai.DV && transfers.containsKey(visit.getId()))
+                .filter(visit -> visit.getDoituongbnLoai() == VisitDoituongbnLoai.DV)
                 .map(Visit::getId)
                 .toList();
         if (serviceVisitIds.isEmpty()) {
@@ -585,7 +586,7 @@ public class VisitServiceImpl implements VisitService {
     }
 
     private int compareDoctorQueueItems(DoctorQueueItemResponse left, DoctorQueueItemResponse right,
-                                       Map<UUID, Instant> transferredPaymentTimes) {
+                                       Map<UUID, Instant> paymentTimes) {
         int category = Integer.compare(queueCategory(left), queueCategory(right));
         if (category != 0) {
             return category;
@@ -597,18 +598,16 @@ public class VisitServiceImpl implements VisitService {
                 return skippedAt;
             }
         } else if (isWaiting(left)) {
-            int group = Integer.compare(waitingGroup(left), waitingGroup(right));
-            if (group != 0) {
-                return group;
+            // Only priority visits go first. Transferred and regular visits share one order by queue time,
+            // so a transfer keeps the place it earned in its first room.
+            int priority = Boolean.compare(right.isPriority(), left.isPriority());
+            if (priority != 0) {
+                return priority;
             }
-            if (waitingGroup(left) == 1) {
-                // A transfer keeps the original queue time. Free visits have no payment timestamp.
-                Instant leftTime = transferredPaymentTimes.getOrDefault(left.id(), left.thoigianvaovien());
-                Instant rightTime = transferredPaymentTimes.getOrDefault(right.id(), right.thoigianvaovien());
-                int queueTime = Comparator.nullsLast(Comparator.<Instant>naturalOrder()).compare(leftTime, rightTime);
-                if (queueTime != 0) {
-                    return queueTime;
-                }
+            int queueTime = Comparator.nullsLast(Comparator.<Instant>naturalOrder())
+                    .compare(queueTime(left, paymentTimes), queueTime(right, paymentTimes));
+            if (queueTime != 0) {
+                return queueTime;
             }
         } else if (left.status() == VisitStatus.WAITING_CONCLUSION) {
             int priority = Boolean.compare(right.isPriority(), left.isPriority());
@@ -638,11 +637,15 @@ public class VisitServiceImpl implements VisitService {
         return !item.isSkipped() && item.status() == VisitStatus.WAITING;
     }
 
-    private static int waitingGroup(DoctorQueueItemResponse item) {
-        if (item.isPriority()) {
-            return 0;
+    /**
+     * When a waiting visit joined the queue: a service (DV) visit when its examination fee was paid,
+     * any other visit (BHYT) when it was registered (thoigianvaovien).
+     */
+    private static Instant queueTime(DoctorQueueItemResponse item, Map<UUID, Instant> paymentTimes) {
+        if (item.doituongbnLoai() == VisitDoituongbnLoai.DV) {
+            return paymentTimes.getOrDefault(item.id(), item.thoigianvaovien());
         }
-        return item.transferredAt() == null ? 2 : 1;
+        return item.thoigianvaovien();
     }
 
     private boolean isOnDuty(UUID doctorId, UUID roomId, LocalDate date, LocalTime time) {
@@ -744,10 +747,9 @@ public class VisitServiceImpl implements VisitService {
         List<Visit> waiting = queue.stream()
                 .filter(item -> item.getStatus() == VisitStatus.WAITING && !item.isSkipped())
                 .toList();
-        Map<UUID, VisitTransfer> transfers = latestTransfers(waiting, visit.getRoomId());
-        Map<UUID, Instant> paymentTimes = transferredPaymentTimes(waiting, transfers);
+        Map<UUID, Instant> paymentTimes = examinationPaymentTimes(waiting);
         boolean isNext = waiting.stream()
-                .map(item -> toDoctorQueueItem(item, principal.accountId(), null, transfers.get(item.getId()), Map.of()))
+                .map(item -> toDoctorQueueItem(item, principal.accountId(), null, null, Map.of()))
                 .min((left, right) -> compareDoctorQueueItems(left, right, paymentTimes))
                 .map(item -> item.id().equals(visit.getId())).orElse(false);
         if (!isNext) {

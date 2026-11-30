@@ -168,7 +168,7 @@ class VisitServiceImplTest {
     }
 
     @Test
-    void doctorQueueIsRoomScopedAndOrdersPriorityTransferThenRegular() {
+    void doctorQueueIsRoomScopedAndOrdersPriorityFirstThenTransfersAndRegularsByQueueTime() {
         Room assignedRoom = new Room(
                 BUSY_ROOM_ID, clock.instant(), UUID.randomUUID(), null,
                 "PK01", "Phòng PK01", "Tầng 1", RoomType.EXAMINATION, ActivationStatus.ACTIVE);
@@ -191,7 +191,8 @@ class VisitServiceImplTest {
                 QUEUE_DATE, DutyShift.MORNING, DOCTOR_ID)).thenReturn(Optional.of(schedule));
 
         Visit regular = queuedVisit(30, false);
-        Visit transferred = queuedVisit(20, false);
+        Visit laterRegular = queuedVisit(32, false);
+        Visit transferred = queuedVisit(31, false);
         Visit transferredInsurance = queuedVisit(25, false);
         when(transferredInsurance.getDoituongbnLoai()).thenReturn(VisitDoituongbnLoai.BHYT);
         when(transferredInsurance.getThoigianvaovien()).thenReturn(Instant.parse("2026-10-30T01:10:00Z"));
@@ -200,14 +201,15 @@ class VisitServiceImplTest {
                 BUSY_ROOM_ID, QUEUE_DATE, List.of(
                         VisitStatus.WAITING, VisitStatus.IN_EXAMINATION, VisitStatus.WAITING_PARACLINICAL,
                         VisitStatus.WAITING_CONCLUSION)))
-                .thenReturn(List.of(regular, transferred, priority, transferredInsurance));
+                .thenReturn(List.of(laterRegular, regular, transferred, priority, transferredInsurance));
 
         Patient regularPatient = patient(regular.getPatientId(), "Thường");
         Patient transferredPatient = patient(transferred.getPatientId(), "Chuyển phòng");
         Patient priorityPatient = patient(priority.getPatientId(), "Ưu tiên");
         Patient insurancePatient = patient(transferredInsurance.getPatientId(), "BHYT chuyển phòng");
-        when(patientRepository.findAllById(any())).thenReturn(
-                List.of(regularPatient, transferredPatient, priorityPatient, insurancePatient));
+        Patient laterRegularPatient = patient(laterRegular.getPatientId(), "Thường sau");
+        when(patientRepository.findAllById(any())).thenReturn(List.of(
+                regularPatient, transferredPatient, priorityPatient, insurancePatient, laterRegularPatient));
         VisitTransfer transfer = mock(VisitTransfer.class);
         UUID transferredVisitId = transferred.getId();
         when(transfer.getVisitId()).thenReturn(transferredVisitId);
@@ -220,11 +222,14 @@ class VisitServiceImplTest {
         when(insuranceTransfer.getTransferredAt()).thenReturn(clock.instant());
         when(visitTransferRepository.findAllByVisitIdInAndToRoomIdOrderByTransferredAtDesc(
                 any(), org.mockito.ArgumentMatchers.eq(BUSY_ROOM_ID))).thenReturn(List.of(insuranceTransfer, transfer));
-        Payment examinationPayment = mock(Payment.class);
-        when(examinationPayment.getVisitId()).thenReturn(transferredVisitId);
-        when(examinationPayment.getPaidAt()).thenReturn(Instant.parse("2026-10-30T01:20:00Z"));
+        // DV visits queue by examination fee payment time, BHYT visits by registration time (01:10).
+        List<Payment> examinationPayments = List.of(
+                examinationPayment(regular, "2026-10-30T01:15:00Z"),
+                examinationPayment(transferred, "2026-10-30T01:20:00Z"),
+                examinationPayment(laterRegular, "2026-10-30T01:25:00Z"),
+                examinationPayment(priority, "2026-10-30T01:30:00Z"));
         when(paymentRepository.findAllByVisitIdInAndTypeAndPaidAtIsNotNull(
-                List.of(transferredVisitId), PaymentType.EXAMINATION_FEE)).thenReturn(List.of(examinationPayment));
+                any(), org.mockito.ArgumentMatchers.eq(PaymentType.EXAMINATION_FEE))).thenReturn(examinationPayments);
         when(roomRepository.findAllById(any())).thenReturn(List.of(sourceRoom));
 
         var queue = service.getDoctorQueue(
@@ -234,10 +239,10 @@ class VisitServiceImplTest {
         assertThat(queue.roomId()).isEqualTo(BUSY_ROOM_ID);
         assertThat(queue.doctorName()).isEqualTo("BS Nguyễn Văn An");
         assertThat(queue.onDuty()).isTrue();
-        assertThat(queue.waitingCount()).isEqualTo(4);
-        assertThat(queue.visits().page().totalElements()).isEqualTo(4);
+        assertThat(queue.waitingCount()).isEqualTo(5);
+        assertThat(queue.visits().page().totalElements()).isEqualTo(5);
         assertThat(queue.visits().content()).extracting("patientName")
-                .containsExactly("Ưu tiên", "BHYT chuyển phòng", "Chuyển phòng", "Thường");
+                .containsExactly("Ưu tiên", "BHYT chuyển phòng", "Thường", "Chuyển phòng", "Thường sau");
         assertThat(queue.visits().content().get(1).sourceRoomName()).isEqualTo(sourceRoom.getRoomName());
         assertThat(queue.visits().content().get(0).note()).isEqualTo("Ưu tiên: Người cao tuổi");
         assertThat(queue.visits().content().get(1).note()).isEqualTo("Chuyển từ phòng " + sourceRoom.getRoomName());
@@ -963,6 +968,14 @@ class VisitServiceImplTest {
         when(visit.getThoigianvaovien()).thenReturn(Instant.parse("2026-10-30T01:00:00Z"));
         when(visit.getStatus()).thenReturn(status);
         return visit;
+    }
+
+    private static Payment examinationPayment(Visit visit, String paidAt) {
+        Payment payment = mock(Payment.class);
+        UUID visitId = visit.getId();
+        when(payment.getVisitId()).thenReturn(visitId);
+        when(payment.getPaidAt()).thenReturn(Instant.parse(paidAt));
+        return payment;
     }
 
     private static Patient patient(UUID id, String name) {
