@@ -184,11 +184,23 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
                 .map(CreateParaclinicalOrderRequest.Item::serviceId)
                 .toList());
         checkMriScreening(services, request.items());
+        // BR-10: chi chi dinh duoc dich vu ma nhom dich vu co it nhat 1 phong dang hoat dong co KTV trong ca hien tai
+        // (giong FE: dich vu khong co KTV trong ca bi khoa); sai thi bao nhu dich vu khong con kha dung (MSG40)
+        Map<UUID, List<ParaclinicalServiceOptionResponse.RoomOption>> roomsByGroup = activeRoomOptions();
+        for (MedicalService service : services) {
+            boolean staffed = service.getServiceGroupId() != null && roomsByGroup
+                    .getOrDefault(service.getServiceGroupId(), List.of()).stream()
+                    .anyMatch(ParaclinicalServiceOptionResponse.RoomOption::onDuty);
+            if (!staffed) {
+                throw new AppException(ErrorCode.SERVICE_INACTIVE, Map.of(
+                        "serviceId", service.getId().toString(), "serviceName", service.getTenchidinh(),
+                        "reason", "NO_TECHNICIAN_ON_DUTY"));
+            }
+        }
         // lay danh sach phong co dch vu
         // BR-50-01: only an insurance visit gets its rooms now. A self-pay visit gets them when the receipt is paid
         // (BR-50-02, PaymentCompletionService), or at once from the least busy room when the receipt is 0 VND.
         boolean roomsAtOrder = visit.getDoituongbnLoai() == VisitDoituongbnLoai.BHYT;
-        Map<UUID, List<ParaclinicalServiceOptionResponse.RoomOption>> roomsByGroup = null;
         List<UUID> roomIds = new ArrayList<>();
         for (int i = 0; i < services.size(); i++) {
             if (!roomsAtOrder) {
@@ -196,9 +208,6 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
                 continue;
             }
             UUID requestedRoom = request.items().get(i).roomId();
-            if (requestedRoom == null && roomsByGroup == null) {
-                roomsByGroup = activeRoomOptions();
-            }
             roomIds.add(requestedRoom == null
                     ? autoRoom(services.get(i), roomsByGroup)
                     : chosenRoom(services.get(i), requestedRoom));

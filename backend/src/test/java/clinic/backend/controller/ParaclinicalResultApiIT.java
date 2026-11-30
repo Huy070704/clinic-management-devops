@@ -159,7 +159,8 @@ class ParaclinicalResultApiIT extends PostgresIntegrationTest {
 
         mockMvc.perform(withToken(post(path(fixture) + "/commands/submit"), token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"receivedAt\":\"2026-01-01T08:00:00Z\","
+                        // gio nhan mau: sau thoi diem chi dinh, khong o tuong lai (BR-104)
+                        .content("{\"receivedAt\":\"" + java.time.Instant.now() + "\","
                                 + "\"values\":{\"" + glucose + "\":\"11,4\",\"" + cholesterol + "\":\"4.1\"},"
                                 + "\"conclusion\":\"Tăng đường huyết\",\"instrumentId\":\"" + fixture.labInstrument() + "\"}"))
                 .andExpect(status().isOk())
@@ -314,7 +315,7 @@ class ParaclinicalResultApiIT extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.data.siblingServices[?(@.id == '" + second + "')].status")
                         .value("PERFORMED"));
 
-        String body = "{\"receivedAt\":\"2026-01-01T08:00:00Z\","
+        String body = "{\"receivedAt\":\"" + java.time.Instant.now() + "\","
                 + "\"values\":{\"" + glucose + "\":\"5\",\"" + cholesterol + "\":\"4\"},"
                 + "\"conclusion\":\"Bình thường\"}";
         mockMvc.perform(withToken(post(other + "/commands/submit"), token)

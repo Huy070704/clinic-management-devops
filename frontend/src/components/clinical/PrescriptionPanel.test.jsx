@@ -91,6 +91,12 @@ describe('PrescriptionPanel (UC-59)', () => {
         await user.click(screen.getByRole('button', { name: 'Lưu đơn thuốc' }));
         expect(screen.getByText('Trường Cách dùng là bắt buộc.')).toBeInTheDocument();
         expect(client.savePrescription).not.toHaveBeenCalled();
+
+        // BR-107: cach dung tu 2 ky tu
+        await user.type(screen.getByLabelText(/^Cách dùng/), 'U');
+        await user.click(screen.getByRole('button', { name: 'Lưu đơn thuốc' }));
+        expect(screen.getByText(MSG.USAGE_SHORT)).toBeInTheDocument();
+        expect(client.savePrescription).not.toHaveBeenCalled();
     });
 
     it('explains the 30-day limit at the days field only when more than 30 days are typed (EF-04)', async () => {

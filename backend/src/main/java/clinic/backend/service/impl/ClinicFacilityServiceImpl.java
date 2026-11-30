@@ -63,6 +63,7 @@ public class ClinicFacilityServiceImpl implements ClinicFacilityService {
             facility = new ClinicFacility(ids.next(), request.maCskcb(), strip(request.tenCskcb()),
                     strip(request.diachi()), request.sodienthoai(), strip(request.soGiayPhepHoatDong()),
                     request.hinhThucToChuc(), now);
+            facility.assignPrescriptionLinkCode(linkCode(request));
             save(facility);
             auditLogService.recordFacilityChange(
                     principal.accountId(), facility.getId(), AuditLogAction.CREATE, Map.of(), newValues, now);
@@ -86,6 +87,7 @@ public class ClinicFacilityServiceImpl implements ClinicFacilityService {
 
         facility.update(request.maCskcb(), strip(request.tenCskcb()), strip(request.diachi()),
                 request.sodienthoai(), strip(request.soGiayPhepHoatDong()), request.hinhThucToChuc(), now);
+        facility.assignPrescriptionLinkCode(linkCode(request));
         save(facility);
         auditLogService.recordFacilityChange(
                 principal.accountId(), facility.getId(), AuditLogAction.UPDATE, oldValues, newValues, now);
@@ -104,17 +106,19 @@ public class ClinicFacilityServiceImpl implements ClinicFacilityService {
     // gia tri cac truong de so sanh / ghi audit
     private static Map<String, Object> values(ClinicFacility facility) {
         return values(facility.getMaCskcb(), facility.getTenCskcb(), facility.getDiachi(),
-                facility.getSodienthoai(), facility.getSoGiayPhepHoatDong(), facility.getHinhThucToChuc().name());
+                facility.getSodienthoai(), facility.getSoGiayPhepHoatDong(), facility.getHinhThucToChuc().name(),
+                facility.getMaLienthongDonthuoc());
     }
 
     private static Map<String, Object> values(UpdateClinicFacilityRequest request) {
         return values(request.maCskcb(), strip(request.tenCskcb()), strip(request.diachi()),
-                request.sodienthoai(), strip(request.soGiayPhepHoatDong()), request.hinhThucToChuc().name());
+                request.sodienthoai(), strip(request.soGiayPhepHoatDong()), request.hinhThucToChuc().name(),
+                linkCode(request));
     }
 
     private static Map<String, Object> values(
             String maCskcb, String tenCskcb, String diachi, String sodienthoai,
-            String soGiayPhepHoatDong, String hinhThucToChuc) {
+            String soGiayPhepHoatDong, String hinhThucToChuc, String maLienthongDonthuoc) {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("maCskcb", maCskcb);
         values.put("tenCskcb", tenCskcb);
@@ -122,7 +126,14 @@ public class ClinicFacilityServiceImpl implements ClinicFacilityService {
         values.put("sodienthoai", sodienthoai);
         values.put("soGiayPhepHoatDong", soGiayPhepHoatDong);
         values.put("hinhThucToChuc", hinhThucToChuc);
+        values.put("maLienthongDonthuoc", maLienthongDonthuoc);
         return values;
+    }
+
+    // ma lien thong don thuoc: bo khoang trang, de trong thi null
+    private static String linkCode(UpdateClinicFacilityRequest request) {
+        String code = request.maLienthongDonthuoc();
+        return code == null || code.isBlank() ? null : code.strip();
     }
 
     private static String strip(String value) {

@@ -157,13 +157,22 @@ export function templateFor(order) {
 const TECHNIQUE_FORMS = ['CT', 'MRI'];
 
 export const RECEIVED_IN_FUTURE = 'Giờ nhận mẫu không được sau thời điểm hiện tại.';
+export const RECEIVED_BEFORE_ORDER = 'Giờ nhận mẫu không được trước thời điểm chỉ định.';
 
 // gio nhan mau o tuong lai thi bao loi (giong backend, ap dung ca luu nhap va gui); hop le / de trong thi ''
-export function receivedAtError(form, now = new Date()) {
+// BR-104: khong o tuong lai, khong truoc thoi diem chi dinh (so theo phut vi o nhap chi co den phut)
+export function receivedAtError(form, now = new Date(), orderedAt = null) {
   const value = String(form.receivedAt ?? '').trim();
   if (!value) return '';
   const received = new Date(value);
-  return !Number.isNaN(received.getTime()) && received.getTime() > now.getTime() ? RECEIVED_IN_FUTURE : '';
+  if (Number.isNaN(received.getTime())) return '';
+  if (received.getTime() > now.getTime()) return RECEIVED_IN_FUTURE;
+  const ordered = orderedAt ? new Date(orderedAt) : null;
+  if (ordered && !Number.isNaN(ordered.getTime())) {
+    ordered.setSeconds(0, 0);
+    if (received.getTime() < ordered.getTime()) return RECEIVED_BEFORE_ORDER;
+  }
+  return '';
 }
 
 export function validateResult(order, form, now = new Date()) {
@@ -171,7 +180,7 @@ export function validateResult(order, form, now = new Date()) {
   if (isLab(order)) {
     // xet nghiem: bat buoc gio nhan mau khi gui, khong duoc o tuong lai (giong backend)
     if (!String(form.receivedAt ?? '').trim()) errors.receivedAt = MSG.required('thời gian nhận mẫu');
-    else if (receivedAtError(form, now)) errors.receivedAt = receivedAtError(form, now);
+    else if (receivedAtError(form, now, order.orderedAt)) errors.receivedAt = receivedAtError(form, now, order.orderedAt);
     order.parameters.forEach((parameter) => {
       const value = form.values[parameter.code];
       const key = `value:${parameter.code}`;

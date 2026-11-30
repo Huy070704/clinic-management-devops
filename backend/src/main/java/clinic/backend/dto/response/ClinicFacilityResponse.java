@@ -18,6 +18,7 @@ public record ClinicFacilityResponse(
         String sodienthoai,
         String soGiayPhepHoatDong,
         FacilityOrganizationForm hinhThucToChuc,
+        String maLienthongDonthuoc,
         boolean maCskcbLocked,
         Instant updatedAt,
         Long version) {

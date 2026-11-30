@@ -45,7 +45,7 @@ public class ClinicFacility extends VersionedEntity {
     @Column(name = "hinh_thuc_to_chuc", nullable = false, length = 50)
     private FacilityOrganizationForm hinhThucToChuc;
 
-    // Kept for the schema; the clinic does not send prescriptions, so UC-77 does not edit it.
+    // BR-66, BR-143: ma lien thong don thuoc cua co so (UC-77), can co truoc khi ke va gui don thuoc
     @Column(name = "ma_lienthong_donthuoc", length = 50)
     private String maLienthongDonthuoc;
 
@@ -73,6 +73,11 @@ public class ClinicFacility extends VersionedEntity {
             Instant now) {
         assign(maCskcb, tenCskcb, diachi, sodienthoai, soGiayPhepHoatDong, hinhThucToChuc);
         touch(now);
+    }
+
+    /** BR-66: the facility's e-prescription link code; null when not declared yet. */
+    public void assignPrescriptionLinkCode(String code) {
+        this.maLienthongDonthuoc = code;
     }
 
     private void assign(

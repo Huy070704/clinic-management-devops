@@ -546,6 +546,12 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
             throw new AppException(ErrorCode.REQUEST_VALIDATION_FAILED,
                     Map.of("receivedAt", "Giờ nhận mẫu không được sau thời điểm hiện tại"));
         }
+        // BR-104: gio nhan mau khong truoc thoi diem chi dinh (so theo phut, o nhap chi co den phut)
+        if (context.isLab() && request.receivedAt() != null && detail.getNgaychidinh() != null
+                && request.receivedAt().isBefore(detail.getNgaychidinh().truncatedTo(ChronoUnit.MINUTES))) {
+            throw new AppException(ErrorCode.REQUEST_VALIDATION_FAILED,
+                    Map.of("receivedAt", "Giờ nhận mẫu không được trước thời điểm chỉ định"));
+        }
         // kiem tra may KTV chon: phai thuoc phong + dung loai, sai -> INSTRUMENT_UNAVAILABLE (buoc 41-43)
         Optional<ParaclinicalInstrument> instrument = instrumentFor(context, request.instrumentId());
         UUID instrumentId = instrument.map(ParaclinicalInstrument::getId).orElse(null);

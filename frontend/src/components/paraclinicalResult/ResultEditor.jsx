@@ -138,7 +138,7 @@ export function ResultEditor({ order: initialOrder, api, children }) {
 
   const saveDraft = async () => {
     // luu nhap cung khong cho gio nhan mau o tuong lai (giong backend)
-    const futureReceived = receivedAtError(form);
+    const futureReceived = receivedAtError(form, new Date(), order.orderedAt);
     if (futureReceived) {
       setServerErrors({ receivedAt: futureReceived });
       setSubmitError(MSG.fixFields);

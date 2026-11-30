@@ -66,7 +66,8 @@ export function validateMedicineForm(form, { editing = false } = {}) {
     }
     if (LIMITS[field] && value.length > LIMITS[field]) errors[field] = msg08(LIMITS[field]); // MSG08
     else if (MIN_TWO.includes(field) && value.length < 2) errors[field] = msg05(FIELD_LABELS[field]); // MSG05
-    else if (field === 'code' && !CODE_PATTERN.test(value.toUpperCase())) errors[field] = msg05(FIELD_LABELS[field]);
+    // BR-79: chi chu in hoa, chu so, gach ngang (o nhap tu doi sang chu in hoa khi go)
+    else if (field === 'code' && !CODE_PATTERN.test(value)) errors[field] = msg05(FIELD_LABELS[field]);
   });
   return errors;
 }

@@ -112,6 +112,23 @@ class ClinicFacilityServiceImplTest {
     }
 
     @Test
+    void savesAndAuditsThePrescriptionLinkCode() {
+        ClinicFacility facility = existing("79001", 3L);
+        when(facilityRepository.findCurrentForUpdate()).thenReturn(Optional.of(facility));
+
+        // BR-66: ma lien thong don thuoc cua co so, bo khoang trang
+        service.saveFacility(ADMIN, new UpdateClinicFacilityRequest("79001", "PK Đa khoa An Bình",
+                "1 Lê Lợi, Phường Sài Gòn, TP. Hồ Chí Minh", "02812345678", "01234/HCM-GPHĐ",
+                FacilityOrganizationForm.PHONG_KHAM_DA_KHOA, " CSKCB001 ", 3L));
+
+        assertThat(facility.getMaLienthongDonthuoc()).isEqualTo("CSKCB001");
+        java.util.Map<String, Object> before = new java.util.HashMap<>();
+        before.put("maLienthongDonthuoc", null);
+        verify(auditLogService).recordFacilityChange(ADMIN.accountId(), facility.getId(), AuditLogAction.UPDATE,
+                before, Map.of("maLienthongDonthuoc", "CSKCB001"), NOW);
+    }
+
+    @Test
     void locksTheFacilityCodeOnceAVisitExists() {
         ClinicFacility facility = existing("79001", 3L);
         when(facilityRepository.findCurrentForUpdate()).thenReturn(Optional.of(facility));
@@ -175,7 +192,7 @@ class ClinicFacilityServiceImplTest {
     private static UpdateClinicFacilityRequest request(
             String code, String name, String phone, FacilityOrganizationForm form, Long version) {
         return new UpdateClinicFacilityRequest(
-                code, name, "1 Lê Lợi, Phường Sài Gòn, TP. Hồ Chí Minh", phone, "01234/HCM-GPHĐ", form, version);
+                code, name, "1 Lê Lợi, Phường Sài Gòn, TP. Hồ Chí Minh", phone, "01234/HCM-GPHĐ", form, null, version);
     }
 
     private static ClinicFacility existing(String code, long version) {

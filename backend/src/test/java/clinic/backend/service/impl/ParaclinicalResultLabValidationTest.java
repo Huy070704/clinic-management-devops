@@ -116,6 +116,18 @@ class ParaclinicalResultLabValidationTest {
         verify(labResultRepository, never()).save(any());
     }
 
+    @Test
+    @DisplayName("Giờ nhận mẫu trước thời điểm chỉ định thì không lưu được (BR-104)")
+    void refusesASampleReceivedBeforeTheOrder() {
+        when(detail.getNgaychidinh()).thenReturn(NOW);
+        Throwable thrown = catchThrowable(() -> service.saveDraft(TECHNICIAN_ID, detailId,
+                received(NOW.minusSeconds(3600))));
+
+        assertThat(thrown).isInstanceOfSatisfying(AppException.class, error -> assertThat(error.getDetails())
+                .containsEntry("receivedAt", "Giờ nhận mẫu không được trước thời điểm chỉ định"));
+        verify(labResultRepository, never()).save(any());
+    }
+
     private clinic.backend.entity.LabParameter parameter(String code,
             clinic.backend.enums.LabParameterValueType type, boolean required) {
         UUID parameterId = UUID.randomUUID();

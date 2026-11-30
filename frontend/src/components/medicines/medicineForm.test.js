@@ -7,7 +7,7 @@ import {
 } from './medicineForm';
 
 const valid = {
-  code: 't-0001',
+  code: 'T-0001',
   registrationNumber: ' 840100205826 ',
   insuranceCode: '',
   name: 'EU-Para 500mg',
@@ -31,6 +31,8 @@ describe('medicine form (UC-82, UC-83)', () => {
 
   it('checks the code format, the minimum lengths and the maximum lengths', () => {
     expect(validateMedicineForm({ ...valid, code: 'T 01' }).code).toBe('Mã thuốc không đúng định dạng.');
+    // BR-79: chu thuong khong hop le
+    expect(validateMedicineForm({ ...valid, code: 't-0001' }).code).toBe('Mã thuốc không đúng định dạng.');
     expect(validateMedicineForm({ ...valid, name: 'A' }).name).toBe('Tên thuốc không đúng định dạng.');
     expect(validateMedicineForm({ ...valid, registrationNumber: '1'.repeat(21) }).registrationNumber)
       .toBe('Vượt quá độ dài tối đa 20 ký tự.');
