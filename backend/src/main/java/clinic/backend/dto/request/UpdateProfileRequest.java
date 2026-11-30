@@ -19,6 +19,8 @@ public record UpdateProfileRequest(
         @Schema(description = "Optional email address, unique across staff accounts when provided (case-insensitive).",
                 example = "doctor@clinic.example", maxLength = 100)
         @Email(message = "Email must have a valid format.")
+        // ten mien phai co dau cham (giong FE EMAIL_PATTERN); @Email chap nhan ca "a@b"
+        @Pattern(regexp = "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", message = "Email must have a valid format.")
         @Size(max = 100, message = "Email must not exceed 100 characters.")
         String email) {
 

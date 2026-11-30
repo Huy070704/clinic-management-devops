@@ -104,9 +104,11 @@ export function isForeigner(form) {
     return form.nghenghiepMa === FOREIGNER_OCCUPATION_CODE;
 }
 
-// lua chon cho o Ngoai kieu; ten cu ngoai danh muc van hien de nguoi dung thay va chon lai
-export function countryOptions(current) {
-    const options = [{ value: '', label: 'Chưa chọn' },
+// lua chon cho o Quoc tich; ten cu ngoai danh muc van hien de nguoi dung thay va chon lai.
+// Khong phai ngoai kieu thi o trong nghia la quoc tich Viet Nam; ngoai kieu phai chon nuoc khac Viet Nam
+// (danh muc nuoc khong co Viet Nam).
+export function countryOptions(current, foreigner = true) {
+    const options = [{ value: '', label: foreigner ? 'Chưa chọn' : 'Việt Nam' },
         ...COUNTRIES.map(({ name }) => ({ value: name, label: name }))];
     return current && !countryCode(current) ? [options[0], { value: current, label: current }, ...options.slice(1)]
         : options;

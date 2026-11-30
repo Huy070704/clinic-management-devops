@@ -219,6 +219,7 @@ describe('ReceptionistCreatePatientPage (UC-37)', () => {
 
         const country = screen.getByLabelText(/^Quốc tịch/);
         expect(country).toBeDisabled();
+        expect(country).toHaveDisplayValue('Việt Nam');
         await fillAdult(user);
         const province = screen.getByLabelText(/^Tỉnh\/thành phố/);
         const ward = screen.getByLabelText(/^Xã\/phường/);
@@ -230,6 +231,8 @@ describe('ReceptionistCreatePatientPage (UC-37)', () => {
 
         await user.selectOptions(screen.getByLabelText(/^Nghề nghiệp/), 'Ngoại kiều');
         expect(country).toBeEnabled();
+        expect(country).toHaveDisplayValue('Chưa chọn');
+        expect(screen.queryByRole('option', { name: 'Việt Nam' })).not.toBeInTheDocument();
         expect(province).not.toHaveAccessibleDescription(FIELD_MSG.REQUIRED);
         expect(ward).not.toHaveAccessibleDescription(FIELD_MSG.REQUIRED);
         await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }));

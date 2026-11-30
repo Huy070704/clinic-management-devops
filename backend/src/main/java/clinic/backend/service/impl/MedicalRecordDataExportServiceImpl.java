@@ -166,6 +166,10 @@ public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExpo
                 throw new AppException(ErrorCode.EXPORT_INVALID, Map.of("field", "transferFacilityName", "reason", "TOO_LONG"));
             }
             String code = request.transferFacilityCode() != null ? request.transferFacilityCode().strip() : null;
+            // ma co so tiep nhan toi da 50 ky tu (giong FE)
+            if (code != null && code.length() > 50) {
+                throw new AppException(ErrorCode.EXPORT_INVALID, Map.of("field", "transferFacilityCode", "reason", "TOO_LONG"));
+            }
             resolvedRecipient = facilityName + (code != null && !code.isBlank() ? " (Mã: " + code + ")" : "");
         } else if (purpose == ExportLogPurpose.LUU_TRU) {
             resolvedRecipient = "Lưu trữ nội bộ";

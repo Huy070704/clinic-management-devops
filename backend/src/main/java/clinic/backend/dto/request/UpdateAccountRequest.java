@@ -33,7 +33,9 @@ public record UpdateAccountRequest(
         Gender gender,
         @NotBlank @Pattern(regexp = "^(?:03[2-9]|05[2689]|07[06789]|08[1-689]|09[0-46-9])[0-9]{7}$")
         String phoneNumber,
-        @Email @Size(max = 100) String email,
+        // ten mien phai co dau cham (giong FE EMAIL_PATTERN); @Email chap nhan ca "a@b"
+        @Email @Pattern(regexp = "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+        @Size(max = 100) String email,
         @Size(max = 255) String address,
         @NotNull @PositiveOrZero Long version) {
 }
