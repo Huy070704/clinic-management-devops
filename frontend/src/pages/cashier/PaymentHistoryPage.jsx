@@ -15,7 +15,7 @@ const today = () => new Date().toLocaleDateString('sv-SE');
 
 const STATUS_LABEL = { PAID: 'Đã thanh toán', CANCELLED: 'Đã hủy', FEE_EXEMPT: 'Miễn phí' };
 const TYPE_LABEL = { EXAMINATION_FEE: 'Phí khám', PARACLINICAL_FEE: 'Cận lâm sàng' };
-const METHOD_LABEL = { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản', CARD: 'Thẻ' };
+const METHOD_LABEL = { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản' };
 const SORTS = [
     { value: 'paidAt,desc', label: 'Thời gian (mới nhất)' },
     { value: 'paidAt,asc', label: 'Thời gian (cũ nhất)' },

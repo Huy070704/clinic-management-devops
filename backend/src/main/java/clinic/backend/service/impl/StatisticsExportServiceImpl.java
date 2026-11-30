@@ -246,7 +246,6 @@ public class StatisticsExportServiceImpl implements StatisticsExportService {
             String method = row.method() == null ? "Chưa ghi hình thức" : switch (row.method()) {
                 case CASH -> "Tiền mặt";
                 case BANK_TRANSFER -> "Chuyển khoản";
-                case CARD -> "Thẻ";
             };
             amountsRow(sheet, method, row.amounts());
         }
