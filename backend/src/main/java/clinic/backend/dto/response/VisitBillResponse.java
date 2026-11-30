@@ -11,13 +11,16 @@ import clinic.backend.enums.PaymentStatus;
  * UC-70, UC-72: the bill of the whole visit, shown with one receipt. BHYT is worked out on the total of the visit
  * (BR-27), so every line of every receipt of the visit (not cancelled) is listed, grouped by {@code group}:
  * EXAMINATION is the clinical examination, LAB / IMAGING / FUNCTIONAL are the paraclinical services. The totals
- * add up all lines; {@code currentPayment} marks the lines charged by the receipt being viewed.
+ * add up all lines; {@code currentPayment} marks the lines collected with the receipt being viewed (for an
+ * insurance visit, every receipt collected together at the end) and {@code currentAmount} adds them up.
  */
 public record VisitBillResponse(
         List<Line> lines,
         BigDecimal totalAmount,
         BigDecimal insuranceTotalAmount,
-        BigDecimal patientTotalAmount
+        BigDecimal patientTotalAmount,
+        // so tien thu lan nay: phieu dang xem, luot BHYT thi ca cac phieu thu chung 1 lan
+        BigDecimal currentAmount
 ) {
 
     public record Line(

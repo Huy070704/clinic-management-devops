@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import clinic.backend.dto.request.ConfirmPaymentRequest;
+import clinic.backend.dto.response.PaymentResponse;
 import clinic.backend.dto.response.VisitBillResponse;
 import clinic.backend.entity.MedicalService;
 import clinic.backend.entity.Payment;
@@ -107,6 +108,7 @@ class PaymentServiceImplTest {
                 staffAccountRepository,
                 clinicFacilityRepository,
                 medicalServiceRepository,
+                new VisitSettlement(paymentRepository, visitRepository),
                 Clock.fixed(NOW, ZoneId.of("Asia/Ho_Chi_Minh")));
     }
 
@@ -346,6 +348,62 @@ class PaymentServiceImplTest {
                         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.PAYMENT_AWAITS_CONCLUSION));
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.PENDING);
         verify(paymentCompletionService, never()).completePaidReceipt(any(), any());
+    }
+
+    @Test
+    void collectsEveryPendingReceiptOfAnInsuranceVisitAtOnce() {
+        UUID cashierId = UUID.randomUUID();
+        Payment examFee = examinationFee("HD10");
+        Payment cls = Payment.createParaclinicalFee(UUID.randomUUID(), NOW.plusSeconds(60), "HD11", VISIT_ID,
+                BigDecimal.valueOf(18500), BigDecimal.ZERO, BigDecimal.valueOf(18500));
+        when(paymentRepository.findByIdForUpdate(examFee.getId())).thenReturn(Optional.of(examFee));
+        when(paymentRepository.findByIdForUpdate(cls.getId())).thenReturn(Optional.of(cls));
+        when(visitRepository.findById(VISIT_ID)).thenReturn(Optional.of(insuranceVisit(VisitStatus.COMPLETED)));
+        when(paymentRepository.findByVisitId(VISIT_ID)).thenReturn(List.of(examFee, cls));
+
+        service.confirmPayment(cashierId, examFee.getId(), new ConfirmPaymentRequest(PaymentMethod.CASH, null));
+
+        // 1 lan thu: ca phi kham va phieu CLS deu da thu, moi phieu 1 so bien lai
+        assertThat(examFee.getStatus()).isEqualTo(PaymentStatus.PAID);
+        assertThat(cls.getStatus()).isEqualTo(PaymentStatus.PAID);
+        assertThat(cls.getReceiptNumber()).isEqualTo("PT20261028-HD11");
+        assertThat(cls.getCashierAccountId()).isEqualTo(cashierId);
+        verify(paymentCompletionService).completePaidReceipt(examFee, cashierId);
+        verify(paymentCompletionService).completePaidReceipt(cls, cashierId);
+    }
+
+    @Test
+    void collectsOnlyTheReceiptOfASelfPaidVisit() {
+        UUID cashierId = UUID.randomUUID();
+        Payment examFee = examinationFee("HD12");
+        Payment cls = Payment.createParaclinicalFee(UUID.randomUUID(), NOW, "HD13", VISIT_ID,
+                BigDecimal.valueOf(18500), BigDecimal.ZERO, BigDecimal.valueOf(18500));
+        when(paymentRepository.findByIdForUpdate(examFee.getId())).thenReturn(Optional.of(examFee));
+        when(visitRepository.findById(VISIT_ID)).thenReturn(Optional.of(visit()));
+
+        service.confirmPayment(cashierId, examFee.getId(), new ConfirmPaymentRequest(PaymentMethod.CASH, null));
+
+        assertThat(examFee.getStatus()).isEqualTo(PaymentStatus.PAID);
+        assertThat(cls.getStatus()).isEqualTo(PaymentStatus.PENDING);
+    }
+
+    @Test
+    void showsTheReceiptsCollectedTogetherForAnInsuranceVisit() {
+        Payment examFee = examinationFee("HD14");
+        Payment cls = Payment.createParaclinicalFee(UUID.randomUUID(), NOW.plusSeconds(60), "HD15", VISIT_ID,
+                BigDecimal.valueOf(18500), BigDecimal.ZERO, BigDecimal.valueOf(18500));
+        when(paymentRepository.findById(examFee.getId())).thenReturn(Optional.of(examFee));
+        when(visitRepository.findById(VISIT_ID)).thenReturn(Optional.of(insuranceVisit(VisitStatus.COMPLETED)));
+        when(paymentRepository.findByVisitIdInAndStatus(any(), eq(PaymentStatus.PENDING)))
+                .thenReturn(List.of(examFee, cls));
+        when(paymentRepository.findByVisitId(VISIT_ID)).thenReturn(List.of(examFee, cls));
+
+        var response = service.getPaymentById(examFee.getId());
+
+        assertThat(response.collectGroup().patientTotalAmount()).isEqualByComparingTo("118500");
+        assertThat(response.collectGroup().receipts()).extracting(PaymentResponse.GroupedReceipt::paymentCode)
+                .containsExactly("HD15");
+        assertThat(response.visitBill().currentAmount()).isEqualByComparingTo("0");
     }
 
     private static Visit insuranceVisit(VisitStatus status) {

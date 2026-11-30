@@ -16,6 +16,7 @@ import {
 import paymentApi from '../../apis/paymentApi';
 import PaymentReceipt from '../../components/payments/PaymentReceipt';
 import VisitBillTable from '../../components/payments/VisitBillTable';
+import { collectAmount } from '../../components/payments/visitBill';
 import { PayosQrCountdown } from '../../components/payments/PayosQrCountdown';
 import {
     AWAITING_CONCLUSION_LABEL, MSG, PRINT_MSG, confirmErrorMessage, confirmedNoticeText, printErrorMessage,
@@ -305,7 +306,7 @@ export default function PaymentDetailPage() {
                                 Số tiền bệnh nhân phải thanh toán
                             </p>
                             <p className="mt-1 text-3xl font-extrabold tracking-tight text-teal-800">
-                                {money(payment.patientTotalAmount)}
+                                {money(collectAmount(payment))}
                             </p>
                         </div>
                         <div className="rounded-xl bg-[#e8faf6] px-4 py-3 text-sm text-teal-900 space-y-1">
@@ -387,7 +388,7 @@ export default function PaymentDetailPage() {
 
                     {payment.visitBill ? (
                         <div className="overflow-x-auto">
-                            <VisitBillTable bill={payment.visitBill} currentAmount={payment.patientTotalAmount} />
+                            <VisitBillTable bill={payment.visitBill} currentAmount={collectAmount(payment)} />
                         </div>
                     ) : (
                     <div className="overflow-x-auto">
@@ -515,7 +516,7 @@ export default function PaymentDetailPage() {
                                 </div>
                                 <div className="flex justify-between text-base font-bold border-t border-slate-200 pt-2">
                                     <span className="text-slate-700">Tổng tiền thu:</span>
-                                    <span className="text-emerald-700">{money(payment.patientTotalAmount)}</span>
+                                    <span className="text-emerald-700">{money(collectAmount(payment))}</span>
                                 </div>
                             </div>
                             <div>
@@ -576,14 +577,14 @@ export default function PaymentDetailPage() {
                                             src={
                                                 qrData.qrCode?.startsWith('http') || qrData.qrCode?.startsWith('data:')
                                                     ? qrData.qrCode
-                                                    : `https://img.vietqr.io/image/MB-0348888888-compact2.png?amount=${payment.patientTotalAmount}&addInfo=METPH%20${payment.paymentCode}`
+                                                    : `https://img.vietqr.io/image/MB-0348888888-compact2.png?amount=${collectAmount(payment)}&addInfo=METPH%20${payment.paymentCode}`
                                             }
                                             alt="PayOS QR"
                                             className="h-56 w-56 object-contain"
                                         />
                                     </div>
                                     <p className="mt-3 text-lg font-extrabold text-teal-800">
-                                        {money(payment.patientTotalAmount)}
+                                        {money(collectAmount(payment))}
                                     </p>
                                     <p className="text-xs text-slate-500 font-medium">
                                         Mã phiếu: <strong>{payment.paymentCode}</strong> • Mã đơn:{' '}

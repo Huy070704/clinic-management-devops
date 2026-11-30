@@ -63,7 +63,22 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
                     or lower(function('unaccent', patient.hoten))
                         like lower(function('unaccent', concat('%', cast(:search as String), '%')))
                   )
+              and (
+                    :type is not null
+                    or cast(:search as String) is not null
+                    or p.status <> clinic.backend.enums.PaymentStatus.PENDING
+                    or v.doituongbnLoai <> clinic.backend.enums.VisitDoituongbnLoai.BHYT
+                    or not exists (
+                        select o.id from Payment o
+                        where o.visitId = p.visitId
+                          and o.status = clinic.backend.enums.PaymentStatus.PENDING
+                          and (o.createdAt < p.createdAt
+                               or (o.createdAt = p.createdAt and o.paymentCode < p.paymentCode))
+                    )
+                  )
             """)
+    // luot BHYT thu 1 lan cuoi cung: danh sach chung (khong loc loai, khong tim kiem) chi hien 1 dong cho cac phieu
+    // con cho thu cua 1 luot BHYT - phieu tao som nhat; cac phieu kia gop vao dong do (PaymentResponse.collectGroup)
     Page<Payment> search(
             @Param("statuses") Collection<PaymentStatus> statuses,
             @Param("type") PaymentType type,
@@ -145,6 +160,9 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     }
 
     List<Payment> findByVisitId(UUID visitId);
+
+    // phieu cho thu cua nhieu luot (gop phieu luot BHYT tren 1 trang danh sach)
+    List<Payment> findByVisitIdInAndStatus(Collection<UUID> visitIds, PaymentStatus status);
 
     Optional<Payment> findByPayosOrderCode(Long payosOrderCode);
 

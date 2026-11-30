@@ -36,6 +36,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -49,6 +50,8 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
     private final PaymentRepository paymentRepository;
     private final VisitRepository visitRepository;
     private final PaymentCompletionService paymentCompletionService;
+    // luot BHYT thu 1 lan: QR = tong cac phieu cho thu cua luot, tra xong thi danh dau ca cac phieu do
+    private final VisitSettlement visitSettlement;
     private final String returnUrl;
     private final String cancelUrl;
 
@@ -66,6 +69,7 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
         this.paymentRepository = paymentRepository;
         this.visitRepository = visitRepository;
         this.paymentCompletionService = paymentCompletionService;
+        this.visitSettlement = new VisitSettlement(paymentRepository, visitRepository);
         this.returnUrl = returnUrl;
         this.cancelUrl = cancelUrl;
     }
@@ -105,7 +109,7 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
             return toResponse(payment);
         }
 
-        BigDecimal amount = payment.getPatientTotalAmount();
+        BigDecimal amount = visitSettlement.collectAmount(payment);
 
         if (amount == null
                 || amount.signum() <= 0
@@ -193,7 +197,12 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
             return;
         }
 
-        BigDecimal expectedAmount = payment.getPatientTotalAmount();
+        if (payment.getStatus() == PaymentStatus.PAID) {
+            return;
+        }
+
+        // luot BHYT: so tien = tong cac phieu cho thu cua luot (giong luc tao QR)
+        BigDecimal expectedAmount = visitSettlement.collectAmount(payment);
 
         if (expectedAmount == null
                 || expectedAmount.stripTrailingZeros().scale() > 0
@@ -202,10 +211,6 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
                     HttpStatus.BAD_REQUEST,
                     "Số tiền thanh toán không khớp"
             );
-        }
-
-        if (payment.getStatus() == PaymentStatus.PAID) {
-            return;
         }
 
         if (payment.getStatus() != PaymentStatus.PENDING) {
@@ -241,7 +246,7 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
             if (paymentLink != null && (
                     paymentLink.getStatus() == PaymentLinkStatus.PAID
                             || (paymentLink.getAmountPaid() != null
-                                && paymentLink.getAmountPaid() >= payment.getPatientTotalAmount().longValue())
+                                && paymentLink.getAmountPaid() >= visitSettlement.collectAmount(payment).longValue())
             )) {
                 completePayment(payment);
             }
@@ -285,7 +290,7 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
             isSuccess = paymentLink != null && (
                     paymentLink.getStatus() == PaymentLinkStatus.PAID
                             || (paymentLink.getAmountPaid() != null
-                                && paymentLink.getAmountPaid() >= payment.getPatientTotalAmount().longValue()));
+                                && paymentLink.getAmountPaid() >= visitSettlement.collectAmount(payment).longValue()));
         } catch (Exception ex) {
             log.warn("Không thể kiểm tra PayOS SDK cho đơn hàng {}: {}", request.orderCode(), ex.getMessage());
         }
@@ -338,18 +343,22 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
                 ));
     }
 
-    // danh dau da thu qua chuyen khoan
+    // danh dau da thu qua chuyen khoan; luot BHYT thi ca cac phieu cho thu khac cua luot (moi phieu 1 so bien lai)
     private void completePayment(Payment payment) {
-        String receiptNumber = "PT"
-                + LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))
-                .format(DateTimeFormatter.BASIC_ISO_DATE)
-                + "-" + payment.getPaymentCode();
+        List<Payment> receipts = new java.util.ArrayList<>(List.of(payment));
+        receipts.addAll(visitSettlement.companions(payment));
+        for (Payment receipt : receipts) {
+            String receiptNumber = "PT"
+                    + LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))
+                    .format(DateTimeFormatter.BASIC_ISO_DATE)
+                    + "-" + receipt.getPaymentCode();
 
-        payment.markAsPaidByPayOS(receiptNumber);
-        paymentRepository.save(payment);
+            receipt.markAsPaidByPayOS(receiptNumber);
+            paymentRepository.save(receipt);
 
-        // xu ly sau thu giong thu tai quay, khong co thu ngan
-        paymentCompletionService.completePaidReceipt(payment, null);
+            // xu ly sau thu giong thu tai quay, khong co thu ngan
+            paymentCompletionService.completePaidReceipt(receipt, null);
+        }
     }
 
     @Override

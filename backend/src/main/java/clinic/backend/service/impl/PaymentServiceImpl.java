@@ -44,6 +44,7 @@ import clinic.backend.enums.MedicalServiceType;
 import clinic.backend.enums.PaymentMethod;
 import clinic.backend.enums.PaymentStatus;
 import clinic.backend.enums.PaymentType;
+import clinic.backend.enums.VisitDoituongbnLoai;
 import clinic.backend.exceptions.AppException;
 import clinic.backend.repository.MedicalServiceRepository;
 import clinic.backend.repository.ParaclinicalOrderDetailRepository;
@@ -85,6 +86,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final StaffAccountRepository staffAccountRepository;
     private final ClinicFacilityRepository clinicFacilityRepository;
     private final MedicalServiceRepository medicalServiceRepository;
+    private final VisitSettlement visitSettlement;
     private final Clock clock;
 
     // UC-69, UC-70: danh sach / tim kiem phieu thu (luon tra ve danh sach co phan trang)
@@ -304,22 +306,25 @@ public class PaymentServiceImpl implements PaymentService {
                             Map.of("paymentCode", payment.getPaymentCode()));
                 });
 
-        // ghi nhan da thu: phuong thuc, thu ngan, so bien lai
-        String receiptNumber = "PT"
-                + LocalDate.now(clock).format(DateTimeFormatter.BASIC_ISO_DATE)
-                + "-"
-                + payment.getPaymentCode();
-        payment.markAsPaid(
-                request.paymentMethod(),
-                cashierAccountId,
-                receiptNumber
-        );
-        paymentRepository.save(payment);
+        // luot BHYT thu 1 lan: lay luon cac phieu cho thu con lai cua luot (khoa tung phieu)
+        List<Payment> companions = visitSettlement.companions(payment).stream()
+                .map(other -> paymentRepository.findByIdForUpdate(other.getId()).orElse(other))
+                .filter(other -> other.getStatus() == PaymentStatus.PENDING)
+                .toList();
 
-        // xu ly sau khi thu (dung chung voi PayOS): phi kham -> vao hang cho; phi CLS -> chia phong (BR-28)
-        paymentCompletionService.completePaidReceipt(payment, cashierAccountId);
+        // ghi nhan da thu: phuong thuc, thu ngan, so bien lai (moi phieu 1 so bien lai)
+        for (Payment receipt : Stream.concat(Stream.of(payment), companions.stream()).toList()) {
+            receipt.markAsPaid(request.paymentMethod(), cashierAccountId, receiptNumberOf(receipt));
+            paymentRepository.save(receipt);
+            // xu ly sau khi thu (dung chung voi PayOS): phi kham -> vao hang cho; phi CLS -> chia phong (BR-28)
+            paymentCompletionService.completePaidReceipt(receipt, cashierAccountId);
+        }
 
         return toResponse(payment);
+    }
+
+    private String receiptNumberOf(Payment payment) {
+        return "PT" + LocalDate.now(clock).format(DateTimeFormatter.BASIC_ISO_DATE) + "-" + payment.getPaymentCode();
     }
 
     // du lieu di kem phieu thu: luot kham, benh nhan, phong, chi dinh CLS (theo id)
@@ -327,7 +332,9 @@ public class PaymentServiceImpl implements PaymentService {
             Map<UUID, Visit> visits,
             Map<UUID, Patient> patients,
             Map<UUID, Room> rooms,
-            Map<UUID, ParaclinicalOrderDetail> details
+            Map<UUID, ParaclinicalOrderDetail> details,
+            // phieu cho thu theo luot BHYT (gop thu 1 lan); luot khac khong co
+            Map<UUID, List<Payment>> pendingByInsuredVisit
     ) {
     }
 
@@ -344,7 +351,7 @@ public class PaymentServiceImpl implements PaymentService {
         Map<UUID, Room> rooms = byId(roomRepository.findAllById(idsOf(Stream.concat(
                 visits.values().stream().map(Visit::getRoomId),
                 details.values().stream().map(ParaclinicalOrderDetail::getRoomId)))), Room::getId);
-        Lookups lookups = new Lookups(visits, patients, rooms, details);
+        Lookups lookups = new Lookups(visits, patients, rooms, details, pendingByInsuredVisit(content, visits));
         return payments.map(payment -> toResponse(payment, lookups));
     }
 
@@ -363,7 +370,8 @@ public class PaymentServiceImpl implements PaymentService {
                 paraclinicalOrderDetailRepository.findAllById(orderDetailIdsOf(payment)), ParaclinicalOrderDetail::getId);
         rooms.putAll(byId(roomRepository.findAllById(idsOf(
                 details.values().stream().map(ParaclinicalOrderDetail::getRoomId))), Room::getId));
-        return toResponse(payment, new Lookups(visits, patients, rooms, details));
+        return toResponse(payment, new Lookups(visits, patients, rooms, details,
+                pendingByInsuredVisit(List.of(payment), visits)));
     }
 
     // chi dinh CLS cua cac dong thu (chi phieu thu phi CLS)
@@ -460,8 +468,41 @@ public class PaymentServiceImpl implements PaymentService {
                 payment.getStatus() == PaymentStatus.PENDING && visit != null
                         && visit.awaitsConclusionBeforePayment(),
                 visit != null && payment.getType() == PaymentType.EXAMINATION_FEE ? visit.getQueueNumber() : null,
+                collectGroup(payment, lookups),
                 null
         );
+    }
+
+    // luot BHYT: phieu cho thu cua cac luot BHYT co phieu dang cho thu trong danh sach (1 truy van)
+    private Map<UUID, List<Payment>> pendingByInsuredVisit(List<Payment> payments, Map<UUID, Visit> visits) {
+        Set<UUID> visitIds = idsOf(payments.stream()
+                .filter(payment -> payment.getStatus() == PaymentStatus.PENDING)
+                .map(Payment::getVisitId)
+                .filter(id -> visits.get(id) != null
+                        && visits.get(id).getDoituongbnLoai() == VisitDoituongbnLoai.BHYT));
+        if (visitIds.isEmpty()) {
+            return Map.of();
+        }
+        return paymentRepository.findByVisitIdInAndStatus(visitIds, PaymentStatus.PENDING).stream()
+                .collect(Collectors.groupingBy(Payment::getVisitId));
+    }
+
+    // cac phieu cho thu khac cua luot BHYT se thu chung voi phieu nay; null neu thu rieng
+    private static PaymentResponse.CollectGroup collectGroup(Payment payment, Lookups lookups) {
+        if (payment.getStatus() != PaymentStatus.PENDING) {
+            return null;
+        }
+        List<Payment> companions = VisitSettlement.companionsOf(
+                payment, lookups.pendingByInsuredVisit().getOrDefault(payment.getVisitId(), List.of()));
+        if (companions.isEmpty()) {
+            return null;
+        }
+        return new PaymentResponse.CollectGroup(
+                VisitSettlement.total(payment, companions),
+                companions.stream()
+                        .map(other -> new PaymentResponse.GroupedReceipt(other.getId(), other.getPaymentCode(),
+                                other.getType(), other.getPatientTotalAmount()))
+                        .toList());
     }
 
     // UC-70, UC-72: hoa don gop ca luot kham (BHYT tinh tren tong luot kham - BR-27).
@@ -476,11 +517,22 @@ public class PaymentServiceImpl implements PaymentService {
                 .flatMap(payment -> payment.getItems().stream())
                 .map(PaymentItem::getServiceId))), MedicalService::getId);
 
+        // luot BHYT thu 1 lan cuoi cung: cac phieu cung trang thai voi phieu nay (cung cho thu / cung da thu)
+        // la thu chung 1 lan; luot dich vu thi chi phieu nay
+        boolean insured = visitRepository.findById(current.getVisitId())
+                .map(visit -> visit.getDoituongbnLoai() == VisitDoituongbnLoai.BHYT)
+                .orElse(false);
+        boolean currentSettled = isSettled(current.getStatus());
+        java.util.function.Predicate<Payment> collectedTogether = payment -> payment.getId().equals(current.getId())
+                || (insured && isSettled(payment.getStatus()) == currentSettled);
+
         List<VisitBillResponse.Line> lines = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;
         BigDecimal insurance = BigDecimal.ZERO;
         BigDecimal patient = BigDecimal.ZERO;
+        BigDecimal currentAmount = BigDecimal.ZERO;
         for (Payment payment : payments) {
+            boolean together = collectedTogether.test(payment);
             for (PaymentItem item : payment.getItems()) {
                 if (item.isCancelled()) {
                     continue;
@@ -493,13 +545,20 @@ public class PaymentServiceImpl implements PaymentService {
                         item.getId(), group, item.getServiceCodeSnapshot(), item.getTenchidinh(), item.getSoluong(),
                         item.getDongia(), item.getThanhtien(), item.getBhytChitra(), item.getBenhnhanphaitra(),
                         payment.getId(), payment.getPaymentCode(), payment.getReceiptNumber(), payment.getStatus(),
-                        payment.getId().equals(current.getId())));
+                        together));
+                if (together) {
+                    currentAmount = currentAmount.add(zeroIfNull(item.getBenhnhanphaitra()));
+                }
                 total = total.add(zeroIfNull(item.getThanhtien()));
                 insurance = insurance.add(zeroIfNull(item.getBhytChitra()));
                 patient = patient.add(zeroIfNull(item.getBenhnhanphaitra()));
             }
         }
-        return new VisitBillResponse(lines, total, insurance, patient);
+        return new VisitBillResponse(lines, total, insurance, patient, currentAmount);
+    }
+
+    private static boolean isSettled(PaymentStatus status) {
+        return status == PaymentStatus.PAID || status == PaymentStatus.FEE_EXEMPT;
     }
 
     private static BigDecimal zeroIfNull(BigDecimal value) {
