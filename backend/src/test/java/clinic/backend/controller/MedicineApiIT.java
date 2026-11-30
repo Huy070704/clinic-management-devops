@@ -55,7 +55,7 @@ class MedicineApiIT extends PostgresIntegrationTest {
 
     @Test
     void adminCreatesAMedicineAndOtherRolesAreForbidden() throws Exception {
-        String id = create(medicine("t-" + suffix, registration(1), "Paracetamol " + suffix, "Uống", "THUONG"))
+        String id = create(medicine("T-" + suffix, registration(1), "Paracetamol " + suffix, "Uống", "THUONG"))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         UUID medicineId = UUID.fromString(objectMapper.readTree(id).get("data").get("medicineId").asText());
@@ -85,9 +85,12 @@ class MedicineApiIT extends PostgresIntegrationTest {
         create(medicine("T-" + suffix, registration(1), "Thuốc " + suffix, "Uống", "THUONG"))
                 .andExpect(status().isCreated());
 
-        create(medicine("t-" + suffix, registration(2), "Thuốc khác", "Uống", "THUONG"))
+        create(medicine("T-" + suffix, registration(2), "Thuốc khác", "Uống", "THUONG"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MEDICINE_CODE_ALREADY_EXISTS"));
+        // BR-79: ma thuoc chi gom chu in hoa, chu so, gach ngang
+        create(medicine("t-" + suffix, registration(4), "Thuốc khác", "Uống", "THUONG"))
+                .andExpect(status().isBadRequest());
         create(medicine("U-" + suffix, registration(1), "Thuốc khác", "Uống", "THUONG"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MEDICINE_REGISTRATION_NUMBER_ALREADY_EXISTS"));
