@@ -416,6 +416,7 @@ public class VisitServiceImpl implements VisitService {
                         visits.stream().map(Visit::getPatientId).collect(Collectors.toSet()))
                 .stream().collect(Collectors.toMap(Patient::getId, patient -> patient));
         Map<UUID, VisitTransfer> latestTransfers = latestTransfers(visits, room.getId());
+        Map<UUID, Instant> transferredPaymentTimes = transferredPaymentTimes(visits, latestTransfers);
         Map<UUID, String> sourceRoomNames = sourceRoomNames(latestTransfers.values());
 
         List<DoctorQueueItemResponse> allItems = visits.stream()
@@ -425,7 +426,7 @@ public class VisitServiceImpl implements VisitService {
                         patientsById.get(visit.getPatientId()),
                         latestTransfers.get(visit.getId()),
                         sourceRoomNames))
-                .sorted(this::compareDoctorQueueItems)
+                .sorted((left, right) -> compareDoctorQueueItems(left, right, transferredPaymentTimes))
                 .toList();
 
         String normalizedKeyword = keyword == null ? "" : keyword.strip().toLowerCase(Locale.ROOT);
@@ -568,7 +569,23 @@ public class VisitServiceImpl implements VisitService {
         return notes.isEmpty() ? null : String.join("\n", notes);
     }
 
-    private int compareDoctorQueueItems(DoctorQueueItemResponse left, DoctorQueueItemResponse right) {
+    private Map<UUID, Instant> transferredPaymentTimes(List<Visit> visits, Map<UUID, VisitTransfer> transfers) {
+        List<UUID> serviceVisitIds = visits.stream()
+                .filter(visit -> visit.getStatus() == VisitStatus.WAITING && !visit.isSkipped())
+                .filter(visit -> visit.getDoituongbnLoai() == VisitDoituongbnLoai.DV && transfers.containsKey(visit.getId()))
+                .map(Visit::getId)
+                .toList();
+        if (serviceVisitIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, Instant> times = new HashMap<>();
+        paymentRepository.findAllByVisitIdInAndTypeAndPaidAtIsNotNull(serviceVisitIds, PaymentType.EXAMINATION_FEE)
+                .forEach(payment -> times.put(payment.getVisitId(), payment.getPaidAt()));
+        return times;
+    }
+
+    private int compareDoctorQueueItems(DoctorQueueItemResponse left, DoctorQueueItemResponse right,
+                                       Map<UUID, Instant> transferredPaymentTimes) {
         int category = Integer.compare(queueCategory(left), queueCategory(right));
         if (category != 0) {
             return category;
@@ -585,10 +602,12 @@ public class VisitServiceImpl implements VisitService {
                 return group;
             }
             if (waitingGroup(left) == 1) {
-                int transferredAt = Comparator.nullsLast(Comparator.<Instant>naturalOrder())
-                        .compare(left.transferredAt(), right.transferredAt());
-                if (transferredAt != 0) {
-                    return transferredAt;
+                // A transfer keeps the original queue time. Free visits have no payment timestamp.
+                Instant leftTime = transferredPaymentTimes.getOrDefault(left.id(), left.thoigianvaovien());
+                Instant rightTime = transferredPaymentTimes.getOrDefault(right.id(), right.thoigianvaovien());
+                int queueTime = Comparator.nullsLast(Comparator.<Instant>naturalOrder()).compare(leftTime, rightTime);
+                if (queueTime != 0) {
+                    return queueTime;
                 }
             }
         } else if (left.status() == VisitStatus.WAITING_CONCLUSION) {
@@ -726,9 +745,10 @@ public class VisitServiceImpl implements VisitService {
                 .filter(item -> item.getStatus() == VisitStatus.WAITING && !item.isSkipped())
                 .toList();
         Map<UUID, VisitTransfer> transfers = latestTransfers(waiting, visit.getRoomId());
+        Map<UUID, Instant> paymentTimes = transferredPaymentTimes(waiting, transfers);
         boolean isNext = waiting.stream()
                 .map(item -> toDoctorQueueItem(item, principal.accountId(), null, transfers.get(item.getId()), Map.of()))
-                .min(this::compareDoctorQueueItems)
+                .min((left, right) -> compareDoctorQueueItems(left, right, paymentTimes))
                 .map(item -> item.id().equals(visit.getId())).orElse(false);
         if (!isNext) {
             throw new AppException(ErrorCode.CONCURRENT_MODIFICATION);

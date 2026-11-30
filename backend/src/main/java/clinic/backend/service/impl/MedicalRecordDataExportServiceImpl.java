@@ -341,6 +341,6 @@ public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExpo
         failureRecorder.record(ExportLog.failed(
                 ids.next(), record.getId(), sovaovien, format, purpose, recipient,
                 SPEC_VERSION, reason, actorAccountId, now));
-        return new AppException(ErrorCode.EXPORT_FAILED);
+        return new AppException(ErrorCode.EXPORT_FAILED, Map.of("reason", reason));
     }
 }

@@ -650,8 +650,11 @@ class MedicalRecordDataExportServiceImplTest {
 
         assertThatThrownBy(() -> service.exportMedicalRecordData(recordId, req, UUID.randomUUID()))
                 .isInstanceOf(AppException.class)
-                .extracting("errorCode")
-                .isEqualTo(ErrorCode.EXPORT_FAILED);
+                .satisfies(ex -> {
+                    AppException appEx = (AppException) ex;
+                    assertThat(appEx.getErrorCode()).isEqualTo(ErrorCode.EXPORT_FAILED);
+                    assertThat(appEx.getDetails()).containsEntry("reason", "PACKAGE_HASH_MISMATCH");
+                });
         verify(failureRecorder).record(any(ExportLog.class));
         verify(exportLogRepository, never()).save(any());
     }
