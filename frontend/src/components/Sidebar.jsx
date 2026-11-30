@@ -164,12 +164,6 @@ const NAV_ITEMS = {
 
   RECEPTIONIST: [
     {
-      id: 'overview',
-      label: 'Tổng quan',
-      iconName: 'LayoutDashboard',
-      path: '/receptionist',
-    },
-    {
       id: 'patients',
       label: 'Quản lý bệnh nhân',
       iconName: 'Users',
