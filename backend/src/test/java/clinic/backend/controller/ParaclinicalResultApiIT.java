@@ -91,7 +91,7 @@ class ParaclinicalResultApiIT extends PostgresIntegrationTest {
 
     @Test
     void imagesAreOnlyJpgOrPngOfImagingResultsAndNeedTheStorage() throws Exception {
-        Fixture imaging = fixture("IMAGING", "Chụp X-quang ngực thẳng");
+        Fixture imaging = fixture("IMAGING", "Siêu âm ổ bụng tổng quát");
         String token = accessToken(imaging.technician());
         when(imageStorage.isConfigured()).thenReturn(false);
 
