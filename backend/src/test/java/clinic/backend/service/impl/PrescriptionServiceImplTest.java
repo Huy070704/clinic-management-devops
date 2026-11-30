@@ -240,19 +240,52 @@ class PrescriptionServiceImplTest {
     }
 
     @Test
-    void refusesAQuantityThatIsNotAWholeNumberOfTheUnit() {
+    void refusesADoseThatIsNotAWholeNumberOfTheUnit() {
         stubConclusion();
         stubMedicines(amoxicillin);
         when(prescriptionRepository.findByMedicalRecordId(context.record().getId())).thenReturn(Optional.empty());
 
-        for (String quantity : List.of("0.12", "10.5", "0", "10000")) {
-            assertThatThrownBy(() -> service.save(principal(), VISIT_ID, request(line(amoxicillin, 7, quantity))))
-                    .as(quantity)
+        // SL tu tinh tu lieu nen lieu phai la so nguyen theo don vi tinh
+        for (String dose : List.of("½ viên", "0,5 viên", "500 mg", "0", "viên")) {
+            var line = new SavePrescriptionRequest.Line(amoxicillin.getId(), BigDecimal.ONE, dose, (short) 3,
+                    (short) 7, "Uống sau ăn", null);
+            assertThatThrownBy(() -> service.save(principal(), VISIT_ID, request(line)))
+                    .as(dose)
                     .isInstanceOfSatisfying(AppException.class, error -> {
                         assertThat(error.getErrorCode()).isEqualTo(ErrorCode.PRESCRIPTION_INVALID);
-                        assertThat(error.getDetails()).containsEntry("field", "quantity").containsEntry("reason", "RANGE");
+                        assertThat(error.getDetails()).containsEntry("field", "dosePerTime")
+                                .containsEntry("reason", "NOT_WHOLE");
                     });
         }
+    }
+
+    @Test
+    void refusesAQuantityAbove9999WorkedOutFromTheDose() {
+        stubConclusion();
+        stubMedicines(amoxicillin);
+        when(prescriptionRepository.findByMedicalRecordId(context.record().getId())).thenReturn(Optional.empty());
+        // 50 vien x 24 lan x 10 ngay = 12 000 > 9 999
+        var line = new SavePrescriptionRequest.Line(amoxicillin.getId(), null, "50 viên", (short) 24, (short) 10,
+                "Uống sau ăn", null);
+
+        assertThatThrownBy(() -> service.save(principal(), VISIT_ID, request(line)))
+                .isInstanceOfSatisfying(AppException.class, error -> assertThat(error.getDetails())
+                        .containsEntry("field", "quantity").containsEntry("reason", "RANGE"));
+    }
+
+    @Test
+    void worksOutTheQuantityFromTheDoseAndIgnoresTheQuantitySent() {
+        stubConclusion();
+        stubMedicines(amoxicillin);
+        when(prescriptionRepository.findByMedicalRecordId(context.record().getId())).thenReturn(Optional.empty());
+        when(prescriptionRepository.saveAndFlush(any(Prescription.class))).thenAnswer(call -> call.getArgument(0));
+
+        // 2 vien x 3 lan x 7 ngay = 42, khong lay so 5 client gui
+        var line = new SavePrescriptionRequest.Line(amoxicillin.getId(), BigDecimal.valueOf(5), "2", (short) 3,
+                (short) 7, "Uống sau ăn", null);
+        var saved = service.save(principal(), VISIT_ID, request(line));
+
+        assertThat(saved.lines().getFirst().quantity()).isEqualByComparingTo("42");
     }
 
     @Test

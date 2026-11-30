@@ -12,6 +12,8 @@ export const MSG = {
     SAVED: 'Đơn thuốc cập nhật thành công.', // MSG03
     NO_LINE: 'Vui lòng thêm ít nhất một thuốc vào đơn.', // MSG02
     QUANTITY: `Số lượng phải là số nguyên từ 1 đến ${LIMITS.quantity.toLocaleString('vi-VN')}.`, // MSG05
+    // SL tu tinh = lieu x lan/ngay x so ngay nen lieu phai la so nguyen theo don vi tinh
+    DOSE_WHOLE: 'Liều mỗi lần phải là số nguyên theo đơn vị tính (ví dụ: 1 hoặc 1 viên).',
     TIMES: `Số lần mỗi ngày từ 1 đến ${LIMITS.timesPerDay}.`,
     DAYS: `Số ngày dùng từ 1 đến ${LIMITS.days}.`,
     LONG_TERM: `Số ngày dùng tối đa ${LIMITS.daysWithoutLongTerm} ngày. Chỉ kê đến ${LIMITS.days} ngày khi chẩn đoán thuộc danh mục bệnh được kê dài ngày.`, // MSG114
@@ -78,13 +80,20 @@ export function samePrescription(left, right) {
  * line's dispensing unit ("1 viên" for Viên, or a bare "2") and the result fits the limit. A dose in another unit
  * ("500 mg", "5 ml") or a split dose ("½ viên", "0,5 viên") gives null and the Doctor enters the quantity.
  */
-export function suggestedQuantity(line) {
+// so luong moi lan dung (so nguyen theo don vi tinh) hoac null neu lieu khong phai dang do
+export function doseCount(line) {
     const match = /^\s*(\d+)\s*(.*?)\s*$/u.exec(String(line.dosePerTime));
     if (!match) return null;
     const unit = String(line.unit ?? '').trim().toLocaleLowerCase('vi');
     const doseUnit = match[2].toLocaleLowerCase('vi');
     if (doseUnit !== '' && doseUnit !== unit) return null;
     const dose = Number(match[1]);
+    return dose > 0 ? dose : null;
+}
+
+export function suggestedQuantity(line) {
+    const dose = doseCount(line);
+    if (dose == null) return null;
     const times = Number(line.timesPerDay);
     const days = Number(line.days);
     if (!(dose > 0) || !(times > 0) || !(days > 0)) return null;
@@ -103,13 +112,18 @@ export function validatePrescription(form, longTermAllowed) {
         const dose = line.dosePerTime.trim();
         if (!dose) errors[key('dosePerTime')] = MSG.required(LABELS.dosePerTime);
         else if (dose.length > LIMITS.dose) errors[key('dosePerTime')] = MSG.tooLong(LIMITS.dose);
+        else if (doseCount(line) == null) errors[key('dosePerTime')] = MSG.DOSE_WHOLE;
         if (!String(line.timesPerDay).trim()) errors[key('timesPerDay')] = MSG.required(LABELS.timesPerDay);
         else if (!wholeBetween(line.timesPerDay, 1, LIMITS.timesPerDay)) errors[key('timesPerDay')] = MSG.TIMES;
         if (!String(line.days).trim()) errors[key('days')] = MSG.required(LABELS.days);
         else if (!wholeBetween(line.days, 1, LIMITS.days)) errors[key('days')] = MSG.DAYS;
         else if (Number(line.days) > LIMITS.daysWithoutLongTerm && !longTermAllowed) errors[key('days')] = MSG.LONG_TERM;
-        if (!String(line.quantity).trim()) errors[key('quantity')] = MSG.required(LABELS.quantity);
-        else if (!wholeBetween(line.quantity, 1, LIMITS.quantity)) errors[key('quantity')] = MSG.QUANTITY;
+        // SL tu tinh: chi bao loi khi lieu, lan/ngay, so ngay deu hop le ma tich vuot 9.999
+        const timesValid = wholeBetween(line.timesPerDay, 1, LIMITS.timesPerDay);
+        const daysValid = wholeBetween(line.days, 1, LIMITS.days);
+        if (doseCount(line) != null && timesValid && daysValid && suggestedQuantity(line) == null) {
+            errors[key('quantity')] = MSG.QUANTITY;
+        }
         const usage = line.usage.trim();
         if (!usage) errors[key('usage')] = MSG.required(LABELS.usage);
         else if (usage.length > LIMITS.usage) errors[key('usage')] = MSG.tooLong(LIMITS.usage);
@@ -124,7 +138,7 @@ export function toPayload(form, version) {
     return {
         lines: form.lines.map((line) => ({
             medicineId: line.medicineId,
-            quantity: Number(line.quantity),
+            quantity: suggestedQuantity(line),
             dosePerTime: line.dosePerTime.trim(),
             timesPerDay: Number(line.timesPerDay),
             days: Number(line.days),
@@ -156,6 +170,7 @@ export function prescriptionError(error) {
             if (details.reason === 'TOO_LONG') message = MSG.tooLong(details.field === 'usage' ? LIMITS.usage
                 : details.field === 'dosePerTime' ? LIMITS.dose : LIMITS.notes);
             if (details.reason === 'DUPLICATE') message = MSG.DUPLICATE;
+            if (details.reason === 'NOT_WHOLE') message = MSG.DOSE_WHOLE;
             return { fields: { [lineKey(details.field)]: message }, message: MSG.CHECK_FIELDS };
         }
         case 'PRESCRIPTION_LONG_TERM_NOT_ALLOWED':

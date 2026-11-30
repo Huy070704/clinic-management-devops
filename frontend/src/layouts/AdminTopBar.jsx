@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, KeyRound, LogOut, UserRound } from 'lucide-react';
+import { ChevronDown, KeyRound, LogOut, UserRound } from 'lucide-react';
 import { ROLE_LABELS } from '../constants/accountData';
 
 function initials(fullName = '') {
@@ -26,15 +26,6 @@ export function AdminTopBar({ currentAdmin, onOpenProfile, onChangePassword, onL
   return (
     <header className="h-20 px-6 flex items-center justify-end gap-6 shrink-0">
       <div className="flex items-center gap-5">
-        <button
-          type="button"
-          aria-label="Thông báo"
-          className="w-10 h-10 rounded-xl bg-white border border-slate-200/80 shadow-2xs text-slate-500 hover:text-slate-700 flex items-center justify-center relative cursor-pointer"
-        >
-          <Bell className="w-4 h-4" />
-          <span className="w-2 h-2 rounded-full bg-rose-500 absolute top-2 right-2.5 ring-2 ring-white" />
-        </button>
-
         <div className="relative" ref={menuRef}>
           <button
             type="button"

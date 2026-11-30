@@ -27,7 +27,9 @@ const cellClass = 'border border-slate-200 px-2 py-1.5 align-top';
  * An input inside a grid cell: flat until focused, red when invalid. The column header names it on screen; the
  * visually hidden label names it with the medicine, and the message below the row describes it.
  */
-function CellInput({ label, value, onChange, invalid, describedBy, type = 'text', disabled, placeholder, align = 'left' }) {
+function CellInput({
+    label, value, onChange, invalid, describedBy, type = 'text', disabled, placeholder, align = 'left', readOnly = false,
+}) {
     const id = useId();
     return (
         <>
@@ -40,11 +42,12 @@ function CellInput({ label, value, onChange, invalid, describedBy, type = 'text'
                 step={type === 'number' ? 1 : undefined}
                 value={value}
                 disabled={disabled}
+                readOnly={readOnly}
                 placeholder={placeholder}
                 onChange={(event) => onChange(event.target.value)}
                 aria-invalid={invalid ? 'true' : undefined}
                 aria-describedby={invalid ? describedBy : undefined}
-                className={`h-8 w-full rounded border px-1.5 text-sm tabular-nums text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-100 disabled:bg-transparent ${align === 'right' ? 'text-right' : ''} ${invalid ? 'border-rose-400 bg-rose-50' : 'border-transparent bg-slate-50 hover:border-slate-300'}`}
+                className={`h-8 w-full rounded border px-1.5 text-sm tabular-nums text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-100 disabled:bg-transparent ${align === 'right' ? 'text-right' : ''} ${invalid ? 'border-rose-400 bg-rose-50' : readOnly ? 'border-transparent bg-transparent font-semibold' : 'border-transparent bg-slate-50 hover:border-slate-300'}`}
             />
         </>
     );
@@ -64,12 +67,9 @@ function MedicineLine({ line, index, count, errors, disabled, longTermAllowed, o
     const key = (field) => `lines.${index}.${field}`;
     const update = (field) => (value) => {
         const next = { ...line, [field]: value };
-        if (field === 'quantity') next.quantityEdited = value !== '';
-        // The quantity follows dose × times × days until the Doctor types one.
-        if (field !== 'quantity' && !next.quantityEdited) {
-            const suggested = suggestedQuantity(next);
-            next.quantity = suggested == null ? '' : String(suggested);
-        }
+        // SL chi doc: luon = lieu x lan/ngay x so ngay (giong backend)
+        const suggested = suggestedQuantity(next);
+        next.quantity = suggested == null ? '' : String(suggested);
         onChange(next);
     };
     const label = (field) => `${field} – ${line.name}`;
@@ -108,7 +108,7 @@ function MedicineLine({ line, index, count, errors, disabled, longTermAllowed, o
                 <td className={cellClass}>{input('dosePerTime', { name: 'Liều mỗi lần', placeholder: '1 viên' })}</td>
                 <td className={cellClass}>{input('timesPerDay', { name: 'Số lần/ngày', type: 'number', align: 'right' })}</td>
                 <td className={cellClass}>{input('days', { name: 'Số ngày', type: 'number', align: 'right' })}</td>
-                <td className={cellClass}>{input('quantity', { name: 'Số lượng', type: 'number', align: 'right' })}</td>
+                <td className={cellClass}>{input('quantity', { name: 'Số lượng', align: 'right', readOnly: true })}</td>
                 <td className={cellClass}>{input('usage', { name: 'Cách dùng', placeholder: 'Uống sau ăn sáng, tối' })}</td>
                 <td className={cellClass}>{input('note', { name: 'Ghi chú' })}</td>
                 <td className={`${cellClass} whitespace-nowrap text-center`}>
