@@ -96,10 +96,7 @@ public class PatientServiceImpl implements PatientService {
         String cccdSo = normalize(request.cccdSo());
         String hochieuSo = normalize(request.hochieuSo());
         checkAgeRules(request);
-        if (cccdSo == null && hochieuSo == null
-                && Period.between(request.ngaysinh(), LocalDate.now(clock)).getYears() >= IDENTIFICATION_AGE) {
-            throw new AppException(ErrorCode.REQUEST_VALIDATION_FAILED, Map.of("cccdSo", "IDENTIFICATION_REQUIRED"));
-        }
+        checkIdentification(request.ngaysinh(), cccdSo, hochieuSo);
         checkResidence(occupationCode(request.nghenghiep(), request.nghenghiepMa(), null),
                 request.xaphuong(), request.tinhthanh());
         // CCCD / ho chieu da co ho so thi bao trung (BR-12, MSG19)
@@ -192,6 +189,14 @@ public class PatientServiceImpl implements PatientService {
         }
     }
 
+    // tu 14 tuoi bat buoc co CCCD hoac ho chieu (ap dung ca khi tao va khi sua ho so)
+    private void checkIdentification(LocalDate birthDate, String cccdSo, String hochieuSo) {
+        if (cccdSo == null && hochieuSo == null
+                && Period.between(birthDate, LocalDate.now(clock)).getYears() >= IDENTIFICATION_AGE) {
+            throw new AppException(ErrorCode.REQUEST_VALIDATION_FAILED, Map.of("cccdSo", "IDENTIFICATION_REQUIRED"));
+        }
+    }
+
     // kiem tra theo tuoi: tu 18 tuoi bat buoc SDT, duoi 18 bat buoc nguoi than va SDT nguoi than
     private void checkAgeRules(LocalDate birthDate, String phone, String guardianName, String guardianRelation, String guardianPhone) {
         LocalDate today = LocalDate.now(clock);
@@ -253,6 +258,7 @@ public class PatientServiceImpl implements PatientService {
 
         String cccdSo = normalize(request.cccdSo());
         String hochieuSo = normalize(request.hochieuSo());
+        checkIdentification(request.ngaysinh(), cccdSo, hochieuSo);
         // CCCD / ho chieu dang thuoc benh nhan khac thi bao trung (BR-12, MSG19)
         if (cccdSo != null) {
             patientRepository.findByCccdSo(cccdSo).filter(other -> !other.getId().equals(id))

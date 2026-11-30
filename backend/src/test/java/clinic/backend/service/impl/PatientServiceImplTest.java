@@ -475,6 +475,25 @@ class PatientServiceImplTest {
     }
 
     @Test
+    void rejectsAnUpdateThatRemovesTheIdentificationOfAPatientAgedFourteenOrMore() {
+        Patient patient = storedPatient();
+        when(patientRepository.findById(PATIENT_ID)).thenReturn(Optional.of(patient));
+        UpdatePatientRequest base = updateRequest(0L);
+        var request = new UpdatePatientRequest(base.hoten(), base.ngaysinh(), base.gioitinh(), " ", null,
+                base.nghenghiep(), base.nghenghiepMa(), base.dantoc(), base.dantocMa(), base.ngoaikieu(),
+                base.ngoaikieuMa(), base.diachi(), base.xaphuong(), base.xaphuongMa(), base.tinhthanh(),
+                base.tinhthanhMa(), base.noilamviec(), base.sodienthoai(), base.email(), base.yeutorh(), base.nhommau(), base.hotennguoithan(),
+                base.nguoithanQuanhe(), base.diachinguoithan(), base.sodienthoainguoithan(), base.version());
+
+        assertThatThrownBy(() -> service.updatePatient(ACCOUNT_ID, PATIENT_ID, request))
+                .isInstanceOfSatisfying(AppException.class, error -> {
+                    assertThat(error.getErrorCode()).isEqualTo(ErrorCode.REQUEST_VALIDATION_FAILED);
+                    assertThat(error.getDetails()).containsEntry("cccdSo", "IDENTIFICATION_REQUIRED");
+                });
+        verify(patientRepository, never()).save(any(Patient.class));
+    }
+
+    @Test
     void savesNothingWhenNothingChanged() {
         Patient patient = storedPatient();
         when(patientRepository.findById(PATIENT_ID)).thenReturn(Optional.of(patient));

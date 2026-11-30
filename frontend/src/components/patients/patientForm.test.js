@@ -255,6 +255,8 @@ describe('ngoai kieu: chi chon nuoc khi nghe nghiep la Ngoai kieu, ma tu dien', 
         expect(countryOptions('')[0]).toEqual({ value: '', label: 'Chưa chọn' });
         expect(countryOptions('')).toHaveLength(23);
         expect(countryOptions('VN')[1]).toEqual({ value: 'VN', label: 'VN' });
+        expect(countryOptions('', false)[0]).toEqual({ value: '', label: 'Việt Nam' });
+        expect(countryOptions('').some((option) => option.label === 'Việt Nam')).toBe(false);
     });
 
     it('fills the code from the country and clears both when the occupation is no longer foreigner', () => {

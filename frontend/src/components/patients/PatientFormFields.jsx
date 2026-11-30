@@ -510,8 +510,8 @@ export function PatientFormSections({
                             required={isForeigner(form)}
                             // ho so cu co nuoc nhung khong phai ngoai kieu van mo de bo chon
                             disabled={!isForeigner(form) && !form.ngoaikieu}
-                            title={isForeigner(form) ? undefined : 'Chỉ chọn khi nghề nghiệp là Ngoại kiều'}
-                            options={countryOptions(form.ngoaikieu)}
+                            title={isForeigner(form) ? undefined : 'Mặc định Việt Nam; chỉ chọn nước khác khi nghề nghiệp là Ngoại kiều'}
+                            options={countryOptions(form.ngoaikieu, isForeigner(form))}
                         />
 
                         <AdministrativeUnitFields

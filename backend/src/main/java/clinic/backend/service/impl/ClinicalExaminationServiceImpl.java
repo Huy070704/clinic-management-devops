@@ -307,6 +307,11 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         if (request.reasonForVisit() == null || request.reasonForVisit().strip().length() < 2) {
             throw new AppException(ErrorCode.CLINICAL_EXAMINATION_INVALID);
         }
+        // kham bo phan khong bat buoc, nhung da nhap thi tu 2 ky tu (giong FE; DTO da chan toi da 2000)
+        String organFinding = normalize(request.organFinding());
+        if (organFinding != null && organFinding.length() < 2) {
+            throw new AppException(ErrorCode.REQUEST_VALIDATION_FAILED, Map.of("organFinding", "TOO_SHORT"));
+        }
         validateVitalSigns(request.vitalSigns());
         if (request.mode() == ClinicalExaminationSaveMode.CONTINUE) {
             String diagnosis = normalize(request.preliminaryDiagnosis());

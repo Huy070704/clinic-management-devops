@@ -124,6 +124,21 @@ class ClinicalExaminationServiceImplTest {
     }
 
     @Test
+    void rejectsAnOrganFindingShorterThanTwoCharacters() {
+        stubEditableExamination();
+        SaveClinicalExaminationRequest request = new SaveClinicalExaminationRequest(
+                ClinicalExaminationSaveMode.DRAFT, null, "Đau đầu", null, null, null,
+                new VitalSignRequest((short) 72, null, null, null, null, null, null, null, NOW),
+                " a ", null, null, null, null, null);
+
+        assertThatThrownBy(() -> service.save(principal(), VISIT_ID, request))
+                .isInstanceOfSatisfying(AppException.class, error -> {
+                    assertThat(error.getErrorCode()).isEqualTo(ErrorCode.REQUEST_VALIDATION_FAILED);
+                    assertThat(error.getDetails()).containsEntry("organFinding", "TOO_SHORT");
+                });
+    }
+
+    @Test
     void requiresPreliminaryDiagnosisBeforeContinuing() {
         stubEditableExamination();
         SaveClinicalExaminationRequest request = new SaveClinicalExaminationRequest(

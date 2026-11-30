@@ -599,6 +599,32 @@ class MedicalRecordDataExportServiceImplTest {
     }
 
     @Test
+    @DisplayName("exportMedicalRecordData: ném lỗi EXPORT_INVALID khi mã cơ sở liên thông vượt quá 50 ký tự")
+    void exportMedicalRecordData_transferFacilityCodeTooLong_throwsException() {
+        UUID recordId = UUID.randomUUID();
+        MedicalRecord record = mock(MedicalRecord.class);
+        when(record.getId()).thenReturn(recordId);
+        when(record.getStatus()).thenReturn(MedicalRecordStatus.LOCKED);
+        when(medicalRecordRepository.findById(recordId)).thenReturn(Optional.of(record));
+        when(recordArchiveRepository.findByMedicalRecordId(recordId)).thenReturn(Optional.of(mock(RecordArchive.class)));
+
+        ExportMedicalRecordDataRequest req = ExportMedicalRecordDataRequest.builder()
+                .format(ExportFormat.JSON)
+                .purpose(ExportLogPurpose.LIEN_THONG)
+                .transferFacilityName("Bệnh viện Bạch Mai")
+                .transferFacilityCode("1".repeat(51))
+                .build();
+
+        assertThatThrownBy(() -> service.exportMedicalRecordData(recordId, req, UUID.randomUUID()))
+                .isInstanceOfSatisfying(AppException.class, error -> {
+                    assertThat(error.getErrorCode()).isEqualTo(ErrorCode.EXPORT_INVALID);
+                    assertThat(error.getDetails()).containsEntry("field", "transferFacilityCode")
+                            .containsEntry("reason", "TOO_LONG");
+                });
+        verify(exportLogRepository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("exportMedicalRecordData: từ chối xuất và ghi log lỗi khi gói lưu trữ đóng băng sai SHA-256")
     void exportMedicalRecordData_hashMismatch_throwsExportFailed() {
         UUID recordId = UUID.randomUUID();
