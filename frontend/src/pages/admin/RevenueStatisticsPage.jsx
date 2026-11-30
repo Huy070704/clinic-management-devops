@@ -56,7 +56,6 @@ const PAYMENT_TYPES = {
 const PAYMENT_METHODS = {
   CASH: { label: 'Tiền mặt', color: COLORS.completed },
   BANK_TRANSFER: { label: 'Chuyển khoản', color: COLORS.inProgress },
-  CARD: { label: 'Thẻ', color: COLORS.followUp },
 };
 const NO_METHOD = { label: 'Chưa ghi hình thức', color: '#94a3b8' };
 

@@ -39,7 +39,7 @@ public record RevenueStatisticsResponse(
     public record TypeAmounts(PaymentType type, Amounts amounts) {
     }
 
-    /** CASH, BANK_TRANSFER (PayOS) or CARD; null when a paid receipt has no method recorded. */
+    /** CASH or BANK_TRANSFER (PayOS); null when a paid receipt has no method recorded. */
     public record MethodAmounts(PaymentMethod method, Amounts amounts) {
     }
 

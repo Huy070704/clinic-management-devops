@@ -5,6 +5,5 @@ package clinic.backend.enums;
  */
 public enum PaymentMethod {
     CASH,
-    BANK_TRANSFER,
-    CARD
+    BANK_TRANSFER
 }

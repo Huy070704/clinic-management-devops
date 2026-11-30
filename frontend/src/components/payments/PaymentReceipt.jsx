@@ -4,7 +4,7 @@ import VisitBillTable from './VisitBillTable';
 import { collectAmount } from './visitBill';
 
 const TYPE_LABEL = { EXAMINATION_FEE: 'Phí khám bệnh', PARACLINICAL_FEE: 'Phí cận lâm sàng' };
-const METHOD_LABEL = { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản', CARD: 'Thẻ' };
+const METHOD_LABEL = { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản' };
 
 // phong thuc hien, vi tri va STT cua 1 dong CLS (BR-28)
 function roomOf(item) {
