@@ -192,25 +192,39 @@ class VisitServiceImplTest {
 
         Visit regular = queuedVisit(30, false);
         Visit transferred = queuedVisit(20, false);
+        Visit transferredInsurance = queuedVisit(25, false);
+        when(transferredInsurance.getDoituongbnLoai()).thenReturn(VisitDoituongbnLoai.BHYT);
+        when(transferredInsurance.getThoigianvaovien()).thenReturn(Instant.parse("2026-10-30T01:10:00Z"));
         Visit priority = queuedVisit(10, true);
         when(visitRepository.findAllByRoomIdAndQueueDateAndStatusIn(
                 BUSY_ROOM_ID, QUEUE_DATE, List.of(
                         VisitStatus.WAITING, VisitStatus.IN_EXAMINATION, VisitStatus.WAITING_PARACLINICAL,
                         VisitStatus.WAITING_CONCLUSION)))
-                .thenReturn(List.of(regular, transferred, priority));
+                .thenReturn(List.of(regular, transferred, priority, transferredInsurance));
 
         Patient regularPatient = patient(regular.getPatientId(), "Thường");
         Patient transferredPatient = patient(transferred.getPatientId(), "Chuyển phòng");
         Patient priorityPatient = patient(priority.getPatientId(), "Ưu tiên");
+        Patient insurancePatient = patient(transferredInsurance.getPatientId(), "BHYT chuyển phòng");
         when(patientRepository.findAllById(any())).thenReturn(
-                List.of(regularPatient, transferredPatient, priorityPatient));
+                List.of(regularPatient, transferredPatient, priorityPatient, insurancePatient));
         VisitTransfer transfer = mock(VisitTransfer.class);
         UUID transferredVisitId = transferred.getId();
         when(transfer.getVisitId()).thenReturn(transferredVisitId);
         when(transfer.getFromRoomId()).thenReturn(EMPTY_ROOM_ID);
         when(transfer.getTransferredAt()).thenReturn(clock.instant().minusSeconds(60));
+        VisitTransfer insuranceTransfer = mock(VisitTransfer.class);
+        UUID insuranceVisitId = transferredInsurance.getId();
+        when(insuranceTransfer.getVisitId()).thenReturn(insuranceVisitId);
+        when(insuranceTransfer.getFromRoomId()).thenReturn(EMPTY_ROOM_ID);
+        when(insuranceTransfer.getTransferredAt()).thenReturn(clock.instant());
         when(visitTransferRepository.findAllByVisitIdInAndToRoomIdOrderByTransferredAtDesc(
-                any(), org.mockito.ArgumentMatchers.eq(BUSY_ROOM_ID))).thenReturn(List.of(transfer));
+                any(), org.mockito.ArgumentMatchers.eq(BUSY_ROOM_ID))).thenReturn(List.of(insuranceTransfer, transfer));
+        Payment examinationPayment = mock(Payment.class);
+        when(examinationPayment.getVisitId()).thenReturn(transferredVisitId);
+        when(examinationPayment.getPaidAt()).thenReturn(Instant.parse("2026-10-30T01:20:00Z"));
+        when(paymentRepository.findAllByVisitIdInAndTypeAndPaidAtIsNotNull(
+                List.of(transferredVisitId), PaymentType.EXAMINATION_FEE)).thenReturn(List.of(examinationPayment));
         when(roomRepository.findAllById(any())).thenReturn(List.of(sourceRoom));
 
         var queue = service.getDoctorQueue(
@@ -220,10 +234,10 @@ class VisitServiceImplTest {
         assertThat(queue.roomId()).isEqualTo(BUSY_ROOM_ID);
         assertThat(queue.doctorName()).isEqualTo("BS Nguyễn Văn An");
         assertThat(queue.onDuty()).isTrue();
-        assertThat(queue.waitingCount()).isEqualTo(3);
-        assertThat(queue.visits().page().totalElements()).isEqualTo(3);
+        assertThat(queue.waitingCount()).isEqualTo(4);
+        assertThat(queue.visits().page().totalElements()).isEqualTo(4);
         assertThat(queue.visits().content()).extracting("patientName")
-                .containsExactly("Ưu tiên", "Chuyển phòng", "Thường");
+                .containsExactly("Ưu tiên", "BHYT chuyển phòng", "Chuyển phòng", "Thường");
         assertThat(queue.visits().content().get(1).sourceRoomName()).isEqualTo(sourceRoom.getRoomName());
         assertThat(queue.visits().content().get(0).note()).isEqualTo("Ưu tiên: Người cao tuổi");
         assertThat(queue.visits().content().get(1).note()).isEqualTo("Chuyển từ phòng " + sourceRoom.getRoomName());

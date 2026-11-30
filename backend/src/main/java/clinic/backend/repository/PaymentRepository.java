@@ -21,6 +21,9 @@ import org.springframework.data.repository.query.Param;
 
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
+    List<Payment> findAllByVisitIdInAndTypeAndPaidAtIsNotNull(
+            Collection<UUID> visitIds, PaymentType type);
+
     Optional<Payment> findByVisitIdAndType(
             UUID visitId,
             PaymentType type
