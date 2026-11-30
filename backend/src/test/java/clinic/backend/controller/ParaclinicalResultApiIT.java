@@ -91,7 +91,15 @@ class ParaclinicalResultApiIT extends PostgresIntegrationTest {
 
     @Test
     void imagesAreOnlyJpgOrPngOfImagingResultsAndNeedTheStorage() throws Exception {
-        Fixture imaging = fixture("IMAGING", "Chụp X-quang ngực thẳng");
+        // chi noi soi, sieu am co anh (quyet dinh moi nhat); X-quang khong nhan anh
+        Fixture xray = fixture("IMAGING", "Chụp X-quang ngực thẳng");
+        when(imageStorage.isConfigured()).thenReturn(true);
+        mockMvc.perform(withToken(multipart(path(xray) + "/images")
+                        .file(new MockMultipartFile("file", "a.png", "image/png", PNG)), accessToken(xray.technician())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RESULT_IMAGE_INVALID"));
+
+        Fixture imaging = fixture("IMAGING", "Siêu âm ổ bụng tổng quát");
         String token = accessToken(imaging.technician());
         when(imageStorage.isConfigured()).thenReturn(false);
 
