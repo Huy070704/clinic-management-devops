@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
@@ -30,6 +31,8 @@ import clinic.backend.repository.StaffAccountRepository;
 import clinic.backend.service.AuditLogService;
 import clinic.backend.dto.response.PaymentItemResponse;
 import clinic.backend.dto.response.PaymentResponse;
+import clinic.backend.dto.response.VisitBillResponse;
+import clinic.backend.entity.MedicalService;
 import clinic.backend.entity.ParaclinicalOrderDetail;
 import clinic.backend.entity.Patient;
 import clinic.backend.entity.Payment;
@@ -37,10 +40,12 @@ import clinic.backend.entity.PaymentItem;
 import clinic.backend.entity.Room;
 import clinic.backend.entity.Visit;
 import clinic.backend.enums.ErrorCode;
+import clinic.backend.enums.MedicalServiceType;
 import clinic.backend.enums.PaymentMethod;
 import clinic.backend.enums.PaymentStatus;
 import clinic.backend.enums.PaymentType;
 import clinic.backend.exceptions.AppException;
+import clinic.backend.repository.MedicalServiceRepository;
 import clinic.backend.repository.ParaclinicalOrderDetailRepository;
 import clinic.backend.repository.PatientRepository;
 import clinic.backend.repository.PaymentRepository;
@@ -79,6 +84,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final AuditLogService auditLogService;
     private final StaffAccountRepository staffAccountRepository;
     private final ClinicFacilityRepository clinicFacilityRepository;
+    private final MedicalServiceRepository medicalServiceRepository;
     private final Clock clock;
 
     // UC-69, UC-70: danh sach / tim kiem phieu thu (luon tra ve danh sach co phan trang)
@@ -221,7 +227,7 @@ public class PaymentServiceImpl implements PaymentService {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
 
-        return toResponse(payment);
+        return toResponse(payment).withVisitBill(visitBill(payment));
     }
 
     // UC-72: chuan bi du lieu in phieu thu
@@ -266,7 +272,7 @@ public class PaymentServiceImpl implements PaymentService {
                 visit != null ? visit.getDoituongbnLoai() : null,
                 visit != null ? visit.getInsuranceCoverageRate() : null,
                 visit != null && payment.getType() == PaymentType.EXAMINATION_FEE ? visit.getQueueNumber() : null,
-                toResponse(payment));
+                toResponse(payment).withVisitBill(visitBill(payment)));
     }
 
     // UC-71: xac nhan thu tien (tien mat / chuyen khoan)
@@ -453,7 +459,50 @@ public class PaymentServiceImpl implements PaymentService {
                 itemResponses,
                 payment.getStatus() == PaymentStatus.PENDING && visit != null
                         && visit.awaitsConclusionBeforePayment(),
-                visit != null && payment.getType() == PaymentType.EXAMINATION_FEE ? visit.getQueueNumber() : null
+                visit != null && payment.getType() == PaymentType.EXAMINATION_FEE ? visit.getQueueNumber() : null,
+                null
         );
+    }
+
+    // UC-70, UC-72: hoa don gop ca luot kham (BHYT tinh tren tong luot kham - BR-27).
+    // Lay moi dong thu chua huy cua cac phieu chua huy, chia nhom: kham lam sang / xet nghiem / CDHA / TDCN.
+    private VisitBillResponse visitBill(Payment current) {
+        List<Payment> payments = paymentRepository.findByVisitId(current.getVisitId()).stream()
+                .filter(payment -> payment.getStatus() != PaymentStatus.CANCELLED)
+                .sorted(Comparator.comparing((Payment payment) -> payment.getType() != PaymentType.EXAMINATION_FEE)
+                        .thenComparing(Payment::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+        Map<UUID, MedicalService> services = byId(medicalServiceRepository.findAllById(idsOf(payments.stream()
+                .flatMap(payment -> payment.getItems().stream())
+                .map(PaymentItem::getServiceId))), MedicalService::getId);
+
+        List<VisitBillResponse.Line> lines = new ArrayList<>();
+        BigDecimal total = BigDecimal.ZERO;
+        BigDecimal insurance = BigDecimal.ZERO;
+        BigDecimal patient = BigDecimal.ZERO;
+        for (Payment payment : payments) {
+            for (PaymentItem item : payment.getItems()) {
+                if (item.isCancelled()) {
+                    continue;
+                }
+                MedicalService service = services.get(item.getServiceId());
+                MedicalServiceType group = payment.getType() == PaymentType.EXAMINATION_FEE || service == null
+                        ? MedicalServiceType.EXAMINATION
+                        : service.getType();
+                lines.add(new VisitBillResponse.Line(
+                        item.getId(), group, item.getServiceCodeSnapshot(), item.getTenchidinh(), item.getSoluong(),
+                        item.getDongia(), item.getThanhtien(), item.getBhytChitra(), item.getBenhnhanphaitra(),
+                        payment.getId(), payment.getPaymentCode(), payment.getReceiptNumber(), payment.getStatus(),
+                        payment.getId().equals(current.getId())));
+                total = total.add(zeroIfNull(item.getThanhtien()));
+                insurance = insurance.add(zeroIfNull(item.getBhytChitra()));
+                patient = patient.add(zeroIfNull(item.getBenhnhanphaitra()));
+            }
+        }
+        return new VisitBillResponse(lines, total, insurance, patient);
+    }
+
+    private static BigDecimal zeroIfNull(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
     }
 }

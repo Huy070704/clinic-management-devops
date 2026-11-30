@@ -127,6 +127,12 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
     @Column(name = "prior_results")
     private String priorResults;
 
+    /** UC-49: the Doctor records the MRI pre-scan screening when ordering an MRI (printed on the MRI slip). */
+    public void recordMriScreening(Boolean hasMetalImplant, String priorResults) {
+        this.hasMetalImplant = hasMetalImplant;
+        this.priorResults = priorResults;
+    }
+
     /** Case 1: time when patient checks in on-site at the paraclinical room (V56). */
     @Column(name = "checked_in_at")
     private Instant checkedInAt;

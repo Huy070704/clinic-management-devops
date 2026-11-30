@@ -154,7 +154,6 @@ public record MedicalRecordDetailResponse(
             String ticketNumber,
             String description,
             String conclusion,
-            String recommendation,
             String externalLink,
             List<ImageAttachment> images
     ) {}

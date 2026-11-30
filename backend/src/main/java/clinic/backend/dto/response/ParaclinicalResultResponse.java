@@ -105,7 +105,6 @@ public record ParaclinicalResultResponse(
             String technique,
             String description,
             Map<String, String> sections,
-            String recommendation,
             String readingDoctor,
             UUID instrumentId,
             String instrumentName,

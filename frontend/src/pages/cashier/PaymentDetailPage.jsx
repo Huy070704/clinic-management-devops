@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import paymentApi from '../../apis/paymentApi';
 import PaymentReceipt from '../../components/payments/PaymentReceipt';
+import VisitBillTable from '../../components/payments/VisitBillTable';
 import { PayosQrCountdown } from '../../components/payments/PayosQrCountdown';
 import {
     AWAITING_CONCLUSION_LABEL, MSG, PRINT_MSG, confirmErrorMessage, confirmedNoticeText, printErrorMessage,
@@ -372,14 +373,23 @@ export default function PaymentDetailPage() {
                 {/* CHI TIET CAC KHOAN THU */}
                 <section className="overflow-hidden rounded-2xl border border-[#e3ece9] bg-white shadow-sm">
                     <div className="border-b border-[#edf2f0] p-5">
-                        <h2 className="text-lg font-bold text-slate-800">Bảng chi tiết các dịch vụ thu phí</h2>
+                        <h2 className="text-lg font-bold text-slate-800">
+                            {payment.visitBill ? 'Bảng kê chi phí cả lượt khám' : 'Bảng chi tiết các dịch vụ thu phí'}
+                        </h2>
                         <p className="mt-0.5 text-xs text-[#60737d]">
-                            {payment.type === 'EXAMINATION_FEE'
-                                ? 'Phí khám bệnh ban đầu tại phòng khám'
-                                : 'Các dịch vụ cận lâm sàng (xét nghiệm, siêu âm, chẩn đoán hình ảnh) do Bác sĩ chỉ định'}
+                            {payment.visitBill
+                                ? 'BHYT tính trên tổng chi phí cả lượt khám: khám lâm sàng và các dịch vụ cận lâm sàng'
+                                : payment.type === 'EXAMINATION_FEE'
+                                    ? 'Phí khám bệnh ban đầu tại phòng khám'
+                                    : 'Các dịch vụ cận lâm sàng (xét nghiệm, siêu âm, chẩn đoán hình ảnh) do Bác sĩ chỉ định'}
                         </p>
                     </div>
 
+                    {payment.visitBill ? (
+                        <div className="overflow-x-auto">
+                            <VisitBillTable bill={payment.visitBill} currentAmount={payment.patientTotalAmount} />
+                        </div>
+                    ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[650px] text-left text-sm">
                             <thead className="bg-[#f8fbfa] text-xs uppercase tracking-wide text-[#60737d]">
@@ -426,6 +436,7 @@ export default function PaymentDetailPage() {
                             </tbody>
                         </table>
                     </div>
+                    )}
                 </section>
 
                 {/* NUT THAO TAC */}

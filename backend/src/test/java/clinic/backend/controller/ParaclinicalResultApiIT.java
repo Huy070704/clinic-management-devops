@@ -154,11 +154,13 @@ class ParaclinicalResultApiIT extends PostgresIntegrationTest {
                         .content("{\"values\":{\"" + glucose + "\":\"11,4\"},\"conclusion\":\"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details['value:" + cholesterol + "']").exists())
+                .andExpect(jsonPath("$.details.receivedAt").exists())
                 .andExpect(jsonPath("$.details.conclusion").exists());
 
         mockMvc.perform(withToken(post(path(fixture) + "/commands/submit"), token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"values\":{\"" + glucose + "\":\"11,4\",\"" + cholesterol + "\":\"4.1\"},"
+                        .content("{\"receivedAt\":\"2026-01-01T08:00:00Z\","
+                                + "\"values\":{\"" + glucose + "\":\"11,4\",\"" + cholesterol + "\":\"4.1\"},"
                                 + "\"conclusion\":\"Tăng đường huyết\",\"instrumentId\":\"" + fixture.labInstrument() + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.result.status").value("SUBMITTED"))
@@ -312,7 +314,8 @@ class ParaclinicalResultApiIT extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.data.siblingServices[?(@.id == '" + second + "')].status")
                         .value("PERFORMED"));
 
-        String body = "{\"values\":{\"" + glucose + "\":\"5\",\"" + cholesterol + "\":\"4\"},"
+        String body = "{\"receivedAt\":\"2026-01-01T08:00:00Z\","
+                + "\"values\":{\"" + glucose + "\":\"5\",\"" + cholesterol + "\":\"4\"},"
                 + "\"conclusion\":\"Bình thường\"}";
         mockMvc.perform(withToken(post(other + "/commands/submit"), token)
                         .contentType(MediaType.APPLICATION_JSON).content(body))

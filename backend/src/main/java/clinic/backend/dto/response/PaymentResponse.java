@@ -39,8 +39,17 @@ public record PaymentResponse(
         /** True when a pending receipt of an insurance visit cannot be paid until the conclusion (BR-15, BR-26). */
         boolean awaitingConclusion,
         /** Examination fee only: the visit's queue number, issued once the fee is paid (I1-D48); otherwise null. */
-        Integer visitQueueNumber
+        Integer visitQueueNumber,
+        /** UC-70, UC-72: the bill of the whole visit; only on the receipt detail and print, null in lists. */
+        VisitBillResponse visitBill
 ) {
+    public PaymentResponse withVisitBill(VisitBillResponse bill) {
+        return new PaymentResponse(id, paymentCode, visitId, sovaovien, patientId, patientName, patientCode,
+                patientDob, patientGender, patientPhone, roomName, type, status, totalAmount, insuranceTotalAmount,
+                patientTotalAmount, paymentMethod, receiptNumber, paidAt, createdAt, note, payosOrderCode,
+                payosCheckoutUrl, payosQrCode, items, awaitingConclusion, visitQueueNumber, bill);
+    }
+
     @JsonProperty("paymentType")
     public PaymentType paymentType() {
         return type;

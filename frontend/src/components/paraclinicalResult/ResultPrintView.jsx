@@ -331,17 +331,7 @@ function DescriptiveSlip({ order, form, printForm }) {
 
       <PerformedBy order={order} />
       <div className="flex justify-between items-end pt-2">
-        <div className="w-56 text-[12px]">
-          {(layout === 'ULTRASOUND' || layout === 'XRAY') && (
-            <div>
-              <div className="italic">Lời dặn của BS chuyên khoa</div>
-              <div className="whitespace-pre-line">{form.recommendation}</div>
-            </div>
-          )}
-          {layout !== 'CT_MRI' && layout !== 'ULTRASOUND' && layout !== 'XRAY' && form.recommendation && (
-            <div><strong>Lời dặn:</strong> {form.recommendation}</div>
-          )}
-        </div>
+        <div className="w-56" />
         <Signature date={done} title={printForm.signer} name={signerName} />
       </div>
     </>

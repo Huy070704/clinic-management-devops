@@ -96,23 +96,18 @@ class ParaclinicalResultSectionsTest {
 
     private static SaveParaclinicalResultRequest withSections(java.util.Map<String, String> sections) {
         return new SaveParaclinicalResultRequest(null, null, "Bình thường", null, null, sections, null,
-                null, null, null);
+                null, null);
     }
 
     @Test
-    @DisplayName("Nội soi: mục mô tả nào để trống thì báo lỗi đúng mục đó")
-    void requiresEverySectionOfAnEndoscopy() {
-        java.util.Map<String, String> sections = new java.util.HashMap<>();
-        for (String key : ParaclinicalResultServiceImpl.REQUIRED_SECTIONS.get(clinic.backend.enums.ResultForm.ENDOSCOPY)) {
-            sections.put(key, "Bình thường");
-        }
-        sections.put("tamVi", "  ");
-
-        Throwable thrown = catchThrowable(() -> service.submit(TECHNICIAN_ID, detailId, withSections(sections)));
+    @DisplayName("Nội soi: chỉ có 1 ô mô tả tự do, không bắt buộc từng vị trí; bỏ trống ô mô tả thì báo lỗi")
+    void needsOnlyTheFreeTextDescriptionOfAnEndoscopy() {
+        // co nguoi khong soi tam vi: khong con loi theo tung vi tri
+        Throwable thrown = catchThrowable(() -> service.submit(TECHNICIAN_ID, detailId,
+                withSections(java.util.Map.of("thucQuan", "Bình thường"))));
 
         assertThat(thrown).isInstanceOfSatisfying(AppException.class, error -> assertThat(error.getDetails())
-                .containsEntry("section:tamVi", "Bắt buộc")
-                .doesNotContainKey("section:thucQuan")
-                .doesNotContainKey("description"));
+                .containsEntry("description", "Vui lòng nhập mô tả kết quả")
+                .doesNotContainKey("section:tamVi"));
     }
 }

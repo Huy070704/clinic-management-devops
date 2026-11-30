@@ -94,12 +94,6 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
     private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final String EMERGENCY = "cấp cứu";
     // anh ket qua: toi da 10 anh, moi anh 10 MB, chi JPG / PNG (quyet dinh 16/11/2026)
-    // cac muc mo ta bat buoc cua phieu co nhieu muc (khop voi frontend resultSections.js)
-    static final Map<ResultForm, List<String>> REQUIRED_SECTIONS = Map.of(
-            ResultForm.ENDOSCOPY, List.of("thucQuan", "tamVi", "phinhVi", "thanVi", "haiBoCong", "hangVi", "monVi",
-                    "hanhTaTrang", "taTrang"),
-            ResultForm.ECG, List.of("huyetAp", "chuyenDao", "nhip", "truc", "p", "pq", "qrs", "st", "t", "qt",
-                    "truocTim"));
     // phieu co anh tren mau in (noi soi, sieu am): bat buoc it nhat 1 anh; cac phieu khac khong co anh, khong link PACS
     static final Set<ResultForm> IMAGE_FORMS = EnumSet.of(ResultForm.ENDOSCOPY, ResultForm.ULTRASOUND);
     static final int MAX_IMAGES = 10;
@@ -504,16 +498,9 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                 }
             }
         } else {
-            List<String> requiredSections = REQUIRED_SECTIONS.get(context.form());
-            if (requiredSections != null) {
-                // noi soi / dien tim: moi muc mo ta deu bat buoc (giong FE)
-                Map<String, String> sections = Objects.requireNonNullElse(request.sections(), Map.of());
-                for (String key : requiredSections) {
-                    if (trim(sections.get(key)) == null) {
-                        errors.put("section:" + key, "Bắt buộc");
-                    }
-                }
-            } else if (trim(request.description()) == null) {
+            // moi phieu mo ta (ca noi soi, dien tim) chi co 1 o mo ta tu do, khong chia tung vi tri:
+            // co nguoi khong soi / khong do het cac vi tri nen khong bat buoc tung muc (giong FE)
+            if (trim(request.description()) == null) {
                 errors.put("description", "Vui lòng nhập mô tả kết quả");
             }
             if (List.of(ResultForm.CT, ResultForm.MRI).contains(context.form()) && trim(request.technique()) == null) {
@@ -523,6 +510,10 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
             if (IMAGE_FORMS.contains(context.form()) && !hasImages(context)) {
                 errors.put("images", "Vui lòng tải lên ít nhất 1 ảnh kết quả");
             }
+        }
+        // xet nghiem: bat buoc gio nhan mau khi gui (giong FE); luu nhap thi duoc de trong
+        if (context.isLab() && request.receivedAt() == null) {
+            errors.put("receivedAt", "Vui lòng nhập thời gian nhận mẫu");
         }
         if (trim(request.conclusion()) == null) {
             errors.put("conclusion", "Vui lòng nhập kết luận");
@@ -582,7 +573,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
             // bac si doc ket qua, may thuc hien (khong con link PACS)
             result.record(new ImagingResult.Content(
                     trim(request.technique()), trim(request.description()), sectionsJson(request.sections()),
-                    trim(request.conclusion()), trim(request.recommendation()), null,
+                    trim(request.conclusion()), null, null,
                     trim(request.readingDoctor()), instrumentId, instrumentName), now);
             if (submit) {
                 result.submit(now);
@@ -825,7 +816,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         LabResultItem first = lab.getItems().stream().findFirst().orElse(null);
         return new ParaclinicalResultResponse.Result(
                 lab.getStatus().name(), lab.getUpdatedAt(), lab.getSubmittedAt(), lab.getGiolaymau(), values,
-                interpretations, lab.getGhichu(), null, null, null, null, null,
+                interpretations, lab.getGhichu(), null, null, null, null,
                 first == null ? null : first.getInstrumentId(), first == null ? null : first.getInstrumentNameSnapshot(),
                 List.of());
     }
@@ -835,7 +826,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return new ParaclinicalResultResponse.Result(
                 imaging.getStatus().name(), imaging.getUpdatedAt(), imaging.getSubmittedAt(), null, null, null,
                 imaging.getKqclsKetluan(), imaging.getKqclsKythuat(), imaging.getKqclsMota(),
-                sectionsOf(imaging.getKqclsMotaChitiet()), imaging.getKqclsDenghi(),
+                sectionsOf(imaging.getKqclsMotaChitiet()),
                 imaging.getReadingDoctorName(), imaging.getInstrumentId(), imaging.getInstrumentNameSnapshot(),
                 imageRepository.findByImagingResultIdOrderByDisplayOrderAsc(imaging.getId()).stream()
                         .map(image -> new ParaclinicalResultResponse.ResultFile(image.getId(), image.getFileName(),

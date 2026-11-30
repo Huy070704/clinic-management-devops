@@ -15,7 +15,6 @@ function descriptive(id, extra = {}) {
   const form = {
     ...resultToForm({ ...base, result: null }),
     ...template,
-    recommendation: 'Tái khám sau 1 tháng.',
     files: [{ id: 'f1', name: 'a.jpg', type: 'image/jpeg', size: 1, url: 'blob:a', caption: 'Hang vị' }],
     ...extra,
   };
@@ -57,7 +56,7 @@ describe('ResultPrintView', () => {
   });
 
   it.each([
-    ['cls-004', 'PHIẾU SIÊU ÂM', 'Lời dặn của BS chuyên khoa'],
+    ['cls-004', 'PHIẾU SIÊU ÂM', 'KẾT QUẢ SIÊU ÂM'],
     ['cls-005', 'PHIẾU NỘI SOI', 'Hang vị'],
     ['cls-006', 'PHIẾU CHỤP CẮT LỚP VI TÍNH', '* Mô tả:'],
     ['cls-009', 'PHIẾU CHỤP CỘNG HƯỞNG TỪ', 'dị vật kim loại'],
@@ -70,6 +69,8 @@ describe('ResultPrintView', () => {
     expect(slip).toHaveTextContent(title);
     expect(slip).toHaveTextContent(marker);
     expect(slip).toHaveTextContent(slipOrder.patient.name);
+    // da bo truong "Loi dan cua BS chuyen khoa"
+    expect(slip).not.toHaveTextContent('Lời dặn');
   });
 
   it('prints no image on the ECG slip, like the sample slip', () => {

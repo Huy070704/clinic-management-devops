@@ -20,7 +20,9 @@ public record ParaclinicalServiceOptionResponse(
         BigDecimal clinicPrice,
         BigDecimal insurancePrice,
         List<RoomOption> rooms,
-        UUID suggestedRoomId
+        UUID suggestedRoomId,
+        /** MRI: the Doctor records the pre-scan screening (metal object, earlier results) when ordering it. */
+        boolean mriScreening
 ) {
 
     /** An Active paraclinical room of the service's group and its number of waiting services. */

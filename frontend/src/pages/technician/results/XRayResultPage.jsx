@@ -1,6 +1,6 @@
 import { ResultEditor, ResultSection } from '../../../components/paraclinicalResult/ResultEditor';
 import {
-  ConclusionSection, RecommendationField, SignerField, TextAreaField,
+  ConclusionSection, SignerField, TextAreaField,
 } from '../../../components/paraclinicalResult/ResultFields';
 
 // UC-67: phieu X-quang (mo ta, ket luan); phieu mau khong co anh
@@ -23,8 +23,7 @@ export function XRayResultPage({ order, api }) {
             />
           </ResultSection>
           <ConclusionSection form={form} set={set} errors={errors} readOnly={readOnly}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <RecommendationField form={form} set={set} readOnly={readOnly} />
+            <div className="max-w-md">
               <SignerField order={order} form={form} set={set} readOnly={readOnly} label="BS CN Hình ảnh ký phiếu" />
             </div>
           </ConclusionSection>

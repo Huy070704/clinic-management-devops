@@ -22,6 +22,7 @@ import clinic.backend.enums.MedicalServiceType;
 import clinic.backend.enums.ParaclinicalOrderDetailStatus;
 import clinic.backend.enums.ParaclinicalOrderStatus;
 import clinic.backend.enums.PaymentStatus;
+import clinic.backend.enums.ResultForm;
 import clinic.backend.enums.RoomType;
 import clinic.backend.enums.VisitDoituongbnLoai;
 import clinic.backend.enums.VisitStatus;
@@ -110,7 +111,8 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
                             service.getClinicPrice(),
                             service.getInsurancePrice(),
                             rooms,
-                            leastBusy(rooms));
+                            leastBusy(rooms),
+                            needsMriScreening(service));
                 })
                 .toList();
     }
@@ -181,6 +183,7 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
         List<MedicalService> services = requireOrderableServices(request.items().stream()
                 .map(CreateParaclinicalOrderRequest.Item::serviceId)
                 .toList());
+        checkMriScreening(services, request.items());
         // lay danh sach phong co dch vu
         // BR-50-01: only an insurance visit gets its rooms now. A self-pay visit gets them when the receipt is paid
         // (BR-50-02, PaymentCompletionService), or at once from the least busy room when the receipt is 0 VND.
@@ -263,6 +266,11 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
             if (detail.getRoomId() != null) {
                 detail.assignToOrderShift(technicians.get(detail.getRoomId()));
             }
+            // sang loc truoc chup MRI do bac si ghi khi chi dinh (da kiem tra o checkMriScreening)
+            if (needsMriScreening(service)) {
+                CreateParaclinicalOrderRequest.Item line = request.items().get(i);
+                detail.recordMriScreening(line.hasMetalImplant(), normalizeText(line.priorResults()));
+            }
             order.addDetail(detail);
             paymentItems.add(item);
         }
@@ -290,6 +298,34 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
         visitRepository.save(visit);
 
         return toResponse(savedOrder, payment, visit.getStatus() == VisitStatus.WAITING_PARACLINICAL);
+    }
+
+    /** Dich vu MRI (theo mau phieu ket qua) thi bac si phai ghi sang loc truoc chup khi chi dinh. */
+    static boolean needsMriScreening(MedicalService service) {
+        return ParaclinicalResultServiceImpl.resultFormOf(service) == ResultForm.MRI;
+    }
+
+    // MRI: bat buoc chon co / khong di vat kim loai; dich vu khac khong duoc gui sang loc (giong FE)
+    private static void checkMriScreening(List<MedicalService> services, List<CreateParaclinicalOrderRequest.Item> items) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        for (int i = 0; i < services.size(); i++) {
+            CreateParaclinicalOrderRequest.Item line = items.get(i);
+            String prefix = "items[" + i + "].";
+            if (needsMriScreening(services.get(i))) {
+                if (line.hasMetalImplant() == null) {
+                    errors.put(prefix + "hasMetalImplant", "REQUIRED");
+                }
+            } else if (line.hasMetalImplant() != null || normalizeText(line.priorResults()) != null) {
+                errors.put(prefix + "hasMetalImplant", "NOT_APPLICABLE");
+            }
+        }
+        if (!errors.isEmpty()) {
+            throw new AppException(ErrorCode.REQUEST_VALIDATION_FAILED, errors);
+        }
+    }
+
+    private static String normalizeText(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     /**

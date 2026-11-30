@@ -13,10 +13,14 @@ import java.util.Set;
 import java.util.UUID;
 
 import clinic.backend.dto.request.ConfirmPaymentRequest;
+import clinic.backend.dto.response.VisitBillResponse;
+import clinic.backend.entity.MedicalService;
 import clinic.backend.entity.Payment;
+import clinic.backend.entity.PaymentItem;
 import clinic.backend.entity.Visit;
 import clinic.backend.enums.AuditLogAction;
 import clinic.backend.enums.ErrorCode;
+import clinic.backend.enums.MedicalServiceType;
 import clinic.backend.enums.PaymentMethod;
 import clinic.backend.enums.PaymentStatus;
 import clinic.backend.enums.VisitDoituongbnLoai;
@@ -24,6 +28,7 @@ import clinic.backend.enums.VisitInsuranceVerifyStatus;
 import clinic.backend.enums.VisitStatus;
 import clinic.backend.exceptions.AppException;
 import clinic.backend.repository.ClinicFacilityRepository;
+import clinic.backend.repository.MedicalServiceRepository;
 import clinic.backend.repository.ParaclinicalOrderDetailRepository;
 import clinic.backend.repository.PatientRepository;
 import clinic.backend.repository.PaymentRepository;
@@ -84,6 +89,9 @@ class PaymentServiceImplTest {
     @Mock
     private ClinicFacilityRepository clinicFacilityRepository;
 
+    @Mock
+    private MedicalServiceRepository medicalServiceRepository;
+
     private PaymentServiceImpl service;
 
     @BeforeEach
@@ -98,6 +106,7 @@ class PaymentServiceImplTest {
                 auditLogService,
                 staffAccountRepository,
                 clinicFacilityRepository,
+                medicalServiceRepository,
                 Clock.fixed(NOW, ZoneId.of("Asia/Ho_Chi_Minh")));
     }
 
@@ -238,6 +247,45 @@ class PaymentServiceImplTest {
         verify(auditLogService).recordBusinessChange(
                 eq(cashierId), eq(AuditLogAction.PRINT), eq("payments"), eq(payment.getId()),
                 eq(visit.getSovaovien()), eq(Map.of("receiptNumber", "PT20261028-HD1", "reprint", false)), eq(NOW));
+    }
+
+    @Test
+    void showsTheWholeVisitBillGroupedByServiceTypeWithTheReceipt() {
+        MedicalService exam = MedicalService.create(UUID.randomUUID(), NOW, "KB-001", "Khám bệnh",
+                MedicalServiceType.EXAMINATION, null, null, BigDecimal.valueOf(100000), null, null);
+        MedicalService blood = MedicalService.create(UUID.randomUUID(), NOW, "XN-001", "Tổng phân tích máu",
+                MedicalServiceType.LAB, UUID.randomUUID(), UUID.randomUUID(), BigDecimal.valueOf(90000), null, null);
+        MedicalService echo = MedicalService.create(UUID.randomUUID(), NOW, "SA-001", "Siêu âm ổ bụng",
+                MedicalServiceType.IMAGING, UUID.randomUUID(), UUID.randomUUID(), BigDecimal.valueOf(120000), null,
+                null);
+
+        Payment examFee = examinationFee("HD1");
+        examFee.addItem(PaymentItem.createClinicItem(UUID.randomUUID(), NOW, examFee, exam, BigDecimal.ONE));
+        examFee.markAsPaid(PaymentMethod.CASH, UUID.randomUUID(), "PT20261028-HD1");
+        Payment cls = Payment.createParaclinicalFee(UUID.randomUUID(), NOW.plusSeconds(60), "HD2", VISIT_ID,
+                BigDecimal.valueOf(210000), BigDecimal.ZERO, BigDecimal.valueOf(210000));
+        cls.addItem(PaymentItem.createParaclinicalItem(UUID.randomUUID(), NOW, cls, blood, BigDecimal.ONE,
+                UUID.randomUUID()));
+        cls.addItem(PaymentItem.createParaclinicalItem(UUID.randomUUID(), NOW, cls, echo, BigDecimal.ONE,
+                UUID.randomUUID()));
+        Payment cancelled = Payment.createParaclinicalFee(UUID.randomUUID(), NOW, "HD3", VISIT_ID,
+                BigDecimal.valueOf(90000), BigDecimal.ZERO, BigDecimal.valueOf(90000));
+        cancelled.addItem(PaymentItem.createParaclinicalItem(UUID.randomUUID(), NOW, cancelled, blood,
+                BigDecimal.ONE, UUID.randomUUID()));
+        cancelled.cancelAtEndOfDay(NOW);
+
+        when(paymentRepository.findById(cls.getId())).thenReturn(Optional.of(cls));
+        when(paymentRepository.findByVisitId(VISIT_ID)).thenReturn(List.of(cls, cancelled, examFee));
+        when(medicalServiceRepository.findAllById(any())).thenReturn(List.of(exam, blood, echo));
+
+        var bill = service.getPaymentById(cls.getId()).visitBill();
+
+        assertThat(bill.lines()).extracting(VisitBillResponse.Line::group).containsExactly(
+                MedicalServiceType.EXAMINATION, MedicalServiceType.LAB, MedicalServiceType.IMAGING);
+        assertThat(bill.lines()).extracting(VisitBillResponse.Line::currentPayment).containsExactly(false, true, true);
+        assertThat(bill.lines().getFirst().receiptNumber()).isEqualTo("PT20261028-HD1");
+        assertThat(bill.totalAmount()).isEqualByComparingTo("310000");
+        assertThat(bill.patientTotalAmount()).isEqualByComparingTo("310000");
     }
 
     @Test

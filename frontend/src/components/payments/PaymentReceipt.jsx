@@ -1,8 +1,17 @@
 import { formatDateTime, formatMoney } from '../visits/visitFormat';
 import { VISIT_TYPE_LABELS } from '../../constants/visitData';
+import VisitBillTable from './VisitBillTable';
 
 const TYPE_LABEL = { EXAMINATION_FEE: 'Phí khám bệnh', PARACLINICAL_FEE: 'Phí cận lâm sàng' };
 const METHOD_LABEL = { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản', CARD: 'Thẻ' };
+
+// phong thuc hien, vi tri va STT cua 1 dong CLS (BR-28)
+function roomOf(item) {
+    if (!item) return '';
+    return item.roomName
+        ? `${item.roomName}${item.roomLocation ? ` (${item.roomLocation})` : ''}${item.queueNumber ? ` – STT ${item.queueNumber}` : ''}`
+        : 'Chưa có phòng thực hiện';
+}
 
 // UC-72: mau in phieu thu (in qua hop thoai in cua trinh duyet)
 export function PaymentReceipt({ receipt }) {
@@ -33,6 +42,14 @@ export function PaymentReceipt({ receipt }) {
                 )}
             </dl>
 
+            {payment.visitBill ? (
+                <VisitBillTable
+                    bill={payment.visitBill}
+                    currentAmount={payment.patientTotalAmount}
+                    print
+                    lineDetail={paraclinical ? (line) => roomOf(payment.items.find((item) => item.id === line.id)) : undefined}
+                />
+            ) : (
             <table className="mt-4 w-full border-collapse">
                 <thead>
                     <tr className="border-b border-slate-300 text-left">
@@ -69,6 +86,7 @@ export function PaymentReceipt({ receipt }) {
                     </tr>
                 </tfoot>
             </table>
+            )}
 
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1">
                 <dt className="text-slate-500">Phương thức</dt><dd>{METHOD_LABEL[payment.paymentMethod] || payment.paymentMethod}</dd>
