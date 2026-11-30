@@ -156,11 +156,22 @@ export function templateFor(order) {
 // phieu CT/MRI: bat buoc ky thuat chup, giong backend
 const TECHNIQUE_FORMS = ['CT', 'MRI'];
 
-export function validateResult(order, form) {
+export const RECEIVED_IN_FUTURE = 'Giờ nhận mẫu không được sau thời điểm hiện tại.';
+
+// gio nhan mau o tuong lai thi bao loi (giong backend, ap dung ca luu nhap va gui); hop le / de trong thi ''
+export function receivedAtError(form, now = new Date()) {
+  const value = String(form.receivedAt ?? '').trim();
+  if (!value) return '';
+  const received = new Date(value);
+  return !Number.isNaN(received.getTime()) && received.getTime() > now.getTime() ? RECEIVED_IN_FUTURE : '';
+}
+
+export function validateResult(order, form, now = new Date()) {
   const errors = {};
   if (isLab(order)) {
-    // xet nghiem: bat buoc gio nhan mau khi gui (giong backend)
+    // xet nghiem: bat buoc gio nhan mau khi gui, khong duoc o tuong lai (giong backend)
     if (!String(form.receivedAt ?? '').trim()) errors.receivedAt = MSG.required('thời gian nhận mẫu');
+    else if (receivedAtError(form, now)) errors.receivedAt = receivedAtError(form, now);
     order.parameters.forEach((parameter) => {
       const value = form.values[parameter.code];
       const key = `value:${parameter.code}`;

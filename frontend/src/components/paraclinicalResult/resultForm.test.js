@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MOCK_RESULT_ORDERS } from './resultMockData';
 import {
   MAX_FILES, checkFiles, formForSave, formatReference, interpret, parseNumber, qualitativeOptions, resultToForm,
-  resultErrorMessage, resultFieldErrors, templateFor, validateResult,
+  RECEIVED_IN_FUTURE, receivedAtError, resultErrorMessage, resultFieldErrors, templateFor, validateResult,
 } from './resultForm';
 import { composeDescription, normalSections } from './resultSections';
 
@@ -59,6 +59,18 @@ describe('resultForm', () => {
     expect(validateResult(endoscopy, form)).not.toHaveProperty('section:tamVi');
     expect(validateResult(endoscopy, { ...form, description: ' ' })).toHaveProperty('description');
     expect(formForSave(endoscopy, form).description).toBe(form.description);
+  });
+
+  it('refuses a sample received in the future, like the backend', () => {
+    const lab = order('cls-002');
+    const now = new Date('2026-11-30T10:00:00');
+    const form = { ...resultToForm(lab), values: { GLU: '5' }, conclusion: 'Bình thường' };
+    expect(receivedAtError({ receivedAt: '2026-11-30T10:01' }, now)).toBe(RECEIVED_IN_FUTURE);
+    expect(receivedAtError({ receivedAt: '2026-11-30T10:00' }, now)).toBe('');
+    expect(receivedAtError({ receivedAt: '' }, now)).toBe('');
+    expect(validateResult(lab, { ...form, receivedAt: '2026-12-01T08:00' }, now))
+      .toHaveProperty('receivedAt', RECEIVED_IN_FUTURE);
+    expect(validateResult(lab, { ...form, receivedAt: '2026-11-30T08:00' }, now)).toEqual({});
   });
 
   it('lists the field errors the backend returns, even for a field the form does not show', () => {

@@ -1,4 +1,5 @@
 import { Field, INPUT_CLASS } from '../../../components/shared/FormFields';
+import { toLocalInput } from '../../../apis/paraclinicalResultApi';
 import { LabResultTable } from '../../../components/paraclinicalResult';
 import { ResultEditor, ResultSection } from '../../../components/paraclinicalResult/ResultEditor';
 import { ConclusionSection } from '../../../components/paraclinicalResult/ResultFields';
@@ -19,6 +20,7 @@ export function LabResultPage({ order, api }) {
                   id="result-receivedAt"
                   type="datetime-local"
                   value={form.receivedAt}
+                  max={toLocalInput(new Date().toISOString())}
                   onChange={(event) => set('receivedAt', event.target.value)}
                   disabled={readOnly}
                   aria-invalid={errors.receivedAt ? 'true' : undefined}

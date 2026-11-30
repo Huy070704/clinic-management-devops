@@ -10,7 +10,7 @@ import { ResultApiContext } from './resultContext';
 import { Field, INPUT_CLASS } from '../shared/FormFields';
 import { PRINT_FORMS } from './resultMockData';
 import {
-  KIND_LABEL, MSG, formForSave, formatDateTime, resultErrorMessage, resultFieldErrors, resultToForm, templateFor, validateResult,
+  KIND_LABEL, MSG, formForSave, formatDateTime, receivedAtError, resultErrorMessage, resultFieldErrors, resultToForm, templateFor, validateResult,
 } from './resultForm';
 
 export function ResultSection({ title, description, action, children }) {
@@ -100,7 +100,15 @@ export function ResultEditor({ order: initialOrder, api, children }) {
   const template = templateFor(order);
   const saveable = formForSave(order, form);
 
-  const set = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
+  const set = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    // sua o nao thi bo loi backend cu cua o do
+    setServerErrors((prev) => {
+      if (!(field in prev)) return prev;
+      const { [field]: _removed, ...rest } = prev;
+      return rest;
+    });
+  };
 
   // chay 1 thao tac (luu nhap / gui), bao loi neu that bai
   const run = async (kind, action) => {
@@ -129,6 +137,13 @@ export function ResultEditor({ order: initialOrder, api, children }) {
   };
 
   const saveDraft = async () => {
+    // luu nhap cung khong cho gio nhan mau o tuong lai (giong backend)
+    const futureReceived = receivedAtError(form);
+    if (futureReceived) {
+      setServerErrors({ receivedAt: futureReceived });
+      setSubmitError(MSG.fixFields);
+      return;
+    }
     if (await run('draft', () => api.saveDraft(order.id, saveable))) toast.success(MSG.draftSaved);
   };
 
