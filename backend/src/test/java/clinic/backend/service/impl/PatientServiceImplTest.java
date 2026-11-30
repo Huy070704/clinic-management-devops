@@ -400,6 +400,53 @@ class PatientServiceImplTest {
         assertThat(response.tinhthanh()).isNull();
     }
 
+    @Test
+    void rejectsACitizenIdForAForeigner() {
+        assertThatThrownBy(() -> service.createPatient(ACCOUNT_ID,
+                identificationRequest(LocalDate.of(1990, 1, 1), "012345678901", "C7654324", "Ngoại kiều")))
+                .isInstanceOf(AppException.class)
+                .extracting("details").isEqualTo(Map.of("cccdSo", "NOT_ALLOWED"));
+        verify(patientRepository, never()).save(any(Patient.class));
+    }
+
+    @Test
+    void requiresAPassportForAForeignerFromFourteen() {
+        assertThatThrownBy(() -> service.createPatient(ACCOUNT_ID,
+                identificationRequest(LocalDate.of(1990, 1, 1), null, null, "Ngoại kiều")))
+                .isInstanceOf(AppException.class)
+                .extracting("details").isEqualTo(Map.of("hochieuSo", "REQUIRED"));
+        verify(patientRepository, never()).save(any(Patient.class));
+    }
+
+    @Test
+    void createsAForeignChildWithoutAPassport() {
+        when(ids.next()).thenReturn(PATIENT_ID);
+        when(patientRepository.save(any(Patient.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = service.createPatient(ACCOUNT_ID,
+                identificationRequest(LocalDate.of(2020, 1, 1), null, null, "Ngoại kiều"));
+
+        assertThat(response.hochieuSo()).isNull();
+    }
+
+    @Test
+    void createsAVietnameseAdultWithOnlyAPassport() {
+        when(ids.next()).thenReturn(PATIENT_ID);
+        when(patientRepository.save(any(Patient.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = service.createPatient(ACCOUNT_ID,
+                identificationRequest(LocalDate.of(1990, 1, 1), null, "C7654325", "Công nhân"));
+
+        assertThat(response.hochieuSo()).isEqualTo("C7654325");
+    }
+
+    private CreatePatientRequest identificationRequest(LocalDate birthDate, String cccdSo, String hochieuSo, String nghenghiep) {
+        boolean foreigner = "Ngoại kiều".equals(nghenghiep);
+        return new CreatePatientRequest("Nguyễn Văn A", birthDate, (short) 1, cccdSo, hochieuSo, nghenghiep, null, "Kinh",
+                null, foreigner ? "Nhật" : null, null, "Ha Noi", "Phường Ba Đình", null, "Hà Nội", null, null, "0901234567",
+                null, null, null, "Nguyễn Văn B", "Bố", null, "0901234568");
+    }
+
     private CreatePatientRequest residenceRequest(String nghenghiep, String xaphuong, String tinhthanh) {
         return new CreatePatientRequest("Nguyễn Văn A", LocalDate.of(1990, 1, 1), (short) 1, null, "C7654321",
                 nghenghiep, null, "Kinh", null, "Ngoại kiều".equals(nghenghiep) ? "Nhật" : null, null,

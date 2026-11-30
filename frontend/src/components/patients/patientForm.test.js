@@ -34,6 +34,7 @@ const adult = (overrides) => ({
     nghenghiep: 'Công nhân',
     nghenghiepMa: '04',
     sodienthoai: '0901234567',
+    cccdSo: '012345678901',
     ...overrides,
 });
 
@@ -44,6 +45,19 @@ describe('validatePatientForm (UC-37 steps 4–5)', () => {
         expect(validateCreatePatientForm({ ...form, ngaysinh: '2012-11-04' }, TODAY).cccdSo).toBeUndefined();
         expect(validateCreatePatientForm({ ...form, cccdSo: '012345678901' }, TODAY).cccdSo).toBeUndefined();
         expect(validateCreatePatientForm({ ...form, hochieuSo: 'C7654323' }, TODAY).cccdSo).toBeUndefined();
+    });
+
+    it('locks out the citizen ID for a foreigner and requires a passport from 14 (BR-83)', () => {
+        const foreigner = adult({ nghenghiep: 'Ngoại kiều', nghenghiepMa: '12', ngoaikieu: 'Nhật', ngoaikieuMa: '16',
+            cccdSo: '', hochieuSo: '' });
+        expect(validatePatientForm(foreigner, TODAY)).toEqual({ hochieuSo: FIELD_MSG.REQUIRED });
+        expect(validatePatientForm({ ...foreigner, hochieuSo: 'C7654323', cccdSo: '012345678901' }, TODAY))
+            .toEqual({ cccdSo: FIELD_MSG.NOT_ALLOWED });
+        // tre Ngoai kieu duoi 14 tuoi co the di chung ho chieu cua cha me: khong bat buoc
+        expect(validatePatientForm({ ...foreigner, ngaysinh: '2020-01-01', hotennguoithan: 'Tanaka Ken',
+            nguoithanQuanhe: 'Bố', sodienthoainguoithan: '0901234568' }, TODAY)).toEqual({});
+        // chon Ngoai kieu thi CCCD da nhap bi xoa
+        expect(withDerivedCodes(adult(), 'nghenghiep', 'Ngoại kiều').cccdSo).toBe('');
     });
     it('clears obsolete required errors when the birth date crosses the adult age boundary', () => {
         const minor = adult({ ngaysinh: '2008-11-04', sodienthoai: '', diachi: '' });
@@ -78,6 +92,7 @@ describe('validatePatientForm (UC-37 steps 4–5)', () => {
     it('does not require a Vietnamese province or ward for a foreigner', () => {
         const foreigner = adult({
             nghenghiep: 'Ngoại kiều', nghenghiepMa: '12', ngoaikieu: 'Nhật', ngoaikieuMa: '16', tinhthanh: '', xaphuong: '',
+            cccdSo: '', hochieuSo: 'C7654323',
         });
         expect(validatePatientForm(foreigner, TODAY)).toEqual({});
         expect(validatePatientForm({ ...foreigner, diachi: '' }, TODAY)).toEqual({ diachi: FIELD_MSG.REQUIRED });
@@ -241,7 +256,7 @@ describe('nghe nghiep: chi chon ten, ma tu dien', () => {
 });
 
 describe('ngoai kieu: chi chon nuoc khi nghe nghiep la Ngoai kieu, ma tu dien', () => {
-    const foreigner = (overrides) => adult({ nghenghiep: 'Ngoại kiều', nghenghiepMa: '12', ...overrides });
+    const foreigner = (overrides) => adult({ nghenghiep: 'Ngoại kiều', nghenghiepMa: '12', cccdSo: '', hochieuSo: 'C7654323', ...overrides });
 
     it('maps each country to its code', () => {
         expect(countryCode('Anh')).toBe('01');

@@ -96,7 +96,8 @@ public class PatientServiceImpl implements PatientService {
         String cccdSo = normalize(request.cccdSo());
         String hochieuSo = normalize(request.hochieuSo());
         checkAgeRules(request);
-        checkIdentification(request.ngaysinh(), cccdSo, hochieuSo);
+        checkIdentification(request.ngaysinh(), occupationCode(request.nghenghiep(), request.nghenghiepMa(), null),
+                cccdSo, hochieuSo);
         checkResidence(occupationCode(request.nghenghiep(), request.nghenghiepMa(), null),
                 request.xaphuong(), request.tinhthanh());
         // CCCD / ho chieu da co ho so thi bao trung (BR-12, MSG19)
@@ -189,10 +190,24 @@ public class PatientServiceImpl implements PatientService {
         }
     }
 
-    // tu 14 tuoi bat buoc co CCCD hoac ho chieu (ap dung ca khi tao va khi sua ho so)
-    private void checkIdentification(LocalDate birthDate, String cccdSo, String hochieuSo) {
-        if (cccdSo == null && hochieuSo == null
-                && Period.between(birthDate, LocalDate.now(clock)).getYears() >= IDENTIFICATION_AGE) {
+    // BR-12, BR-83 (ap dung ca khi tao va khi sua ho so):
+    // Ngoai kieu khong co CCCD, tu 14 tuoi bat buoc ho chieu; nguoi Viet (ca Viet kieu) tu 14 tuoi can CCCD hoac ho chieu
+    private void checkIdentification(LocalDate birthDate, String occupationCode, String cccdSo, String hochieuSo) {
+        boolean fromIdentificationAge = Period.between(birthDate, LocalDate.now(clock)).getYears() >= IDENTIFICATION_AGE;
+        if (FOREIGNER_OCCUPATION_CODE.equals(occupationCode)) {
+            Map<String, String> errors = new LinkedHashMap<>();
+            if (cccdSo != null) {
+                errors.put("cccdSo", "NOT_ALLOWED");
+            }
+            if (hochieuSo == null && fromIdentificationAge) {
+                errors.put("hochieuSo", "REQUIRED");
+            }
+            if (!errors.isEmpty()) {
+                throw new AppException(ErrorCode.REQUEST_VALIDATION_FAILED, errors);
+            }
+            return;
+        }
+        if (cccdSo == null && hochieuSo == null && fromIdentificationAge) {
             throw new AppException(ErrorCode.REQUEST_VALIDATION_FAILED, Map.of("cccdSo", "IDENTIFICATION_REQUIRED"));
         }
     }
@@ -258,7 +273,8 @@ public class PatientServiceImpl implements PatientService {
 
         String cccdSo = normalize(request.cccdSo());
         String hochieuSo = normalize(request.hochieuSo());
-        checkIdentification(request.ngaysinh(), cccdSo, hochieuSo);
+        checkIdentification(request.ngaysinh(),
+                occupationCode(request.nghenghiep(), request.nghenghiepMa(), patient.getNghenghiepMa()), cccdSo, hochieuSo);
         // CCCD / ho chieu dang thuoc benh nhan khac thi bao trung (BR-12, MSG19)
         if (cccdSo != null) {
             patientRepository.findByCccdSo(cccdSo).filter(other -> !other.getId().equals(id))
