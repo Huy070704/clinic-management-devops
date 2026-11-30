@@ -35,6 +35,48 @@ import {
 import { PERFORM_MESSAGES, performErrorMessage } from '../../components/technician/performOrder';
 import { groupStatusOf, isServiceCheckedIn, serviceForAction } from '../../components/technician/queueGroups';
 
+function summarizeQueueItems(rawItems) {
+  const paidOrders = (rawItems || []).filter(
+    (item) => item.status !== 'PENDING_PAYMENT' && item.status !== 'CANCELLED'
+  );
+  const groups = new Map();
+  for (const item of paidOrders) {
+    const groupKey = item.orderId || item.patientId || item.id;
+    if (!groups.has(groupKey)) {
+      groups.set(groupKey, { priority: item.priority, roomServices: [item] });
+    } else {
+      const existing = groups.get(groupKey);
+      existing.roomServices.push(item);
+      if (item.priority === 'PRIORITY') existing.priority = 'PRIORITY';
+    }
+  }
+  let activeQueueCount = 0;
+  let unconfirmed = 0;
+  let priority = 0;
+  let skipped = 0;
+  for (const g of groups.values()) {
+    const status = groupStatusOf(g.roomServices);
+    const isSkipped = status === 'SKIPPED' || g.roomServices.some((s) => Boolean(s.isSkipped) || s.status === 'SKIPPED');
+    const isCheckedIn = g.roomServices.some(isServiceCheckedIn);
+    if (g.priority === 'PRIORITY' && status !== 'CANCELLED') priority++;
+    if (isSkipped) {
+      skipped++;
+    } else if (!isCheckedIn) {
+      unconfirmed++;
+    } else if (status !== 'PENDING_RESULT' && status !== 'COMPLETED') {
+      activeQueueCount++;
+    }
+  }
+  return {
+    totalPatients: groups.size,
+    totalServices: paidOrders.length,
+    activeQueueCount,
+    priority,
+    skipped,
+    unconfirmed,
+  };
+}
+
 const MSG01 = 'Không tìm thấy kết quả.';
 const MSG92 = 'Chưa có dữ liệu để hiển thị.';
 const MSG48 = 'Bạn không được phân công phòng khám này hoặc đang ngoài ca trực.';
@@ -148,6 +190,8 @@ export function TechnicianQueuePage() {
   const inFlightRef = useRef(null);
   const queueSearch = activeTab === 'skipped' ? undefined : debouncedSearch;
   const queueStatus = activeTab === 'active_queue' ? statusFilter : 'ALL';
+  const isQueueFiltered = Boolean(queueSearch) || queueStatus !== 'ALL' || doctorRoomFilter !== 'ALL';
+  const [frozenRoomStats, setFrozenRoomStats] = useState(null);
 
   // Giữ cache cái hàm (giữ nguyên địa chỉ bộ nhớ của hàm đó :RAM) 
   // nếu các biến phụ thuộc bên trong nó không thay đổi.
@@ -181,6 +225,9 @@ export function TechnicianQueuePage() {
 
         const hasOwnWork = response?.hasOwnWork ?? items.some((item) => item.canComplete || item.canManageOrder);
         setQueueData({ stats, items, canManage, hasOwnWork });
+        if (!isQueueFiltered) {
+          setFrozenRoomStats({ roomId, stats: summarizeQueueItems(items) });
+        }
 
         // Khởi tạo tab linh hoạt khi mới tải dữ liệu: nếu không có ca chưa đến nhưng có ca trong active queue thì mở active queue
         if (!tabInitializedRef.current && items.length > 0) {
@@ -215,7 +262,7 @@ export function TechnicianQueuePage() {
         }
       }
     },
-    [queueSearch, queueStatus, doctorRoomFilter]
+    [queueSearch, queueStatus, doctorRoomFilter, isQueueFiltered]
   );
 
   // Tải dữ liệu và đặt lịch tự động làm mới nền mỗi 10 giây (chỉ khi tab đang active)
@@ -447,6 +494,9 @@ export function TechnicianQueuePage() {
       unconfirmed,
     };
   }, [groupedOrders, orders.length, activeQueueList.length, skippedList.length, unconfirmedList.length]);
+
+  // 4 thẻ KPI luôn phản ánh tổng toàn phòng (giữ nguyên khi tìm kiếm hoặc lọc)
+  const kpiStats = isQueueFiltered && frozenRoomStats?.roomId === currentRoomId ? frozenRoomStats.stats : patientStats;
 
   // Danh sách hiển thị theo tab hiện tại
   const displayedOrders = useMemo(() => {
@@ -777,33 +827,33 @@ export function TechnicianQueuePage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
           title="Tổng bệnh nhân"
-          value={patientStats.totalPatients}
+          value={kpiStats.totalPatients}
           icon={ListOrdered}
           iconBg="bg-teal-50 text-[#0d9488]"
           valueColor="text-slate-900"
-          subtitle={`Gồm ${patientStats.totalServices} dịch vụ tại ${currentRoom?.code || ''}`}
+          subtitle={`Gồm ${kpiStats.totalServices} dịch vụ tại ${currentRoom?.code || ''}`}
           dotColor="bg-teal-500"
           footerLabel="Tổng dịch vụ"
-          footerValue={`${patientStats.totalServices} dịch vụ`}
+          footerValue={`${kpiStats.totalServices} dịch vụ`}
           footerValueColor="text-teal-700"
         />
 
         <MetricCard
           title="Hàng đợi vào phòng"
-          value={patientStats.activeQueueCount}
+          value={kpiStats.activeQueueCount}
           icon={Clock}
           iconBg="bg-sky-50 text-sky-700"
           valueColor="text-sky-800"
           subtitle="Bệnh nhân đã có STT đang chờ gọi"
           dotColor="bg-sky-500"
           footerLabel="Chờ tiếp nhận"
-          footerValue={`${patientStats.unconfirmed} ca chưa đến`}
-          footerValueColor={patientStats.unconfirmed > 0 ? 'text-amber-700 font-bold' : 'text-slate-600'}
+          footerValue={`${kpiStats.unconfirmed} ca chưa đến`}
+          footerValueColor={kpiStats.unconfirmed > 0 ? 'text-amber-700 font-bold' : 'text-slate-600'}
         />
 
         <MetricCard
           title="Ưu tiên"
-          value={patientStats.priority}
+          value={kpiStats.priority}
           icon={AlertTriangle}
           iconBg="bg-amber-50 text-amber-700"
           valueColor="text-amber-800"
@@ -823,7 +873,7 @@ export function TechnicianQueuePage() {
         >
           <MetricCard
             title="Đã bỏ qua"
-            value={patientStats.skipped}
+            value={kpiStats.skipped}
             icon={SkipForward}
             iconBg="bg-slate-100 text-slate-700"
             valueColor="text-slate-800"

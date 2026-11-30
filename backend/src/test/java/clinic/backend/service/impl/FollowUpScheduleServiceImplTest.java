@@ -112,6 +112,7 @@ class FollowUpScheduleServiceImplTest {
         lenient().when(medicalRecordRepository.findById(record.getId())).thenReturn(Optional.of(record));
         ClinicFacility facility = mock(ClinicFacility.class);
         lenient().when(facility.getTenCskcb()).thenReturn("Phòng khám METPH");
+        lenient().when(facility.getSoGiayPhepHoatDong()).thenReturn("123/BYT-GPHĐ");
         lenient().when(clinicFacilityRepository.findCurrent()).thenReturn(Optional.of(facility));
         lenient().when(staffAccountRepository.findById(DOCTOR_ID)).thenReturn(Optional.of(doctor));
     }
@@ -228,6 +229,7 @@ class FollowUpScheduleServiceImplTest {
         assertThat(slip.slipNumber()).isEqualTo("GH-DK0000000123");
         assertThat(slip.copy()).isFalse();
         assertThat(slip.facility().name()).isEqualTo("Phòng khám METPH");
+        assertThat(slip.facility().licenseNumber()).isEqualTo("123/BYT-GPHĐ");
         assertThat(slip.patient().gender()).isEqualTo("Nam");
         assertThat(slip.patient().address()).isEqualTo("12 Lê Lợi, Hà Nội");
         assertThat(slip.insurance()).isNull();

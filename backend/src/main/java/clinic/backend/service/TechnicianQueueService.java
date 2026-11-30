@@ -23,9 +23,9 @@ public interface TechnicianQueueService {
 
     TechnicianQueueResponse getQueueSummary(UUID roomId, String search, String status, String doctorRoom, UUID currentUserId);
 
-    TechnicianQueueResponse getDashboardQueue(UUID roomId, UUID currentUserId);
+    record DashboardLists(TechnicianQueueResponse queue, TechnicianPendingResultResponse pendingResults) {}
 
-    TechnicianPendingResultResponse getDashboardPendingResults(UUID roomId, UUID currentUserId);
+    DashboardLists getDashboardLists(UUID roomId, UUID currentUserId);
 
     default TechnicianQueueResponse getQueue(UUID roomId, String search, String status, String doctorRoom) {
         return getQueue(roomId, search, status, doctorRoom, null);

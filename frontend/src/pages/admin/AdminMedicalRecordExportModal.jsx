@@ -302,6 +302,17 @@ export function AdminMedicalRecordExportModal({
         } else {
           toast.error('Thông tin người/cơ quan tiếp nhận không hợp lệ theo quy định.');
         }
+      } else if (code === 'EXPORT_FAILED') {
+        const reason = err?.errorResponse?.details?.reason || '';
+        if (reason === 'PACKAGE_HASH_MISMATCH') {
+          toast.error('Cảnh báo toàn vẹn dữ liệu: Gói lưu trữ hồ sơ bệnh án không khớp mã băm SHA-256.');
+        } else if (reason === 'PACKAGE_UNREADABLE') {
+          toast.error('Không tìm thấy hoặc không thể đọc tệp gói lưu trữ hồ sơ bệnh án trên máy chủ.');
+        } else if (reason === 'PACKAGE_INVALID') {
+          toast.error('Dữ liệu gói lưu trữ hồ sơ bệnh án không hợp lệ.');
+        } else {
+          toast.error('Không thể xuất dữ liệu hồ sơ bệnh án. Vui lòng thử lại sau.');
+        }
       } else {
         toast.error('Không thể xuất dữ liệu hồ sơ bệnh án. Vui lòng thử lại sau.');
       }

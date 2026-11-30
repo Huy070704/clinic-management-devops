@@ -20,7 +20,7 @@ const conclusionSlip = {
 
 const followUpSlip = {
     appointmentId: 'a1', slipNumber: 'GH-DK0000000123', copy: false, printedAt: null, printedBy: null,
-    facility: { name: 'Phòng khám METPH', address: '1 Lê Lợi', phone: '0281234567' },
+    facility: { name: 'Phòng khám METPH', address: '1 Lê Lợi', phone: '0281234567', licenseNumber: '123/BYT-GPHĐ' },
     patient: { fullName: 'Nguyễn Văn An', gender: 'Nam', birthDate: '1960-05-01', address: '12 Lê Lợi, Hà Nội' },
     insurance: { cardNumber: 'HC4010123456789', validFrom: '2026-01-01', validTo: '2026-12-31' },
     visitDate: '2026-11-03', diagnosis: { code: 'I10', name: 'Tăng huyết áp vô căn' },
@@ -110,7 +110,7 @@ describe('In phiếu sau khi đóng hồ sơ (UC-57, UC-60, UC-62)', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(PRINT_MSG.RECORD_NOT_CLOSED);
     });
 
-    it('previews the Phiếu hẹn khám lại of TT 01/2025 Phụ lục V and prints it (UC-62)', async () => {
+    it('previews the Giấy hẹn khám lại with its 10-working-day validity and prints it (UC-62, BR-124)', async () => {
         const user = userEvent.setup();
         const print = vi.spyOn(window, 'print').mockImplementation(() => {});
         const client = api();
@@ -118,17 +118,32 @@ describe('In phiếu sau khi đóng hồ sơ (UC-57, UC-60, UC-62)', () => {
 
         await user.click(screen.getByRole('button', { name: 'In giấy hẹn' }));
         const dialog = screen.getByRole('dialog', { name: 'In giấy hẹn' });
-        const sheet = await within(dialog).findByRole('article', { name: 'Phiếu hẹn khám lại' });
+        const sheet = await within(dialog).findByRole('article', { name: 'Giấy hẹn khám lại' });
 
         expect(client.getFollowUpPrint).toHaveBeenCalledWith('a1', expect.any(AbortSignal));
-        expect(within(sheet).getByText('GH-DK0000000123')).toBeInTheDocument();
+        // "Số:" is the facility's operating licence number, not the slip number.
+        expect(sheet).toHaveTextContent('Số: 123/BYT-GPHĐ');
+        expect(sheet).not.toHaveTextContent('GH-DK0000000123');
         expect(within(sheet).getByText('HC4010123456789', { exact: false })).toBeInTheDocument();
         expect(sheet).toHaveTextContent('Hạn sử dụng: Từ 01/01/2026 Đến 31/12/2026');
         expect(sheet).toHaveTextContent('Chẩn đoán: I10 – Tăng huyết áp vô căn');
         expect(sheet).toHaveTextContent('Bệnh kèm theo: E11 – Đái tháo đường type 2');
-        expect(sheet).toHaveTextContent('Hẹn khám lại vào ngày 03 tháng 12 năm 2026');
-        expect(sheet).toHaveTextContent('Phiếu hẹn khám lại chỉ có giá trị sử dụng 01 (một) lần.');
-        expect(within(sheet).getByTestId('stamp-area')).toBeInTheDocument();
+        expect(within(sheet).getByRole('heading', { name: 'Giấy hẹn khám lại' })).toBeInTheDocument();
+        // The gender is ticked in the "Nam ☐ Nữ ☐" boxes of the form.
+        expect(sheet).toHaveTextContent('Nam ☒');
+        expect(sheet).toHaveTextContent('Nữ ☐');
+        expect(sheet).toHaveTextContent('Bộ Y tế');
+        // An outpatient visit: admission and discharge are the visit date.
+        expect(sheet).toHaveTextContent('Ngày vào viện: 03/11/2026');
+        expect(sheet).toHaveTextContent('Ngày ra viện: 03/11/2026');
+        expect(sheet).not.toHaveTextContent('Cơ quan chủ quản');
+        expect(sheet).toHaveTextContent('Số thẻ bảo hiểm y tế: HC4010123456789');
+        expect(sheet).toHaveTextContent('Hẹn khám lại vào ….. giờ ngày 03 tháng 12 năm 2026');
+        expect(sheet).toHaveTextContent(
+            'Giấy hẹn khám lại chỉ có giá trị sử dụng 01 lần trong thời hạn 10 ngày làm việc, kể từ ngày hẹn khám lại./.');
+        expect(sheet).toHaveTextContent('Bác sĩ, y sĩ khám bệnh');
+        expect(sheet).toHaveTextContent('Đại diện cơ sở khám bệnh chữa bệnh');
+        expect(sheet).toHaveTextContent('(Ký tên, đóng dấu)');
         expect(sheet).not.toHaveTextContent('BẢN SAO');
         expect(client.prepareFollowUpPrint).not.toHaveBeenCalled();
 
@@ -138,7 +153,7 @@ describe('In phiếu sau khi đóng hồ sơ (UC-57, UC-60, UC-62)', () => {
         expect(print).toHaveBeenCalledTimes(1);
     });
 
-    it('marks a follow-up slip printed before as a copy', async () => {
+    it('never marks a reprinted follow-up slip as a copy', async () => {
         const user = userEvent.setup();
         render(<ClosedRecordPrintActions visitId="v1" appointmentId="a1" api={api({
             getFollowUpPrint: vi.fn().mockResolvedValue({ ...followUpSlip, copy: true }),
@@ -146,7 +161,7 @@ describe('In phiếu sau khi đóng hồ sơ (UC-57, UC-60, UC-62)', () => {
 
         await user.click(screen.getByRole('button', { name: 'In giấy hẹn' }));
 
-        expect(await screen.findByRole('article', { name: 'Phiếu hẹn khám lại' })).toHaveTextContent('BẢN SAO');
+        expect(await screen.findByRole('article', { name: 'Giấy hẹn khám lại' })).not.toHaveTextContent('BẢN SAO');
     });
 
     it('does not print an appointment that is no longer scheduled (MSG128)', () => {

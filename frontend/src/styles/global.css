@@ -869,8 +869,14 @@ p[role='alert']:not(.banner) {
     padding: 0 !important;
   }
 
-  /* UC-62: the Phiếu hẹn khám lại of TT 01/2025 Phụ lục V across the printable width. */
+  /* UC-62: the Giấy hẹn khám lại on one A4 page, its lines spread evenly from top to bottom. */
+  @page follow-up-a4 {
+    size: A4 portrait;
+    margin: 15mm 20mm;
+  }
+
   .follow-up-print {
+    page: follow-up-a4;
     position: absolute;
     inset: 0 0 auto 0;
     color: #000 !important;
@@ -882,7 +888,28 @@ p[role='alert']:not(.banner) {
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    padding: 0 !important;
+    /* Extra space on both sides, on top of the page margins. */
+    padding: 0 15mm !important;
+    /* The printable height of A4 (297mm) minus the page margins, a little less so it never spills onto page 2. */
+    min-height: 260mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 14pt !important;
+    line-height: 1.6 !important;
+  }
+
+  .follow-up-print .follow-up-sheet > * {
+    margin: 0 !important;
+  }
+
+  .follow-up-print .follow-up-sheet h2 {
+    font-size: 20pt !important;
+    padding: 4mm 0 !important;
+  }
+
+  .follow-up-print .follow-up-sheet .signature-space {
+    height: 30mm !important;
   }
 
   /* UC-57: the conclusion slip across the printable width, like the follow-up slip. */

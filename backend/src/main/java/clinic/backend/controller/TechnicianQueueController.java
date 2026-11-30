@@ -34,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/technician")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('TECHNICIAN')")
 @Tag(name = "Kỹ thuật viên - Hàng đợi CLS", description = "Quản lý danh sách chờ và phân loại cận lâm sàng")
 public class TechnicianQueueController {
 
@@ -41,7 +42,7 @@ public class TechnicianQueueController {
     private final TechnicianDashboardService technicianDashboardService;
 
     @GetMapping("/dashboard")
-    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     @Operation(summary = "Tổng quan của kỹ thuật viên: số liệu hôm nay, lượt chờ tiếp theo và ca chờ nhập kết quả của một phòng")
     public ApiResponse<TechnicianDashboardResponse> getDashboard(
             @AuthenticationPrincipal Jwt jwt,
@@ -52,7 +53,7 @@ public class TechnicianQueueController {
     }
 
     @GetMapping("/rooms")
-    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     @Operation(summary = "Lấy danh sách phòng máy cận lâm sàng")
     public ApiResponse<List<TechnicianRoomResponse>> getRooms(@AuthenticationPrincipal Jwt jwt) {
         UUID currentUserId = jwt != null ? StaffPrincipal.from(jwt).accountId() : null;
@@ -60,7 +61,7 @@ public class TechnicianQueueController {
     }
 
     @GetMapping("/queue")
-    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     @Operation(summary = "Lấy danh sách hàng đợi và số liệu thống kê phòng cận lâm sàng")
     public ApiResponse<TechnicianQueueResponse> getQueue(
             @AuthenticationPrincipal Jwt jwt,
@@ -77,7 +78,7 @@ public class TechnicianQueueController {
     }
 
     @GetMapping({"/results", "/pending-results"})
-    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     @Operation(summary = "Lấy danh sách ca chờ nhập kết quả và bản nháp cận lâm sàng")
     public ApiResponse<TechnicianPendingResultResponse> getPendingResults(
             @AuthenticationPrincipal Jwt jwt,
@@ -91,7 +92,7 @@ public class TechnicianQueueController {
     }
 
     @GetMapping("/completed-results")
-    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     @Operation(summary = "Tab Đã hoàn thành: ca đã gửi kết quả của phòng, lọc theo ngày gửi, phòng khám chỉ định, KTV")
     public ApiResponse<TechnicianCompletedResultResponse> getCompletedResults(
             @AuthenticationPrincipal Jwt jwt,
@@ -110,7 +111,7 @@ public class TechnicianQueueController {
     }
 
     @GetMapping("/queue/{detailId}")
-    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     @Operation(summary = "Xem chi tiết một ca trong hàng đợi cận lâm sàng")
     public ApiResponse<TechnicianQueueItemResponse> getQueueDetail(
             @AuthenticationPrincipal Jwt jwt, @PathVariable UUID detailId) {
@@ -119,7 +120,7 @@ public class TechnicianQueueController {
     }
 
     @PostMapping("/queue/{detailId}/check-in")
-    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     @Operation(summary = "Xác nhận bệnh nhân có mặt tại phòng cận lâm sàng (cấp số thứ tự hàng đợi)")
     public ApiResponse<TechnicianQueueItemResponse> checkInOrder(
             @AuthenticationPrincipal Jwt jwt,
@@ -130,7 +131,7 @@ public class TechnicianQueueController {
     }
 
     @PostMapping("/queue/{detailId}/accept")
-    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     @Operation(summary = "Tiếp nhận bệnh nhân vào phòng máy")
     public ApiResponse<TechnicianQueueItemResponse> acceptOrder(
             @AuthenticationPrincipal Jwt jwt,
@@ -141,7 +142,7 @@ public class TechnicianQueueController {
     }
 
     @PostMapping("/queue/{detailId}/skip")
-    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     @Operation(summary = "Đánh dấu bỏ qua ca trực do bệnh nhân vắng mặt")
     public ApiResponse<TechnicianQueueItemResponse> skipOrder(
             @AuthenticationPrincipal Jwt jwt,
@@ -152,7 +153,7 @@ public class TechnicianQueueController {
     }
 
     @PostMapping("/queue/{detailId}/unskip")
-    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     @Operation(summary = "Gọi lại ca trực đã bỏ qua")
     public ApiResponse<TechnicianQueueItemResponse> unskipOrder(
             @AuthenticationPrincipal Jwt jwt,
@@ -163,7 +164,7 @@ public class TechnicianQueueController {
     }
 
     @PostMapping("/queue/{detailId}/complete")
-    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     @Operation(summary = "UC-66 Xác nhận đã thực hiện chỉ định cận lâm sàng")
     public ApiResponse<TechnicianQueueItemResponse> completeOrder(
             @AuthenticationPrincipal Jwt jwt,
@@ -174,7 +175,7 @@ public class TechnicianQueueController {
     }
 
     @PostMapping("/queue/{detailId}/return-to-waiting")
-    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     @Operation(summary = "UC-66 AF-02 Trả chỉ định về hàng chờ kèm lý do")
     public ApiResponse<TechnicianQueueItemResponse> returnToWaiting(
             @AuthenticationPrincipal Jwt jwt,

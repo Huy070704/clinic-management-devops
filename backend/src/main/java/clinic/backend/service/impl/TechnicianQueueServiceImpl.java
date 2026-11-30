@@ -207,20 +207,18 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
             });
         }
 
-        boolean isAdmin = false;
         StaffAccount currentStaff = null;
         if (currentUserId != null) {
             currentStaff = staffAccountRepository.findById(currentUserId).orElse(null);
-            if (currentStaff != null && currentStaff.getRole() == Role.ADMIN) {
-                isAdmin = true;
+            if (currentStaff == null || currentStaff.getRole() != Role.TECHNICIAN) {
+                return List.of();
             }
         }
 
-        final boolean userIsAdmin = isAdmin;
         final Set<UUID> manageableRoomIds = new HashSet<>();
 
         // Tối ưu hóa: tính toán trước quyền quản lý phòng trong bộ nhớ, loại bỏ N+1 truy vấn DB lặp lại
-        if (!userIsAdmin && currentStaff != null && currentStaff.getRole() == Role.TECHNICIAN) {
+        if (currentStaff != null && currentStaff.getRole() == Role.TECHNICIAN) {
             // Phòng có lịch trực: KTV phải trực đúng ca hiện tại
             if (currentShift.isPresent()) {
                 for (DutySchedule s : todaySchedules) {
@@ -253,7 +251,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         QueueAccess access = new QueueAccess(currentUserId, currentStaff);
         Set<UUID> workRoomIds = access.isTechnician() && !rooms.isEmpty()
                 ? paraclinicalOrderDetailRepository.findQueueWorkForTechnician(
-                                rooms.stream().map(Room::getId).toList(), currentUserId, List.of(
+                                rooms.stream().map(Room::getId).toList(), manageableRoomIds, currentUserId, List.of(
                                         ParaclinicalOrderDetailStatus.PENDING_PAYMENT, ParaclinicalOrderDetailStatus.WAITING,
                                         ParaclinicalOrderDetailStatus.IN_PROGRESS, ParaclinicalOrderDetailStatus.PENDING_RESULT))
                         .stream()
@@ -263,7 +261,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                 : Set.of();
 
         List<Room> targetRooms = rooms;
-        if (!userIsAdmin && currentStaff != null && currentStaff.getRole() == Role.TECHNICIAN) {
+        if (currentStaff != null && currentStaff.getRole() == Role.TECHNICIAN) {
             Set<UUID> ownRoomIds = new HashSet<>(manageableRoomIds);
             ownRoomIds.addAll(workRoomIds);
             todaySchedules.stream()
@@ -283,7 +281,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
 
         return targetRooms.stream()
                 .map(room -> {
-                    boolean canManage = userIsAdmin || manageableRoomIds.contains(room.getId());
+                    boolean canManage = manageableRoomIds.contains(room.getId());
                     return new TechnicianRoomResponse(
                             room.getId(),
                             room.getRoomCode(),
@@ -301,65 +299,48 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
     @Override
     @Transactional(readOnly = true)
     public TechnicianQueueResponse getQueue(UUID roomId, String search, String status, String doctorRoom, UUID currentUserId) {
-        return getQueue(roomId, search, status, doctorRoom, currentUserId, false, true);
+        return getQueue(roomId, search, status, doctorRoom, currentUserId, true);
     }
 
     @Override
     @Transactional(readOnly = true)
     public TechnicianQueueResponse getQueueSummary(
             UUID roomId, String search, String status, String doctorRoom, UUID currentUserId) {
-        return getQueue(roomId, search, status, doctorRoom, currentUserId, false, false);
+        return getQueue(roomId, search, status, doctorRoom, currentUserId, false);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public TechnicianQueueResponse getDashboardQueue(UUID roomId, UUID currentUserId) {
-        return getQueue(roomId, null, "WAITING", null, currentUserId, true, false);
+    public DashboardLists getDashboardLists(UUID roomId, UUID currentUserId) {
+        QueueAccess access = queueAccess(currentUserId);
+        List<ParaclinicalOrderDetail> waiting = new ArrayList<>();
+        List<ParaclinicalOrderDetail> pending = new ArrayList<>();
+        var candidates = paraclinicalOrderDetailRepository.findByRoomIdAndStatusInOrderByQueueNumberAscNgaychidinhAsc(
+                roomId, List.of(ParaclinicalOrderDetailStatus.WAITING, ParaclinicalOrderDetailStatus.PENDING_RESULT));
+        for (var detail : candidates) {
+            if (detail.getStatus() == ParaclinicalOrderDetailStatus.WAITING) {
+                if (access.canShowWaitingOnDashboard(detail)) {
+                    waiting.add(detail);
+                }
+            } else if (access.canShowPendingResultOnDashboard(detail)) {
+                pending.add(detail);
+            }
+        }
+        List<ParaclinicalOrderDetail> visible = new ArrayList<>(waiting);
+        visible.addAll(pending);
+        DisplayData data = loadDisplayData(visible);
+        return new DashboardLists(
+                queueResponse(waiting, data, access, roomId, null, "WAITING", null, true, false, false),
+                pendingResponse(pending, data, access, roomId, null, null, null, true));
     }
 
-    private TechnicianQueueResponse getQueue(UUID roomId, String search, String status, String doctorRoom,
-                                              UUID currentUserId, boolean dashboard, boolean includeClinicalDetails) {
-        validateFilters(search, status, QUEUE_STATUSES);
-        UUID targetRoomId = roomId;
-        if (targetRoomId == null) {
-            List<TechnicianRoomResponse> userRooms = getTechnicianRooms(currentUserId);
-            if (userRooms.isEmpty()) {
-                return new TechnicianQueueResponse(
-                        new TechnicianQueueStatsResponse(0, 0, 0, 0),
-                        Collections.emptyList(),
-                        false
-                );
-            }
-            targetRoomId = userRooms.getFirst().id();
-        }
+    private record DisplayData(Map<UUID, MedicalService> services, Map<UUID, MedicalRecord> records,
+                               Map<UUID, Visit> visits, Map<UUID, Patient> patients, Map<UUID, StaffAccount> doctors) {}
 
-        QueueAccess access = queueAccess(currentUserId);
-        boolean canManage = access.canManageRoom(targetRoomId);
-        boolean hasWorkOutsideQueue = access.isTechnician()
-                && paraclinicalOrderDetailRepository.findQueueWorkForTechnician(
-                        List.of(targetRoomId), currentUserId, List.of(
-                                ParaclinicalOrderDetailStatus.PENDING_PAYMENT, ParaclinicalOrderDetailStatus.PENDING_RESULT))
-                        .stream().anyMatch(access::hasOwnWork);
-        LocalDate today = LocalDate.now(clock.withZone(CLINIC_ZONE));
-        Instant startOfDay = today.atStartOfDay(CLINIC_ZONE).toInstant();
-
-        // lay chi dinh da thanh toan
-        List<ParaclinicalOrderDetail> candidates = dashboard
-                ? paraclinicalOrderDetailRepository.findByRoomIdAndStatusOrderByQueueNumberAscNgaychidinhAsc(
-                        targetRoomId, ParaclinicalOrderDetailStatus.WAITING)
-                : paraclinicalOrderDetailRepository.findQueueDetails(targetRoomId, startOfDay);
-        List<ParaclinicalOrderDetail> details = candidates.stream()
-                .filter(dashboard ? access::canShowWaitingOnDashboard : access::canView).toList();
-
+    private DisplayData loadDisplayData(List<ParaclinicalOrderDetail> details) {
         if (details.isEmpty()) {
-            return new TechnicianQueueResponse(
-                    new TechnicianQueueStatsResponse(0, 0, 0, 0),
-                    Collections.emptyList(),
-                    canManage,
-                    hasWorkOutsideQueue
-            );
+            return new DisplayData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
         }
-
         Set<UUID> serviceIds = details.stream().map(ParaclinicalOrderDetail::getServiceId).collect(Collectors.toSet());
         Set<UUID> recordIds = details.stream().map(d -> d.getOrder().getMedicalRecordId()).collect(Collectors.toSet());
 
@@ -380,7 +361,48 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         Set<UUID> doctorAccountIds = details.stream().map(d -> d.getOrder().getDoctorAccountId()).collect(Collectors.toSet());
         Map<UUID, StaffAccount> doctorMap = staffAccountRepository.findAllById(doctorAccountIds).stream()
                 .collect(Collectors.toMap(StaffAccount::getId, Function.identity()));
+        return new DisplayData(serviceMap, recordMap, visitMap, patientMap, doctorMap);
+    }
 
+    private TechnicianQueueResponse getQueue(UUID roomId, String search, String status, String doctorRoom,
+                                              UUID currentUserId, boolean includeClinicalDetails) {
+        validateFilters(search, status, QUEUE_STATUSES);
+        UUID targetRoomId = roomId;
+        if (targetRoomId == null) {
+            List<TechnicianRoomResponse> userRooms = getTechnicianRooms(currentUserId);
+            if (userRooms.isEmpty()) {
+                return new TechnicianQueueResponse(
+                        new TechnicianQueueStatsResponse(0, 0, 0, 0),
+                        Collections.emptyList(),
+                        false
+                );
+            }
+            targetRoomId = userRooms.getFirst().id();
+        }
+
+        QueueAccess access = queueAccess(currentUserId);
+        boolean canManage = access.canManageRoom(targetRoomId);
+        boolean hasWorkOutsideQueue = access.isTechnician()
+                && paraclinicalOrderDetailRepository.findQueueWorkForTechnician(
+                        List.of(targetRoomId), canManage ? List.of(targetRoomId) : List.of(), currentUserId, List.of(
+                                ParaclinicalOrderDetailStatus.PENDING_PAYMENT, ParaclinicalOrderDetailStatus.PENDING_RESULT))
+                        .stream().anyMatch(access::hasOwnWork);
+        Instant startOfDay = LocalDate.now(clock.withZone(CLINIC_ZONE)).atStartOfDay(CLINIC_ZONE).toInstant();
+        var details = paraclinicalOrderDetailRepository.findQueueDetails(targetRoomId, startOfDay)
+                .stream().filter(access::canView).toList();
+        return queueResponse(details, loadDisplayData(details), access, targetRoomId, search, status, doctorRoom,
+                false, includeClinicalDetails, hasWorkOutsideQueue);
+    }
+
+    private TechnicianQueueResponse queueResponse(List<ParaclinicalOrderDetail> details, DisplayData data,
+            QueueAccess access, UUID targetRoomId, String search, String status, String doctorRoom,
+            boolean dashboard, boolean includeClinicalDetails, boolean hasWorkOutsideQueue) {
+        boolean canManage = access.canManageRoom(targetRoomId);
+        if (details.isEmpty()) {
+            return new TechnicianQueueResponse(new TechnicianQueueStatsResponse(0, 0, 0, 0),
+                    List.of(), canManage, hasWorkOutsideQueue);
+        }
+        LocalDate today = LocalDate.ofInstant(access.now, CLINIC_ZONE);
         Map<UUID, List<ParaclinicalOrderDetail>> siblingOrdersMap = Map.of();
         if (includeClinicalDetails) {
             Set<UUID> orderIds = details.stream().map(d -> d.getOrder().getId()).collect(Collectors.toSet());
@@ -406,22 +428,22 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
 
         // Tối ưu hóa: Batch fetch tất cả thông tin lâm sàng, tiền sử và y lệnh liên quan tránh lỗi N+1 truy vấn
         Map<UUID, ClinicalExamination> examMap = !includeClinicalDetails ? Map.of() :
-                clinicalExaminationRepository.findByMedicalRecordIdIn(recordIds).stream()
+                clinicalExaminationRepository.findByMedicalRecordIdIn(data.records().keySet()).stream()
                         .collect(Collectors.toMap(ClinicalExamination::getMedicalRecordId, Function.identity(), (a, b) -> a));
 
-        Map<UUID, List<MedicalHistory>> historiesMap = !includeClinicalDetails || patientIds.isEmpty() ? Map.of() :
-                medicalHistoryRepository.findByPatientIdInOrderByCreatedAtAsc(patientIds).stream()
+        Map<UUID, List<MedicalHistory>> historiesMap = !includeClinicalDetails || data.patients().keySet().isEmpty() ? Map.of() :
+                medicalHistoryRepository.findByPatientIdInOrderByCreatedAtAsc(data.patients().keySet()).stream()
                         .collect(Collectors.groupingBy(MedicalHistory::getPatientId));
 
         List<TechnicianQueueItemResponse> allItems = new ArrayList<>();
         for (ParaclinicalOrderDetail detail : details) {
             allItems.add(mapToItemResponse(
                     detail,
-                    serviceMap.get(detail.getServiceId()),
-                    recordMap.get(detail.getOrder().getMedicalRecordId()),
-                    visitMap,
-                    patientMap,
-                    doctorMap.get(detail.getOrder().getDoctorAccountId()),
+                    data.services().get(detail.getServiceId()),
+                    data.records().get(detail.getOrder().getMedicalRecordId()),
+                    data.visits(),
+                    data.patients(),
+                    data.doctors().get(detail.getOrder().getDoctorAccountId()),
                     allRoomsMap,
                     examMap,
                     historiesMap,
@@ -543,17 +565,6 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
     @Transactional(readOnly = true)
     public TechnicianPendingResultResponse getPendingResults(
             UUID roomId, String search, String status, String doctorRoom, UUID currentUserId) {
-        return getPendingResults(roomId, search, status, doctorRoom, currentUserId, false);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public TechnicianPendingResultResponse getDashboardPendingResults(UUID roomId, UUID currentUserId) {
-        return getPendingResults(roomId, null, null, null, currentUserId, true);
-    }
-
-    private TechnicianPendingResultResponse getPendingResults(
-            UUID roomId, String search, String status, String doctorRoom, UUID currentUserId, boolean dashboard) {
         validateFilters(search, status, PENDING_RESULT_STATUSES);
         UUID targetRoomId = roomId;
         if (targetRoomId == null) {
@@ -569,43 +580,20 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         }
 
         QueueAccess access = queueAccess(currentUserId);
-        boolean canManage = access.canManageRoom(targetRoomId);
-        LocalDate today = LocalDate.now(clock.withZone(CLINIC_ZONE));
-        Instant now = clock.instant();
+        var details = paraclinicalOrderDetailRepository.findPendingResultsByRoom(targetRoomId)
+                .stream().filter(access::canView).toList();
+        return pendingResponse(details, loadDisplayData(details), access, targetRoomId, search, status, doctorRoom, false);
+    }
 
-        List<ParaclinicalOrderDetail> details = paraclinicalOrderDetailRepository.findPendingResultsByRoom(targetRoomId)
-                .stream().filter(dashboard ? access::canShowPendingResultOnDashboard : access::canView).toList();
-
+    private TechnicianPendingResultResponse pendingResponse(List<ParaclinicalOrderDetail> details, DisplayData data,
+            QueueAccess access, UUID roomId, String search, String status, String doctorRoom, boolean dashboard) {
+        boolean canManage = access.canManageRoom(roomId);
         if (details.isEmpty()) {
-            return new TechnicianPendingResultResponse(
-                    new TechnicianPendingStatsResponse(0, 0, 0, 0),
-                    Collections.emptyList(),
-                    canManage
-            );
+            return new TechnicianPendingResultResponse(new TechnicianPendingStatsResponse(0, 0, 0, 0), List.of(), canManage);
         }
-
+        Instant now = access.now;
+        LocalDate today = LocalDate.ofInstant(now, CLINIC_ZONE);
         List<UUID> detailIds = details.stream().map(ParaclinicalOrderDetail::getId).toList();
-        Set<UUID> serviceIds = details.stream().map(ParaclinicalOrderDetail::getServiceId).collect(Collectors.toSet());
-        Set<UUID> recordIds = details.stream().map(d -> d.getOrder().getMedicalRecordId()).collect(Collectors.toSet());
-
-        Map<UUID, MedicalService> serviceMap = medicalServiceRepository.findAllById(serviceIds).stream()
-                .collect(Collectors.toMap(MedicalService::getId, Function.identity()));
-
-        Map<UUID, MedicalRecord> recordMap = medicalRecordRepository.findAllById(recordIds).stream()
-                .collect(Collectors.toMap(MedicalRecord::getId, Function.identity()));
-
-        Set<UUID> visitIds = recordMap.values().stream().map(MedicalRecord::getVisitId).collect(Collectors.toSet());
-        Map<UUID, Visit> visitMap = visitRepository.findAllById(visitIds).stream()
-                .collect(Collectors.toMap(Visit::getId, Function.identity()));
-
-        Set<UUID> patientIds = visitMap.values().stream().map(Visit::getPatientId).collect(Collectors.toSet());
-        Map<UUID, Patient> patientMap = patientRepository.findAllById(patientIds).stream()
-                .collect(Collectors.toMap(Patient::getId, Function.identity()));
-
-        Set<UUID> doctorAccountIds = details.stream().map(d -> d.getOrder().getDoctorAccountId()).collect(Collectors.toSet());
-        Map<UUID, StaffAccount> doctorMap = staffAccountRepository.findAllById(doctorAccountIds).stream()
-                .collect(Collectors.toMap(StaffAccount::getId, Function.identity()));
-
         // Tra cứu bản nháp kết quả
         Set<UUID> draftDetailIds = new HashSet<>(imagingResultRepository.findDraftDetailIds(detailIds));
         draftDetailIds.addAll(labResultRepository.findDraftDetailIds(detailIds));
@@ -613,11 +601,11 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         List<TechnicianPendingItemResponse> allItems = new ArrayList<>();
         for (ParaclinicalOrderDetail detail : details) {
             ParaclinicalOrder order = detail.getOrder();
-            MedicalRecord record = recordMap.get(order.getMedicalRecordId());
-            Visit visit = record != null ? visitMap.get(record.getVisitId()) : null;
-            Patient patient = visit != null ? patientMap.get(visit.getPatientId()) : null;
-            MedicalService service = serviceMap.get(detail.getServiceId());
-            StaffAccount doctor = doctorMap.get(order.getDoctorAccountId());
+            MedicalRecord record = data.records().get(order.getMedicalRecordId());
+            Visit visit = record != null ? data.visits().get(record.getVisitId()) : null;
+            Patient patient = visit != null ? data.patients().get(visit.getPatientId()) : null;
+            MedicalService service = data.services().get(detail.getServiceId());
+            StaffAccount doctor = data.doctors().get(order.getDoctorAccountId());
 
             boolean isPriority = visit != null && visit.isPriority();
             String priority = isPriority ? "PRIORITY" : "NORMAL";
@@ -675,7 +663,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                     completedAtTime,
                     completedMinutesAgo,
                     itemStatus,
-                    detail.awaitsResultFrom(currentUserId)
+                    detail.awaitsResultFrom(access.staffId)
             ));
         }
 
@@ -900,8 +888,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
             return false;
         }
         QueueAccess access = queueAccess(staffId);
-        return access.role == Role.ADMIN
-                || (access.isTechnician() && (access.canManageRoom(roomId) || access.canObserveRoom(roomId)));
+        return access.isTechnician() && (access.canManageRoom(roomId) || access.canObserveRoom(roomId));
     }
 
     private static void validateCompletedFilters(String search, LocalDate from, LocalDate to, int page, int size) {
@@ -1331,7 +1318,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
 
         private boolean canManageRoom(UUID roomId) {
             if (roomId == null || !isTechnician()) {
-                return roomId != null && role == Role.ADMIN;
+                return false;
             }
             return roomPermissions.computeIfAbsent(roomId, room -> {
                 LocalDate today = LocalDate.ofInstant(now, CLINIC_ZONE);
@@ -1452,9 +1439,6 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         }
 
         private boolean canView(ParaclinicalOrderDetail detail) {
-            if (role == Role.ADMIN) {
-                return true;
-            }
             if (!isTechnician()) {
                 return false;
             }
@@ -1475,14 +1459,10 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         }
 
         private boolean canShowPendingResultOnDashboard(ParaclinicalOrderDetail detail) {
-            return role == Role.ADMIN
-                    || (isTechnician() && (detail.awaitsResultFrom(staffId) || canObserveRoom(detail.getRoomId())));
+            return isTechnician() && (detail.awaitsResultFrom(staffId) || canObserveRoom(detail.getRoomId()));
         }
 
         private boolean canManage(ParaclinicalOrderDetail detail) {
-            if (role == Role.ADMIN) {
-                return true;
-            }
             if (!isTechnician()) {
                 return false;
             }

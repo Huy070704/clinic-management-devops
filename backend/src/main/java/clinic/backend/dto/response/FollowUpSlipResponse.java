@@ -34,7 +34,8 @@ public record FollowUpSlipResponse(
         String doctorName
 ) {
 
-    public record Facility(String name, String address, String phone) {
+    /** {@code licenseNumber} is the facility's operating licence number, printed as "Số:" (team decision, 30/11/2026). */
+    public record Facility(String name, String address, String phone, String licenseNumber) {
     }
 
     /** {@code gender} is "Nam", "Nữ" or null. */

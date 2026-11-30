@@ -58,9 +58,9 @@ public class TechnicianDashboardServiceImpl implements TechnicianDashboardServic
             return new TechnicianDashboardResponse(null, false, Stats.empty(), List.of(), List.of());
         }
 
-        TechnicianQueueResponse queue = technicianQueueService.getDashboardQueue(room.id(), currentUserId);
-        TechnicianPendingResultResponse pending =
-                technicianQueueService.getDashboardPendingResults(room.id(), currentUserId);
+        var lists = technicianQueueService.getDashboardLists(room.id(), currentUserId);
+        TechnicianQueueResponse queue = lists.queue();
+        TechnicianPendingResultResponse pending = lists.pendingResults();
         Instant startOfDay = today.atStartOfDay(CLINIC_ZONE).toInstant();
         long completedToday = paraclinicalOrderDetailRepository.countCompletedSince(room.id(), startOfDay, currentUserId);
 
@@ -99,7 +99,7 @@ public class TechnicianDashboardServiceImpl implements TechnicianDashboardServic
         for (T item : items) {
             String key = keyExtractor.apply(item);
             if (seenGroups.size() >= maxGroups && !seenGroups.contains(key)) {
-                break;
+                continue;
             }
             seenGroups.add(key);
             result.add(item);
