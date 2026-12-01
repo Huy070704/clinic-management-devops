@@ -49,10 +49,30 @@ async function fillAdult(user, { phone = '0901234567', passport = 'C7654323' } =
     await paste(user, screen.getByLabelText(/^Tỉnh\/thành phố/), 'Thành phố Hà Nội');
     await paste(user, screen.getByLabelText(/^Xã\/phường/), 'Phường Ba Đình');
     if (phone) await user.type(screen.getByLabelText(/^Số điện thoại\s*\*?$/), phone);
-    if (passport) await user.type(screen.getByLabelText('Số hộ chiếu'), passport);
+    if (passport) await user.type(screen.getByLabelText(/^Số hộ chiếu\s*\*?$/), passport);
 }
 
 describe('ReceptionistCreatePatientPage (UC-37)', () => {
+    it('marks the identification fields as required from 14 years old (BR-12, BR-83)', async () => {
+        const user = userEvent.setup();
+        renderPage({ possibleDuplicates: vi.fn(), create: vi.fn() });
+        const citizenLabel = () => screen.getByText('CCCD', { selector: 'label' });
+        const passportLabel = () => screen.getByText('Số hộ chiếu', { selector: 'label' });
+
+        expect(citizenLabel()).not.toHaveTextContent('*');
+        expect(passportLabel()).not.toHaveTextContent('*');
+
+        await user.type(screen.getByLabelText(/Ngày sinh/), '1990-01-01');
+        expect(citizenLabel()).toHaveTextContent('*');
+        expect(passportLabel()).toHaveTextContent('*');
+        expect(screen.getByLabelText(/^Số hộ chiếu\s*\*?$/)).toHaveAttribute('placeholder', 'Hoặc nhập CCCD');
+
+        await user.selectOptions(screen.getByLabelText(/^Nghề nghiệp/), 'Ngoại kiều');
+        expect(screen.getByLabelText(/^CCCD\s*\*?$/)).toBeDisabled();
+        expect(citizenLabel()).not.toHaveTextContent('*');
+        expect(passportLabel()).toHaveTextContent('*');
+    });
+
     it('returns to patient management from the create-page breadcrumb', async () => {
         const user = userEvent.setup();
         renderPage({ possibleDuplicates: vi.fn(), create: vi.fn() });
@@ -98,11 +118,11 @@ describe('ReceptionistCreatePatientPage (UC-37)', () => {
         renderPage(patientApi);
 
         await fillAdult(user, { phone: '' });
-        await user.type(screen.getByLabelText('CCCD'), '123');
+        await user.type(screen.getByLabelText(/^CCCD\s*\*?$/), '123');
         await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }));
 
         expect(screen.getByLabelText(/^Số điện thoại\s*\*?$/)).toHaveAccessibleDescription(FIELD_MSG.REQUIRED);
-        expect(screen.getByLabelText('CCCD')).toHaveAccessibleDescription(FIELD_MSG.INVALID_FORMAT);
+        expect(screen.getByLabelText(/^CCCD\s*\*?$/)).toHaveAccessibleDescription(FIELD_MSG.INVALID_FORMAT);
         expect(patientApi.create).not.toHaveBeenCalled();
     });
 
@@ -120,7 +140,7 @@ describe('ReceptionistCreatePatientPage (UC-37)', () => {
         expect(screen.getByText(FIELD_MSG.IDENTIFICATION_REQUIRED)).toBeInTheDocument();
         expect(patientApi.create).not.toHaveBeenCalled();
 
-        await user.type(screen.getByLabelText('Số hộ chiếu'), 'C7654323');
+        await user.type(screen.getByLabelText(/^Số hộ chiếu\s*\*?$/), 'C7654323');
         expect(screen.queryByText(FIELD_MSG.IDENTIFICATION_REQUIRED)).not.toBeInTheDocument();
         await user.click(save);
 
@@ -174,7 +194,7 @@ describe('ReceptionistCreatePatientPage (UC-37)', () => {
         await paste(user, screen.getByLabelText(/^Địa chỉ\s*\*?$/), '12 Lê Lợi');
         await user.selectOptions(screen.getByLabelText(/^Nghề nghiệp/), 'Công nhân');
         await user.type(screen.getByLabelText(/^Số điện thoại\s*\*?$/), '0901234567');
-        await user.type(screen.getByLabelText('CCCD'), '012345678901');
+        await user.type(screen.getByLabelText(/^CCCD\s*\*?$/), '012345678901');
         await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }));
 
         expect(await screen.findByText('Hồ sơ p-11')).toBeInTheDocument();

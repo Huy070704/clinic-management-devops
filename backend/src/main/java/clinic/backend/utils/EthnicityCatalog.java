@@ -2,6 +2,7 @@ package clinic.backend.utils;
 
 import java.util.Optional;
 
+// UC-37 buoc 2, UC-38: danh muc dan toc (BR-86, BR-46)
 /**
  * Vietnamese ethnic groups and their 2-digit codes as published by the General Statistics Office
  * (nso.gov.vn, "Các dân tộc Việt Nam"), used for {@code dantoc_ma} (CV 365).
@@ -25,9 +26,11 @@ public final class EthnicityCatalog {
             // name saved before the official spelling was used
             .alias("Khmer", "05");
 
+    // lop tien ich, khong tao doi tuong
     private EthnicityCatalog() {
     }
 
+    // UC-37, UC-38: tra ma dan toc theo ten (BR-86)
     /** The code for a listed name, ignoring case and extra spaces; empty for a name outside the list. */
     public static Optional<String> codeOf(String name) {
         return CATALOG.codeOf(name);

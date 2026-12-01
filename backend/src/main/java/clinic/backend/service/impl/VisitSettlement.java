@@ -14,6 +14,7 @@ import clinic.backend.repository.VisitRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+// UC-69, UC-71: luot BHYT thu 1 lan cac phieu cho thu sau ket luan (BR-15, BR-26, BR-27)
 /**
  * Luot BHYT thu 1 lan cuoi cung: khi thu 1 phieu cho thu cua luot BHYT (tien mat / chuyen khoan / PayOS) thi thu luon
  * cac phieu cho thu con lai cua luot do (phi kham + cac phieu CLS). Moi phieu van giu so bien lai rieng; so tien thu
@@ -26,6 +27,7 @@ public class VisitSettlement {
     private final PaymentRepository paymentRepository;
     private final VisitRepository visitRepository;
 
+    // UC-71 buoc 7: cac phieu cho thu khac cua cung luot BHYT (BR-15)
     /** Cac phieu cho thu khac cua cung luot BHYT (khong gom {@code payment}); luot dich vu thi rong. */
     public List<Payment> companions(Payment payment) {
         Visit visit = visitRepository.findById(payment.getVisitId()).orElse(null);
@@ -45,6 +47,7 @@ public class VisitSettlement {
                 .toList();
     }
 
+    // UC-69 buoc 2, UC-71 buoc 2: so tien thu chung ca luot BHYT (BR-27)
     /** So tien thu 1 lan: phieu nay + cac phieu cho thu khac cua luot BHYT. */
     public BigDecimal collectAmount(Payment payment) {
         return total(payment, companions(payment));

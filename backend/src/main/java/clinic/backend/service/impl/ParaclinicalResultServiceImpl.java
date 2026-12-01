@@ -83,6 +83,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+// UC-67 nhap / gui ket qua CLS, UC-68 in phieu ket qua (BR-29, BR-102 -> BR-105)
 // UC-67 nhap ket qua CLS + UC-68 ghi nhan in phieu
 // KTV nhap tay, chi KTV thuc hien duoc sua, gui roi thi khoa (BR-29)
 @Slf4j
@@ -124,6 +125,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // UC-67 buoc 1-2: mo phieu nhap ket qua cua 1 dich vu
     // [UC-67 buoc 2-17] MO PHIEU: tai phieu ket qua de xem / nhap (GET /paraclinical-results/{id})
     @Override
     @Transactional(readOnly = true)
@@ -140,6 +142,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         throw new AppException(ErrorCode.ACCESS_DENIED);
     }
 
+    // UC-55: bac si xem ket qua da gui (chi doc)
     @Override
     @Transactional(readOnly = true)
     // bac si xem ket qua da gui (chi xem)
@@ -156,6 +159,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return toResponse(context, doctorAccountId, false);
     }
 
+    // UC-67 AF-01: luu nhap, khong khoa ket qua
     // [UC-67 buoc 24-25] LUU NHAP: luu do dang, khong bat nhap du, sua lai duoc (PUT .../draft)
     @Override
     @Transactional
@@ -169,6 +173,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return toResponse(load(orderDetailId), technicianAccountId);
     }
 
+    // UC-67 buoc 5-10: kiem tra, khoa ket qua, dich vu hoan thanh, du ket qua thi luot cho ket luan (BR-28, BR-29)
     // [UC-67 buoc 26-51] GUI KET QUA: kiem tra du -> luu + khoa -> dich vu hoan thanh -> (xong het) luot cho ket luan
     @Override
     @Transactional
@@ -192,6 +197,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return toResponse(load(orderDetailId), technicianAccountId);
     }
 
+    // UC-68: chi in ket qua da gui, tang so lan in, tu lan 2 la ban sao (BR-29)
     // [UC-68] GHI NHAN IN PHIEU: chi in ket qua da gui, chi KTV thuc hien; tang so lan in + ghi log PRINT
     @Override
     @Transactional
@@ -224,6 +230,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return toResponse(load(orderDetailId), technicianAccountId);
     }
 
+    // UC-67 buoc 3-4: tai anh ket qua len Cloudinary (BR-105)
     // tai anh len (UC-67): kiem tra -> day len Cloudinary -> luu link vao DB
     @Override
     @Transactional
@@ -272,6 +279,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return toResponse(load(orderDetailId), technicianAccountId);
     }
 
+    // UC-67 buoc 3: xoa anh khi ket qua chua gui (BR-105)
     // xoa anh (UC-67): chi khi ket qua chua gui
     @Override
     @Transactional
@@ -296,6 +304,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return toResponse(load(orderDetailId), technicianAccountId);
     }
 
+    // UC-67 buoc 4: kiem tra noi dung tep la JPG / PNG that (BR-105)
     // chi nhan JPG / PNG: kiem ca content type lan noi dung file (magic bytes)
     private static String imageType(String contentType, byte[] content) {
         if (content == null || content.length == 0) {
@@ -314,6 +323,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         throw new AppException(ErrorCode.RESULT_IMAGE_INVALID, Map.of("file", "TYPE"));
     }
 
+    // UC-67 buoc 4: ten tep an toan khi luu
     // lay ten file (bo duong dan), toi da 255 ky tu
     private static String safeFileName(String fileName) {
         String name = fileName == null ? "" : fileName.replace('\\', '/');
@@ -321,11 +331,13 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return name.isEmpty() ? "anh" : trimTo(name, 255);
     }
 
+    // UC-67: cat chuoi theo do dai toi da
     private static String trimTo(String text, int max) {
         String value = trim(text);
         return value == null || value.length() <= max ? value : value.substring(0, max);
     }
 
+    // UC-67 buoc 4: ma bam SHA-256 cua anh
     // ma bam noi dung anh
     private static String sha256(byte[] content) {
         try {
@@ -336,6 +348,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         }
     }
 
+    // UC-67: lay public id Cloudinary tu link anh (de xoa anh)
     // link Cloudinary .../image/upload/v123/<public_id>.png -> <public_id>
     static String publicIdOf(String url) {
         String path = url.substring(url.indexOf("/upload/") + "/upload/".length());
@@ -344,6 +357,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return dot > 0 ? path.substring(0, dot) : path;
     }
 
+    // UC-67: chi chay viec Cloudinary sau khi luu DB thanh cong
     // chay sau khi transaction commit thanh cong
     private static void afterCommit(Runnable action) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -358,6 +372,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         });
     }
 
+    // UC-67: luu DB loi thi xoa anh vua tai len Cloudinary
     // chay khi transaction bi rollback (vd xoa anh vua up)
     private void afterRollback(Runnable action) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -379,6 +394,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
 
     // ---- tai du lieu -------------------------------------------------------------------------------------------
 
+    // UC-67, UC-68: du lieu cua 1 dich vu (chi dinh, phieu, dich vu, luot kham, ket qua)
     // goi du lieu dung chung cho 1 phieu: chi tiet chi dinh, phieu, dich vu, mau phieu, luot kham, benh nhan
     private record Context(ParaclinicalOrderDetail detail, ParaclinicalOrder order, MedicalService service,
                            ResultForm form, Optional<Visit> visit, Optional<Patient> patient) {
@@ -392,16 +408,19 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         }
     }
 
+    // UC-67, UC-68: tai du lieu theo id chi tiet chi dinh
     // tai Context tu id chi tiet chi dinh: dich vu, phieu chi dinh, luot kham, benh nhan (khong co -> loi 404)
     private Context load(UUID orderDetailId) {
         return load(findDetail(orderDetailId));
     }
 
+    // UC-67, UC-68: chi tiet chi dinh khong ton tai thi bao loi
     private ParaclinicalOrderDetail findDetail(UUID orderDetailId) {
         return orderDetailRepository.findById(orderDetailId)
                 .orElseThrow(() -> new AppException(ErrorCode.PARACLINICAL_SERVICE_NOT_FOUND));
     }
 
+    // UC-67, UC-68: tai du lieu cua 1 chi tiet chi dinh
     private Context load(ParaclinicalOrderDetail detail) {
         MedicalService service = medicalServiceRepository.findById(detail.getServiceId())
                 .orElseThrow(() -> new AppException(ErrorCode.SERVICE_NOT_FOUND));
@@ -412,6 +431,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return new Context(detail, order, service, resultFormOf(service), visit, patient);
     }
 
+    // UC-67 buoc 2: chon loai phieu theo dich vu (xet nghiem, X-quang, CT, MRI, sieu am, noi soi, dien tim)
     // TBD: danh muc dich vu chua co truong mau phieu nen chon theo loai + ten dich vu
     // chon MAU PHIEU theo loai dich vu: xet nghiem / sieu am / noi soi / dien tim / MRI / CT / X-quang (theo ten)
     static ResultForm resultFormOf(MedicalService service) {
@@ -437,6 +457,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return ResultForm.XRAY;
     }
 
+    // UC-67 buoc 2: bo dau tieng Viet de so ten dich vu
     // chuyen chu thuong + bo dau tieng Viet de so tu khoa trong ten dich vu ("Sieu am" -> "sieu am")
     private static String fold(String text) {
         String lower = text == null ? "" : text.toLowerCase(Locale.ROOT).replace('đ', 'd');
@@ -445,6 +466,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
 
     // ---- quy tac -----------------------------------------------------------------------------------------------
 
+    // UC-67 buoc 6: chua gui, dung KTV thuc hien, dich vu dang cho ket qua (BR-29)
     // KIEM TRA QUYEN SUA (buoc 29-37): chua gui (BR-29), dung KTV thuc hien, dich vu dang cho ket qua
     private void requireEditableBy(Context context, UUID technicianAccountId) {
         ParaclinicalOrderDetail detail = context.detail();
@@ -457,12 +479,14 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         }
     }
 
+    // UC-67, UC-68: chi KTV thuc hien dich vu (BR-29)
     private static void requirePerformer(ParaclinicalOrderDetail detail, UUID technicianAccountId) {
         if (!technicianAccountId.equals(detail.getPerformerAccountId())) {
             throw new AppException(ErrorCode.ACCESS_DENIED);
         }
     }
 
+    // UC-67, UC-68: ket qua da gui chua (BR-29)
     // ket qua cua dich vu nay da GUI chua (tim trong bang xet nghiem hoac hinh anh)
     private boolean isSubmitted(Context context) {
         UUID detailId = context.detail().getId();
@@ -471,6 +495,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                 : imagingResultRepository.findByOrderDetailId(detailId).map(ImagingResult::isSubmitted).orElse(false);
     }
 
+    // UC-67 buoc 6: noi soi, sieu am phai co it nhat 1 anh (BR-105)
     // ket qua hinh anh cua dich vu nay da co anh tai len chua
     private boolean hasImages(Context context) {
         return imagingResultRepository.findByOrderDetailId(context.detail().getId())
@@ -478,6 +503,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                 .orElse(false);
     }
 
+    // UC-67 buoc 6: kiem tra truoc khi gui (BR-102, BR-103, BR-104, BR-105)
     // KIEM TRA DU LIEU KHI GUI (buoc 38-40): chi so bat buoc, so hop le, mo ta, ky thuat (CT/MRI), ket luan
     private void validateForSubmit(Context context, SaveParaclinicalResultRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
@@ -523,6 +549,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         }
     }
 
+    // UC-67 buoc 6 (EF-03): may phai thuoc phong va dung loai
     // KIEM TRA MAY (buoc 41-43): may phai thuoc phong + dung loai, sai -> INSTRUMENT_UNAVAILABLE; khong chon -> rong
     private Optional<ParaclinicalInstrument> instrumentFor(Context context, UUID instrumentId) {
         if (instrumentId == null) {
@@ -537,6 +564,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
 
     // ---- ghi du lieu -------------------------------------------------------------------------------------------
 
+    // UC-67 buoc 9 / AF-01: luu ket qua (dung chung luu nhap va gui; BR-104 gio nhan mau)
     // [UC-67 buoc 44] LUU KET QUA: dung chung nhap (submit=false) va gui (submit=true); chua co thi tao, co roi thi sua
     private void record(Context context, UUID technicianAccountId, SaveParaclinicalResultRequest request,
                         boolean submit, Instant now) {
@@ -594,6 +622,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         }
     }
 
+    // UC-67 buoc 3: gia tri tung chi so xet nghiem kem danh gia (BR-103, BR-133)
     // doi gia tri KTV nhap thanh danh sach chi so xet nghiem de luu (kem don vi, khoang tham chieu, cao/thap, may)
     private List<LabResultItem.Value> labValues(Context context, SaveParaclinicalResultRequest request,
                                                 UUID instrumentId, String instrumentName) {
@@ -619,6 +648,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return rows;
     }
 
+    // UC-67: luu cac muc mo ta dang JSON
     // gom cac muc mo ta (gan, than, lach...) thanh 1 chuoi JSON de luu vao 1 cot
     private String sectionsJson(Map<String, String> sections) {
         if (sections == null || sections.isEmpty()) {
@@ -631,6 +661,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         }
     }
 
+    // UC-67: doc lai cac muc mo ta tu JSON
     // doc nguoc chuoi JSON cac muc mo ta ra Map de tra ve FE
     private Map<String, String> sectionsOf(String json) {
         if (json == null || json.isBlank()) {
@@ -643,6 +674,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         }
     }
 
+    // UC-67, UC-68: ghi nhat ky gui / in ket qua (BR-42)
     // ghi log thao tac tren chi dinh (SAVE_RESULT_DRAFT / SUBMIT_RESULT) vao audit_logs
     private void audit(UUID actor, ParaclinicalOrderDetail detail, String action, Instant now) {
         Map<String, Object> values = new LinkedHashMap<>();
@@ -654,10 +686,12 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
 
     // ---- chi so xet nghiem va khoang tham chieu ----------------------------------------------------------------
 
+    // UC-67 buoc 2: 1 dong chi so xet nghiem cua dich vu
     // 1 dong chi so xet nghiem: lien ket dich vu-chi so, chi so, khoang tham chieu ap dung
     private record LabRow(ServiceLabParameter link, LabParameter parameter, LabReferenceRange range) {
     }
 
+    // UC-67 buoc 2: cac chi so cua dich vu xet nghiem (BR-132)
     // lay cac chi so cua dich vu xet nghiem + khoang tham chieu hop voi benh nhan (truy van theo lo)
     private List<LabRow> labRows(Context context) {
         List<ServiceLabParameter> links = serviceLabParameterRepository
@@ -679,6 +713,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                 .toList();
     }
 
+    // UC-67 buoc 2: khoang tham chieu theo gioi tinh va tuoi benh nhan
     // chon KHOANG THAM CHIEU dung: con hieu luc ngay chi dinh, dung gioi tinh + tuoi; cu the nhat duoc chon
     private static LabReferenceRange rangeFor(List<LabReferenceRange> ranges, LocalDate onDate, Optional<Patient> patient) {
         Short sex = patient.map(found -> (short) found.getGioitinh()).orElse(null);
@@ -697,6 +732,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                 .orElse(null);
     }
 
+    // UC-67 buoc 2: goi y danh gia Thap / Cao / Bat thuong (BR-133)
     // DANH GIA KET QUA: NORMAL / LOW (thap) / HIGH (cao) / ABNORMAL (dinh tinh bat thuong) so voi khoang tham chieu
     static String interpret(LabParameter parameter, LabReferenceRange range, String text) {
         if (range == null || text == null) {
@@ -724,6 +760,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return "NORMAL";
     }
 
+    // UC-67 buoc 6: doc gia tri so cua chi so xet nghiem (BR-103)
     // doi chuoi thanh so, nhan ca dau phay va dau cham ("6,2" hoac "6.2"); khong phai so -> null
     static BigDecimal parseNumber(String text) {
         if (text == null) {
@@ -733,6 +770,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return normalized.matches("-?\\d+(\\.\\d+)?") ? new BigDecimal(normalized) : null;
     }
 
+    // UC-67, UC-68: chu hien thi khoang tham chieu
     // chuyen khoang tham chieu thanh chu de in: "4 - 10", "< 5", "> 1", "Am tinh"...
     private static String referenceText(LabReferenceRange range) {
         if (range == null) {
@@ -747,6 +785,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         };
     }
 
+    // UC-67, UC-68: so hien thi khong co so 0 thua
     // in so gon, bo so 0 thua ("10.00" -> "10")
     private static String plain(BigDecimal value) {
         return value.stripTrailingZeros().toPlainString();
@@ -754,11 +793,13 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
 
     // ---- du lieu tra ve ----------------------------------------------------------------------------------------
 
+    // UC-67, UC-68: doi ket qua sang response
     // DUNG KET QUA TRA VE FE: thong tin phieu, benh nhan, chi so, ket qua da luu, may, cac tab cung dot, isPerformer
     private ParaclinicalResultResponse toResponse(Context context, UUID technicianAccountId) {
         return toResponse(context, technicianAccountId, true);
     }
 
+    // UC-67, UC-68: doi ket qua sang response (kem du lieu sua neu dang nhap)
     // forEditing = false: bac si chi xem, bo qua danh sach may va cac tab (bot 2 query)
     private ParaclinicalResultResponse toResponse(Context context, UUID technicianAccountId, boolean forEditing) {
         ParaclinicalOrderDetail detail = context.detail();
@@ -809,6 +850,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                 siblingServices);
     }
 
+    // UC-67, UC-68: phan ket qua xet nghiem
     // doi ket qua XET NGHIEM da luu thanh dang tra ve (gia tri + danh gia tung chi so)
     private ParaclinicalResultResponse.Result labResult(LabResult lab) {
         Map<String, String> values = new LinkedHashMap<>();
@@ -827,6 +869,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                 List.of());
     }
 
+    // UC-67, UC-68: phan ket qua CDHA, TDCN (BR-102)
     // doi ket qua HINH ANH da luu thanh dang tra ve (ky thuat, mo ta, cac muc, ket luan, de nghi...)
     private ParaclinicalResultResponse.Result imagingResult(ImagingResult imaging) {
         return new ParaclinicalResultResponse.Result(
@@ -840,6 +883,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                         .toList());
     }
 
+    // UC-67 buoc 2: 1 chi so xet nghiem tren form
     // doi 1 chi so + khoang tham chieu thanh dang tra ve FE (de FE tu to mau cao/thap khi nhap)
     private static ParaclinicalResultResponse.Parameter parameter(LabRow row) {
         LabReferenceRange range = row.range();
@@ -857,6 +901,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                 row.parameter().allowedValueList());
     }
 
+    // UC-68: nhom xet nghiem in tren phieu
     // tieu de khoi xet nghiem tren phieu (vd "HUYET HOC"); hinh anh thi khong co
     private String sectionOf(Context context, List<LabRow> rows) {
         if (!context.isLab()) {
@@ -869,6 +914,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                         .orElse("XÉT NGHIỆM"));
     }
 
+    // UC-67 buoc 2, UC-68: thong tin benh nhan tren phieu
     // thong tin benh nhan in tren phieu: ma BN, ho ten, tuoi (tinh den ngay chi dinh), gioi tinh, BHYT/dich vu
     private ParaclinicalResultResponse.Patient patient(Context context) {
         return context.patient().map(found -> {
@@ -889,12 +935,14 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         }).orElse(null);
     }
 
+    // UC-67, UC-68: sang loc MRI bac si ghi luc chi dinh (UC-49)
     // phieu MRI: cau hoi sang loc (co kim loai trong nguoi khong, ket qua truoc do)
     private static ParaclinicalResultResponse.Screening screening(ParaclinicalOrderDetail detail) {
         String implant = detail.getHasMetalImplant() == null ? null : detail.getHasMetalImplant() ? "Có" : "Không";
         return new ParaclinicalResultResponse.Screening(implant, detail.getPriorResults());
     }
 
+    // UC-67 buoc 2: cac dich vu khac cung phieu chi dinh
     // [UC-67 buoc 14-15] CAC TAB CUNG DOT: dich vu cung phieu, cung phong + trang thai tung tab (Ban nhap / Da gui)
     private List<ParaclinicalResultResponse.SiblingService> siblingServices(
             ParaclinicalOrderDetail detail, ParaclinicalOrder order, boolean currentIsDraft, UUID technicianAccountId) {
@@ -928,6 +976,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                 .toList();
     }
 
+    // UC-67: dich vu cung phieu da co ban nhap
     // tim cac dich vu da co BAN NHAP (luu nhung chua gui) de tab hien "Ban nhap"
     private Set<UUID> draftDetailIds(List<ParaclinicalOrderDetail> siblings, Map<UUID, MedicalService> services) {
         Map<Boolean, List<UUID>> pendingByLab = siblings.stream()
@@ -950,11 +999,13 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
         return drafts;
     }
 
+    // UC-67: trang thai hien thi cua dich vu
     // trang thai hien tren tab: Cho ket qua -> "PERFORMED" (da thuc hien), con lai giu nguyen
     private static String statusOf(ParaclinicalOrderDetail detail) {
         return detail.getStatus() == ParaclinicalOrderDetailStatus.PENDING_RESULT ? "PERFORMED" : detail.getStatus().name();
     }
 
+    // UC-68: khoa thuc hien in tren phieu
     // ten khoa thuc hien (khoa cua phong CLS) de in tren phieu
     private String performingDepartment(ParaclinicalOrderDetail detail) {
         if (detail.getRoomId() == null) {
@@ -966,6 +1017,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                 .orElse(null);
     }
 
+    // UC-67 buoc 2: may cua phong dung loai dich vu
     // danh sach MAY cua phong, dung loai (xet nghiem / hinh anh), dang hoat dong -> o chon may
     private List<ParaclinicalResultResponse.Instrument> instruments(Context context) {
         if (context.detail().getRoomId() == null) {
@@ -978,6 +1030,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                 .toList();
     }
 
+    // UC-67, UC-68: ten nhan vien (KTV, bac si chi dinh)
     // lay ten bac si chi dinh + KTV thuc hien trong 1 truy van
     private Map<UUID, String> staffNames(UUID... accountIds) {
         Set<UUID> ids = Arrays.stream(accountIds).filter(Objects::nonNull).collect(Collectors.toSet());
@@ -988,6 +1041,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                 .collect(Collectors.toMap(StaffAccount::getId, ParaclinicalResultServiceImpl::displayName));
     }
 
+    // UC-67, UC-68: ten nhan vien kem hoc ham
     // ten hien thi nhan vien: hoc ham + ho ten ("BSCKII Tran Van An")
     private static String displayName(StaffAccount account) {
         return account.getAcademicTitle() == null || account.getAcademicTitle().isBlank()
@@ -995,6 +1049,7 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
                 : account.getAcademicTitle().strip() + " " + account.getFullName();
     }
 
+    // UC-67: bo khoang trang, chuoi rong thanh null
     // bo khoang trang 2 dau; o trong / toan dau cach -> null
     private static String trim(String text) {
         return text == null || text.isBlank() ? null : text.strip();

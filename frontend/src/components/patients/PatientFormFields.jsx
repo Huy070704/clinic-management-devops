@@ -313,8 +313,15 @@ export function Dialog({ title, children }) {
 
 // 3 phan cua form; dau bat buoc SDT / nguoi than theo tuoi
 export function PatientFormSections({
-    form, fieldErrors, handleChange, handleBlur, adult, minor, unitApi = defaultAdministrativeUnitApi,
+    form, fieldErrors, handleChange, handleBlur, adult, minor, needsIdentification = false,
+    unitApi = defaultAdministrativeUnitApi,
 }) {
+    // BR-12, BR-83: tu 14 tuoi nguoi Viet can CCCD hoac ho chieu (dau * o ca hai), Ngoai kieu bat buoc ho chieu
+    const foreigner = isForeigner(form);
+    const cccdRequired = needsIdentification && !foreigner;
+    const passportRequired = needsIdentification;
+    let passportPlaceholder = 'Nếu có';
+    if (needsIdentification) passportPlaceholder = foreigner ? 'Bắt buộc với Ngoại kiều' : 'Hoặc nhập CCCD';
     return (
         <>
                 {/* 1. Thong tin ca nhan */}
@@ -377,10 +384,12 @@ export function PatientFormSections({
                             onBlur={handleBlur}
                             inputMode="numeric"
                             maxLength={12}
+                            required={cccdRequired}
                             // BR-83: Ngoai kieu khong co CCCD, o bi khoa
-                            disabled={isForeigner(form)}
-                            title={isForeigner(form) ? 'Ngoại kiều không có CCCD; nhập số hộ chiếu' : undefined}
-                            placeholder={isForeigner(form) ? 'Ngoại kiều không có CCCD' : '12 chữ số'}
+                            disabled={foreigner}
+                            title={foreigner ? 'Ngoại kiều không có CCCD; nhập số hộ chiếu' : undefined}
+                            placeholder={foreigner ? 'Ngoại kiều không có CCCD'
+                                : cccdRequired ? '12 chữ số, hoặc nhập hộ chiếu' : '12 chữ số'}
                         />
 
                         <Field
@@ -390,8 +399,9 @@ export function PatientFormSections({
                             errors={fieldErrors}
                             onChange={handleChange}
                             onBlur={handleBlur}
+                            required={passportRequired}
                             maxLength={15}
-                            placeholder={isForeigner(form) ? 'Bắt buộc từ 14 tuổi' : 'Nếu có'}
+                            placeholder={passportPlaceholder}
                         />
 
                         <Field

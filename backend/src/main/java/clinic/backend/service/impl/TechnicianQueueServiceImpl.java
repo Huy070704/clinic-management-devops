@@ -1247,6 +1247,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return queueDetail(detail, access);
     }
 
+    // UC-66: KTV bam Da thuc hien -> dich vu (va dich vu cung phieu, cung phong) sang cho nhap ket qua (BR-19, BR-29)
     /**
      * KTV hoàn thành thực hiện kỹ thuật chụp chiếu / lấy mẫu (UC-66 / BR-66-01):
      * - Bắt buộc dịch vụ đang ở trạng thái IN_PROGRESS và do đúng KTV này tiếp nhận.
@@ -1298,6 +1299,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return queueDetail(detail, queueAccess(technicianAccountId));
     }
 
+    // UC-66 AF-02: tra dich vu ve hang cho kem ly do, ghi audit (BR-19, BR-42)
     /**
      * Trả dịch vụ đang thực hiện (hoặc đang chờ nhập KQ nhưng chưa gửi chính thức) về lại hàng đợi chờ (UC-66 / BR-66-02):
      * - Dùng khi xảy ra sự cố kỹ thuật (máy hỏng, mẫu phẩm lỗi, bệnh nhân cần chuẩn bị lại...).
@@ -1351,6 +1353,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return queueDetail(detail, queueAccess(technicianAccountId));
     }
 
+    // UC-66 AF-02: chi tra ve khi chua co ket qua da gui va dung KTV dang lam (BR-29)
     private void requireReturnableBy(ParaclinicalOrderDetail detail, UUID technicianAccountId) {
         if (detail.getStatus() != ParaclinicalOrderDetailStatus.IN_PROGRESS
                 && detail.getStatus() != ParaclinicalOrderDetailStatus.PENDING_RESULT) {
@@ -1364,11 +1367,13 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         }
     }
 
+    // UC-66 AF-02: dich vu da co ket qua gui chua (BR-29)
     private boolean hasSubmittedResult(UUID detailId) {
         return labResultRepository.findByOrderDetailId(detailId).map(LabResult::isSubmitted).orElse(false)
                 || imagingResultRepository.findByOrderDetailId(detailId).map(ImagingResult::isSubmitted).orElse(false);
     }
 
+    // UC-66: dich vu phai dang thuc hien va do chinh KTV nay tiep nhan (BR-19)
     // dich vu phai dang thuc hien va do chinh KTV nay tiep nhan
     private static void requireInProgressBy(ParaclinicalOrderDetail detail, UUID technicianAccountId) {
         if (detail.getStatus() != ParaclinicalOrderDetailStatus.IN_PROGRESS) {

@@ -3,7 +3,7 @@
 import { ageOn } from './patientOverview';
 
 export const ADULT_AGE = 18;
-const IDENTIFICATION_AGE = 14;
+export const IDENTIFICATION_AGE = 14;
 export const MAX_AGE_YEARS = 120;
 export const MAX_NAME_LENGTH = 100;
 // Email khong bat buoc; dung de gui email nhac lich tai kham (UC-75). Backend kiem tra lai (@Email, toi da 100).

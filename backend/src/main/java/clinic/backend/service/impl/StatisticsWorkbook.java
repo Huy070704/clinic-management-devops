@@ -17,10 +17,12 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
+// UC-33: tao file Excel cho bao cao thong ke
 // UC-33: ghi file Excel bang Apache POI: tieu de, cac dong nhan: gia tri, roi cac bang
 // so van la so trong Excel (cong, loc duoc); tien dung dinh dang tien
 final class StatisticsWorkbook implements AutoCloseable {
 
+    // UC-33: o tien VND trong Excel
     // so tien (ghi voi dinh dang tien)
     record Money(BigDecimal amount) {
     }
@@ -72,6 +74,7 @@ final class StatisticsWorkbook implements AutoCloseable {
         }
     }
 
+    // UC-33: dong workbook sau khi ghi
     @Override
     public void close() {
         try {
@@ -81,6 +84,7 @@ final class StatisticsWorkbook implements AutoCloseable {
         }
     }
 
+    // UC-33: ngay dd/MM/yyyy tren sheet
     static String day(LocalDate date) {
         return date == null ? "" : date.format(DAY);
     }
@@ -92,6 +96,7 @@ final class StatisticsWorkbook implements AutoCloseable {
         // do dai chu dai nhat moi cot, de tu chinh do rong cot
         private final java.util.Map<Integer, Integer> widths = new java.util.HashMap<>();
 
+        // UC-33: ghi tung dong vao 1 sheet
         private SheetWriter(Sheet sheet) {
             this.sheet = sheet;
         }
@@ -162,10 +167,12 @@ final class StatisticsWorkbook implements AutoCloseable {
                     sheet.setColumnWidth(column, Math.min(Math.max(length + 2, 10), 60) * 256));
         }
 
+        // UC-33: tinh do rong cot theo noi dung
         private void measure(int column, String text) {
             widths.merge(column, text.length(), Math::max);
         }
 
+        // UC-33: ghi 1 o theo kieu du lieu (chu, so, tien, ngay)
         private void write(Cell cell, Object value) {
             if (value != null) {
                 int column = cell.getColumnIndex();

@@ -2,6 +2,7 @@ package clinic.backend.utils;
 
 import java.util.Optional;
 
+// UC-37 buoc 2, UC-38: danh muc quoc tich cho Ngoai kieu (BR-88, BR-46)
 /**
  * Country codes (QĐ 4069/2001/QĐ-BYT, Phụ lục 7), used for {@code ngoaikieu_ma} (CV 365).
  * Staff only pick the country; the code is derived from it.
@@ -34,9 +35,11 @@ public final class CountryCatalog {
             {"99", "Khác"},
     }).alias("Cu ba", "05");
 
+    // lop tien ich, khong tao doi tuong
     private CountryCatalog() {
     }
 
+    // UC-37, UC-38: tra ma nuoc theo ten (BR-88)
     /** The code for a listed country, ignoring case and extra spaces; empty for a name outside the list. */
     public static Optional<String> codeOf(String name) {
         return CATALOG.codeOf(name);

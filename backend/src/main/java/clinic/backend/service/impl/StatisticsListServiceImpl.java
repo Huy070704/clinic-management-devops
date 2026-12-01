@@ -33,6 +33,7 @@ import clinic.backend.utils.VietnameseText;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+// UC-27 -> UC-32: bang chi tiet thong ke, tim kiem va phan trang o server (BR-111)
 // trang thong ke (UC-27 den UC-32): so lieu tong + bieu do, bang loc va cat trang o server
 @Service
 @RequiredArgsConstructor
@@ -45,6 +46,7 @@ public class StatisticsListServiceImpl implements StatisticsListService {
 
     private final StatisticsService statisticsService;
 
+    // UC-27: bang luot kham theo ngay / thang, phan trang
     // UC-27: chi cac ngay / thang co luot kham
     @Override
     public PageResponse<VisitPeriod> getVisitRows(
@@ -55,6 +57,7 @@ public class StatisticsListServiceImpl implements StatisticsListService {
         return ListPage.of(rows, page, size);
     }
 
+    // UC-31: bang doanh thu theo ngay / thang, phan trang
     // UC-31: chi cac ngay / thang co khoan thu
     @Override
     public PageResponse<PeriodAmounts> getRevenueRows(
@@ -65,6 +68,7 @@ public class StatisticsListServiceImpl implements StatisticsListService {
         return ListPage.of(rows, page, size);
     }
 
+    // UC-28: so lieu tong va 10 bac si kham nhieu nhat
     // UC-28: the + bieu do 10 bac si kham nhieu nhat (danh sach da xep nhieu luot nhat truoc)
     @Override
     public DoctorStatisticsOverviewResponse getDoctorOverview(LocalDate from, LocalDate to) {
@@ -74,6 +78,7 @@ public class StatisticsListServiceImpl implements StatisticsListService {
                 stats.visitsWithoutDoctor(), stats.doctors().size(), working.size(), first(working, CHART_SIZE));
     }
 
+    // UC-28: bang bac si, tim theo ten, phan trang
     // UC-28: bang bac si, tim theo ten (khong dau, khong phan biet hoa thuong)
     @Override
     public PageResponse<DoctorRow> getDoctorRows(
@@ -83,6 +88,7 @@ public class StatisticsListServiceImpl implements StatisticsListService {
         return ListPage.of(rows, page, size);
     }
 
+    // UC-29: so lieu tong va bieu do cac khoa
     // UC-29: the + bieu do cac khoa co cong viec
     @Override
     public DepartmentStatisticsOverviewResponse getDepartmentOverview(LocalDate from, LocalDate to) {
@@ -102,6 +108,7 @@ public class StatisticsListServiceImpl implements StatisticsListService {
                 stats.departments().size(), busy.size(), busyRooms, rooms.size(), chart);
     }
 
+    // UC-29: bang khoa va phong, loc theo loai khoa, phan trang
     // UC-29: bang khoa (kem phong cua khoa), loc theo loai khoa
     @Override
     public PageResponse<DepartmentRow> getDepartmentRows(
@@ -112,6 +119,7 @@ public class StatisticsListServiceImpl implements StatisticsListService {
         return ListPage.of(rows, page, size);
     }
 
+    // UC-30: so lieu tong theo loai, nhom va 10 phong lam nhieu nhat
     // UC-30: the, loai, nhom, bieu do 10 phong lam nhieu nhat
     @Override
     public ParaclinicalStatisticsOverviewResponse getParaclinicalOverview(LocalDate from, LocalDate to) {
@@ -121,6 +129,7 @@ public class StatisticsListServiceImpl implements StatisticsListService {
                 first(stats.byRoom(), CHART_SIZE));
     }
 
+    // UC-30: bang dich vu CLS, tim theo ten / ma, phan trang
     // UC-30: bang dich vu, tim theo ten hoac ma
     @Override
     public PageResponse<ServiceCount> getParaclinicalServiceRows(
@@ -130,6 +139,7 @@ public class StatisticsListServiceImpl implements StatisticsListService {
         return ListPage.of(rows, page, size);
     }
 
+    // UC-32: so lieu tong va 10 benh chinh thuong gap
     // UC-32: the + bieu do 10 benh chinh gap nhieu nhat
     @Override
     public DiagnosisStatisticsOverviewResponse getDiagnosisOverview(LocalDate from, LocalDate to, Integer limit) {
@@ -138,6 +148,7 @@ public class StatisticsListServiceImpl implements StatisticsListService {
                 stats.withIcd(), stats.withoutIcd(), stats.distinctCodes(), first(stats.mainDiagnoses(), CHART_SIZE));
     }
 
+    // UC-32: bang benh chinh (top N), phan trang
     // UC-32: bang benh chinh (top N da chon)
     @Override
     public PageResponse<DiagnosisRow> getMainDiagnosisRows(
@@ -145,6 +156,7 @@ public class StatisticsListServiceImpl implements StatisticsListService {
         return ListPage.of(statisticsService.getDiagnosisStatistics(from, to, limit).mainDiagnoses(), page, size);
     }
 
+    // UC-32: bang nhom benh (3 ky tu dau ma ICD-10), phan trang
     // UC-32: nhom benh (3 ky tu dau cua ma)
     @Override
     public PageResponse<CategoryRow> getDiagnosisCategoryRows(
@@ -152,6 +164,7 @@ public class StatisticsListServiceImpl implements StatisticsListService {
         return ListPage.of(statisticsService.getDiagnosisStatistics(from, to, limit).categories(), page, size);
     }
 
+    // UC-32: bang benh kem theo, phan trang
     // UC-32: benh kem theo
     @Override
     public PageResponse<SecondaryRow> getSecondaryDiagnosisRows(
@@ -159,10 +172,12 @@ public class StatisticsListServiceImpl implements StatisticsListService {
         return ListPage.of(statisticsService.getDiagnosisStatistics(from, to, limit).secondaryDiagnoses(), page, size);
     }
 
+    // UC-28 -> UC-32: lay N dong dau cho bieu do top
     private static <T> List<T> first(List<T> rows, int count) {
         return List.copyOf(rows.subList(0, Math.min(count, rows.size())));
     }
 
+    // UC-28 -> UC-32: loc dong theo tu khoa, khong phan biet hoa thuong va dau
     // dong co 1 trong cac truong chua tu khoa (bo dau); khong co tu khoa thi giu het
     private static <T> List<T> matching(List<T> rows, String search, List<Function<T, String>> fields) {
         if (search != null && search.strip().length() > MAX_SEARCH_LENGTH) {

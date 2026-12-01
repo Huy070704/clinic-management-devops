@@ -30,6 +30,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-33: xuat bao cao thong ke ra Excel (.xlsx), ghi audit (BR-42, BR-111)
 // UC-33: xuat bao cao Excel, so lieu lay tu StatisticsService nen khop voi cac trang thong ke
 // file gom 1 sheet thong tin + 1 sheet cho moi bao cao
 @Service
@@ -56,6 +57,7 @@ public class StatisticsExportServiceImpl implements StatisticsExportService {
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // UC-33: xuat cac sheet da chon trong khoang ngay, ghi nhat ky xuat (BR-42, BR-111)
     // tao file Excel cac bao cao da chon, ghi audit (nen khong de readOnly)
     @Override
     @Transactional
@@ -103,6 +105,7 @@ public class StatisticsExportServiceImpl implements StatisticsExportService {
         return new ExportedFile(fileName, CONTENT_TYPE, content);
     }
 
+    // UC-33: sheet bia (khoang ngay, nguoi xuat, thoi diem xuat)
     // sheet "Thong tin": tieu de, tu ngay, den ngay, thoi diem xuat, danh sach bao cao
     private static void cover(StatisticsWorkbook workbook, LocalDate start, LocalDate end,
             Set<StatisticsReport> selected, Instant now) {
@@ -122,16 +125,19 @@ public class StatisticsExportServiceImpl implements StatisticsExportService {
         sheet.fit();
     }
 
+    // UC-33: ten cot ky (Ngay / Thang)
     private static String periodLabel(StatisticsGroupBy groupBy) {
         return groupBy == StatisticsGroupBy.MONTH ? "Tháng" : "Ngày";
     }
 
+    // UC-33: gia tri ky in tren sheet
     private static Object period(LocalDate period, StatisticsGroupBy groupBy) {
         return groupBy == StatisticsGroupBy.MONTH
                 ? String.format("%02d/%d", period.getMonthValue(), period.getYear())
                 : period;
     }
 
+    // UC-33 (du lieu UC-27): sheet luot kham
     // cac sheet tung bao cao, cung cot voi bang tren trang
     private static void visitsSheet(SheetWriter sheet, VisitStatisticsResponse data) {
         VisitStatisticsResponse.VisitCounts total = data.summary();
@@ -149,6 +155,7 @@ public class StatisticsExportServiceImpl implements StatisticsExportService {
                 total.abandoned(), total.insurance(), total.selfPay(), total.followUp(), total.priority());
     }
 
+    // UC-33 (du lieu UC-28): sheet bac si
     private static void doctorsSheet(SheetWriter sheet, DoctorStatisticsResponse data) {
         sheet.title("Thống kê theo bác sĩ")
                 .line("Từ ngày", data.from()).line("Đến ngày", data.to())
@@ -163,6 +170,7 @@ public class StatisticsExportServiceImpl implements StatisticsExportService {
         }
     }
 
+    // UC-33 (du lieu UC-29): sheet khoa, phong
     private static void departmentsSheet(SheetWriter sheet, DepartmentStatisticsResponse data) {
         sheet.title("Thống kê theo khoa / phòng")
                 .line("Từ ngày", data.from()).line("Đến ngày", data.to())
@@ -192,6 +200,7 @@ public class StatisticsExportServiceImpl implements StatisticsExportService {
         }
     }
 
+    // UC-33 (du lieu UC-30): sheet dich vu CLS
     private static void paraclinicalSheet(SheetWriter sheet, ParaclinicalStatisticsResponse data) {
         sheet.title("Thống kê dịch vụ cận lâm sàng")
                 .line("Từ ngày", data.from()).line("Đến ngày", data.to())
@@ -218,6 +227,7 @@ public class StatisticsExportServiceImpl implements StatisticsExportService {
         }
     }
 
+    // UC-33 (du lieu UC-31): sheet doanh thu (BR-27)
     private static void revenueSheet(SheetWriter sheet, RevenueStatisticsResponse data) {
         RevenueStatisticsResponse.Amounts total = data.summary();
         sheet.title("Thống kê doanh thu (chỉ khoản đã thu)")
@@ -251,11 +261,13 @@ public class StatisticsExportServiceImpl implements StatisticsExportService {
         }
     }
 
+    // UC-33: 1 dong tien BHYT / benh nhan / tong
     private static void amountsRow(SheetWriter sheet, String label, RevenueStatisticsResponse.Amounts a) {
         sheet.row(label, a.payments(), new Money(a.insuranceAmount()), new Money(a.patientAmount()),
                 new Money(a.totalAmount()));
     }
 
+    // UC-33 (du lieu UC-32): sheet benh thuong gap
     private static void diagnosesSheet(SheetWriter sheet, DiagnosisStatisticsResponse data) {
         sheet.title("Thống kê bệnh thường gặp (ICD-10)")
                 .line("Từ ngày", data.from()).line("Đến ngày", data.to())
