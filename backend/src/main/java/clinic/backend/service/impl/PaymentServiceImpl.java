@@ -64,6 +64,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+// UC-69 -> UC-73: phieu thu cua thu ngan (BR-15, BR-22, BR-26, BR-27, BR-36, BR-37, BR-53)
 @Service
 @RequiredArgsConstructor
 public class PaymentServiceImpl implements PaymentService {
@@ -89,6 +90,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final VisitSettlement visitSettlement;
     private final Clock clock;
 
+    // UC-69 buoc 2-3, UC-70 buoc 2-4: danh sach / tim phieu thu; luot BHYT gop 1 dong (BR-15, BR-110, BR-111)
     // UC-69, UC-70: danh sach / tim kiem phieu thu (luon tra ve danh sach co phan trang)
     @Override
     @Transactional(readOnly = true)
@@ -111,6 +113,7 @@ public class PaymentServiceImpl implements PaymentService {
                 statuses, type, startOf(from, ALL_TIME_START), endOf(to, ALL_TIME_END), keyword, newestFirst(pageable)));
     }
 
+    // UC-70 buoc 2: tu khoa bo khoang trang, it nhat 2 ky tu (BR-110)
     // tu khoa tim phieu thu: bo trong -> khong loc; 2-100 ky tu
     private static String keyword(String search) {
         String keyword = search == null || search.isBlank() ? null : search.trim();
@@ -123,6 +126,7 @@ public class PaymentServiceImpl implements PaymentService {
         return keyword;
     }
 
+    // UC-69, UC-70, UC-73: kiem tra so trang va kich thuoc trang
     // trang toi da 100 dong; chi sap xep theo cot cho phep (cot la -> 400 thay vi loi 500)
     static void checkPage(Pageable pageable) {
         if (pageable.isUnpaged()) {
@@ -138,6 +142,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
     }
 
+    // UC-69, UC-70: mac dinh sap phieu moi nhat truoc
     // khong chon cach sap xep thi phieu moi tao len dau (phieu vua dang ky khong bi day xuong trang cuoi)
     private static Pageable newestFirst(Pageable pageable) {
         if (pageable.isUnpaged() || pageable.getSort().isSorted()) {
@@ -147,6 +152,7 @@ public class PaymentServiceImpl implements PaymentService {
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
     }
 
+    // UC-73: lich su thanh toan + tong theo phuong thuc (BR-36, BR-37, BR-111)
     // UC-73: lich su thanh toan + tong tien theo phuong thuc
     @Override
     @Transactional(readOnly = true)
@@ -199,16 +205,19 @@ public class PaymentServiceImpl implements PaymentService {
                 grandTotal);
     }
 
+    // UC-70, UC-73: dau ngay cua khoang loc (BR-111)
     // dau ngay (khong chon ngay thi lay gia tri mac dinh)
     private Instant startOf(LocalDate date, Instant fallback) {
         return date == null ? fallback : date.atStartOfDay(clock.getZone()).toInstant();
     }
 
+    // UC-70, UC-73: cuoi ngay cua khoang loc (BR-111)
     // het ngay = dau ngay hom sau
     private Instant endOf(LocalDate date, Instant fallback) {
         return date == null ? fallback : date.plusDays(1).atStartOfDay(clock.getZone()).toInstant();
     }
 
+    // UC-69 buoc 2: phieu thu cho thanh toan
     // phieu phi kham dang cho thu
     @Override
     @Transactional(readOnly = true)
@@ -222,6 +231,7 @@ public class PaymentServiceImpl implements PaymentService {
         ));
     }
 
+    // UC-70 buoc 5, UC-71 buoc 1: chi tiet 1 phieu thu kem bang ke ca luot (BR-27)
     // chi tiet 1 phieu thu
     @Override
     @Transactional(readOnly = true)
@@ -232,6 +242,7 @@ public class PaymentServiceImpl implements PaymentService {
         return toResponse(payment).withVisitBill(visitBill(payment));
     }
 
+    // UC-72 buoc 1-4: chi in phieu da thu / mien phi, tu lan 2 la ban sao, ghi audit (BR-37)
     // UC-72: chuan bi du lieu in phieu thu
     @Override
     @Transactional
@@ -277,6 +288,7 @@ public class PaymentServiceImpl implements PaymentService {
                 toResponse(payment).withVisitBill(visitBill(payment)));
     }
 
+    // UC-71 buoc 4-8: khoa phieu, BHYT chi thu sau ket luan, thu chung ca luot BHYT, xu ly sau thu (BR-15, BR-26, BR-36, BR-118)
     // UC-71: xac nhan thu tien (tien mat / chuyen khoan)
     @Override
     @Transactional
@@ -323,10 +335,12 @@ public class PaymentServiceImpl implements PaymentService {
         return toResponse(payment);
     }
 
+    // UC-71 buoc 7: so bien lai PT + ngay + ma phieu (BR-53)
     private String receiptNumberOf(Payment payment) {
         return "PT" + LocalDate.now(clock).format(DateTimeFormatter.BASIC_ISO_DATE) + "-" + payment.getPaymentCode();
     }
 
+    // UC-69, UC-70: du lieu di kem phieu (luot kham, benh nhan, phong, chi dinh) tai 1 lan cho ca trang
     // du lieu di kem phieu thu: luot kham, benh nhan, phong, chi dinh CLS (theo id)
     private record Lookups(
             Map<UUID, Visit> visits,
@@ -338,6 +352,7 @@ public class PaymentServiceImpl implements PaymentService {
     ) {
     }
 
+    // UC-69, UC-70: doi 1 trang phieu sang response
     // danh sach phieu: tai du lieu di kem cho ca trang trong vai cau truy van, khong goi DB rieng cho tung phieu
     private Page<PaymentResponse> toResponses(Page<Payment> payments) {
         List<Payment> content = payments.getContent();
@@ -355,6 +370,7 @@ public class PaymentServiceImpl implements PaymentService {
         return payments.map(payment -> toResponse(payment, lookups));
     }
 
+    // UC-70, UC-71: doi 1 phieu sang response
     // doi 1 phieu thu sang dang tra ve (kem thong tin luot kham, benh nhan, cac dong thu)
     private PaymentResponse toResponse(Payment payment) {
         Map<UUID, Visit> visits = new HashMap<>();
@@ -374,6 +390,7 @@ public class PaymentServiceImpl implements PaymentService {
                 pendingByInsuredVisit(List.of(payment), visits)));
     }
 
+    // UC-71 buoc 1: cac chi tiet chi dinh trong phieu CLS
     // chi dinh CLS cua cac dong thu (chi phieu thu phi CLS)
     private static List<UUID> orderDetailIdsOf(Payment payment) {
         if (payment.getType() != PaymentType.PARACLINICAL_FEE || payment.getItems() == null) {
@@ -385,10 +402,12 @@ public class PaymentServiceImpl implements PaymentService {
                 .toList();
     }
 
+    // UC-69, UC-70: gom id khong trung de truy van 1 lan
     private static Set<UUID> idsOf(Stream<UUID> ids) {
         return ids.filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
+    // UC-69, UC-70: tao bang tra theo id
     private static <T> Map<UUID, T> byId(Iterable<T> items, Function<T, UUID> idOf) {
         Map<UUID, T> result = new HashMap<>();
         for (T item : items) {
@@ -397,6 +416,7 @@ public class PaymentServiceImpl implements PaymentService {
         return result;
     }
 
+    // UC-69 -> UC-72: doi phieu sang response kem luot kham, benh nhan, phong
     private PaymentResponse toResponse(Payment payment, Lookups lookups) {
         Visit visit = lookups.visits().get(payment.getVisitId());
         Patient patient = visit != null ? lookups.patients().get(visit.getPatientId()) : null;
@@ -473,6 +493,7 @@ public class PaymentServiceImpl implements PaymentService {
         );
     }
 
+    // UC-69 buoc 2: gom cac phieu cho thu theo luot BHYT (BR-15)
     // luot BHYT: phieu cho thu cua cac luot BHYT co phieu dang cho thu trong danh sach (1 truy van)
     private Map<UUID, List<Payment>> pendingByInsuredVisit(List<Payment> payments, Map<UUID, Visit> visits) {
         Set<UUID> visitIds = idsOf(payments.stream()
@@ -487,6 +508,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .collect(Collectors.groupingBy(Payment::getVisitId));
     }
 
+    // UC-69 buoc 2, UC-71 buoc 1: nhom thu chung ca luot BHYT (BR-15, BR-27)
     // cac phieu cho thu khac cua luot BHYT se thu chung voi phieu nay; null neu thu rieng
     private static PaymentResponse.CollectGroup collectGroup(Payment payment, Lookups lookups) {
         if (payment.getStatus() != PaymentStatus.PENDING) {
@@ -505,6 +527,7 @@ public class PaymentServiceImpl implements PaymentService {
                         .toList());
     }
 
+    // UC-71 buoc 1, UC-72 buoc 2: bang ke ca luot kham, chia kham lam sang / can lam sang (BR-27)
     // UC-70, UC-72: hoa don gop ca luot kham (BHYT tinh tren tong luot kham - BR-27).
     // Lay moi dong thu chua huy cua cac phieu chua huy, chia nhom: kham lam sang / xet nghiem / CDHA / TDCN.
     private VisitBillResponse visitBill(Payment current) {
@@ -557,10 +580,12 @@ public class PaymentServiceImpl implements PaymentService {
         return new VisitBillResponse(lines, total, insurance, patient, currentAmount);
     }
 
+    // UC-71, UC-72: phieu da thu hoac mien phi
     private static boolean isSettled(PaymentStatus status) {
         return status == PaymentStatus.PAID || status == PaymentStatus.FEE_EXEMPT;
     }
 
+    // UC-71, UC-72: tien null thi tinh la 0
     private static BigDecimal zeroIfNull(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value;
     }

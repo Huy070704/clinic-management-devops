@@ -36,6 +36,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-39: bac si xem / cap nhat tien su va di ung thuoc (BR-19, BR-23, BR-93)
 // UC-39: tien su benh va di ung thuoc cua benh nhan
 // chi bac si dang kham dung phong minh, benh an chua dong moi duoc sua (BR-19, BR-23)
 @Service
@@ -56,6 +57,7 @@ public class MedicalHistoryServiceImpl implements MedicalHistoryService {
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // UC-39: xem tien su, di ung cua benh nhan trong luot kham (BR-23)
     // xem tien su + di ung, kem ly do chi xem (neu co)
     @Override
     @Transactional(readOnly = true)
@@ -66,6 +68,7 @@ public class MedicalHistoryServiceImpl implements MedicalHistoryService {
                 medicalHistoryRepository.findByPatientIdOrderByCreatedAtAsc(visit.getPatientId()));
     }
 
+    // UC-39: cap nhat tien su, di ung; chi bac si dang kham, benh an chua dong (BR-19, BR-23, BR-93)
     // cap nhat tien su + di ung: thay toan bo danh sach cu bang danh sach moi
     @Override
     @Transactional
@@ -127,11 +130,13 @@ public class MedicalHistoryServiceImpl implements MedicalHistoryService {
         return toResponse(visit, null, replacement);
     }
 
+    // UC-39: luot kham khong ton tai thi bao loi
     private Visit requireVisit(UUID visitId) {
         return visitRepository.findById(visitId)
                 .orElseThrow(() -> new AppException(ErrorCode.VISIT_NOT_FOUND));
     }
 
+    // UC-39: ly do chi xem (khong phai bac si dang kham, benh an da dong - BR-19, BR-32)
     // ly do chi xem: khong dang kham dung phong, hoac benh an da dong; null la duoc sua
     private String readOnlyReason(UUID doctorAccountId, Visit visit, Optional<MedicalRecord> record) {
         boolean examining = visit.getStatus() == VisitStatus.IN_EXAMINATION
@@ -149,6 +154,7 @@ public class MedicalHistoryServiceImpl implements MedicalHistoryService {
         return null;
     }
 
+    // UC-39: kiem tra so muc, do dai, khong di ung thi khong nhap di ung (BR-93)
     // tien su toi da 2000 ky tu; da chon "khong di ung" thi khong duoc nhap di ung
     private static void validate(UpdateMedicalHistoryRequest request) {
         int historyLength = request.history().stream()
@@ -164,6 +170,7 @@ public class MedicalHistoryServiceImpl implements MedicalHistoryService {
         }
     }
 
+    // UC-39: doi tien su sang response
     // tach tien su / di ung, lay nguoi cap nhat cuoi
     private MedicalHistoryResponse toResponse(Visit visit, String readOnlyReason, List<MedicalHistory> items) {
         List<MedicalHistoryResponse.HistoryEntry> history = items.stream()
@@ -189,11 +196,13 @@ public class MedicalHistoryServiceImpl implements MedicalHistoryService {
                 noKnownAllergy, latest.map(MedicalHistory::getUpdatedAt).orElse(null), updatedByName);
     }
 
+    // UC-39: thoi diem cap nhat gan nhat
     // thoi diem sua gan nhat, dung de chong ghi de
     private static Instant lastUpdatedAt(List<MedicalHistory> items) {
         return items.stream().map(MedicalHistory::getUpdatedAt).max(Comparator.naturalOrder()).orElse(null);
     }
 
+    // UC-39: so 2 thoi diem (chong sua dong thoi)
     private static boolean sameInstant(Instant left, Instant right) {
         if (left == null || right == null) {
             return left == right;
@@ -201,6 +210,7 @@ public class MedicalHistoryServiceImpl implements MedicalHistoryService {
         return left.truncatedTo(ChronoUnit.MILLIS).equals(right.truncatedTo(ChronoUnit.MILLIS));
     }
 
+    // UC-39: tom tat tien su hien tren man kham
     // tom tat danh sach de ghi audit
     private static List<String> summary(List<MedicalHistory> items) {
         return items.stream()
@@ -211,6 +221,7 @@ public class MedicalHistoryServiceImpl implements MedicalHistoryService {
                 .toList();
     }
 
+    // UC-39: chuoi rong thanh null
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }

@@ -20,6 +20,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-34: danh sach luot kham bac si dang dang nhap da kham (BR-19, BR-111)
 // UC-34: danh sach benh nhan da kham cua bac si dang dang nhap (BR-39)
 @Service
 @RequiredArgsConstructor
@@ -34,6 +35,7 @@ public class ExaminedPatientServiceImpl implements ExaminedPatientService {
     private final VisitRepository visitRepository;
     private final Clock clock;
 
+    // UC-34: loc theo khoang ngay, tu khoa, phan trang (BR-110, BR-111)
     // kiem tra khoang ngay + trang, tra ve tong so va 1 trang luot kham (moi nhat truoc)
     @Override
     @Transactional(readOnly = true)
@@ -71,12 +73,14 @@ public class ExaminedPatientServiceImpl implements ExaminedPatientService {
         return new ExaminedPatientListResponse(start, end, totals.getVisits(), totals.getPatients(), visits);
     }
 
+    // UC-34: doi 1 dong truy van sang response
     private static ExaminedVisit toVisit(VisitRepository.ExaminedVisitRow row) {
         return new ExaminedVisit(row.getVisitId(), row.getRegistrationCode(), row.getQueueDate(), row.getExaminedAt(),
                 row.getStatus(), row.getPatientType(), row.getPatientId(), row.getPatientCode(), row.getPatientName(),
                 row.getGender(), row.getDateOfBirth(), row.getRoomName(), row.getIcdCode(), row.getIcdName());
     }
 
+    // UC-34: bao loi tham so loc khong hop le
     private static AppException invalid(String field, String message) {
         return new AppException(ErrorCode.REQUEST_PARAMETER_INVALID, Map.of(field, message));
     }

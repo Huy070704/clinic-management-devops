@@ -21,6 +21,7 @@ import clinic.backend.service.DutyShiftConfigService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+// UC-40, UC-42: bac si dang truc o phong kham trong ca hien tai (BR-55, BR-96)
 /**
  * Who examines in a room at registration time (BR-55, BR-96): the active doctor scheduled for that room in the
  * shift the registration falls into.
@@ -35,6 +36,7 @@ public class ExaminationRoomDuty {
     private final StaffAccountRepository staffAccountRepository;
     private final DutyShiftConfigService dutyShiftConfigService;
 
+    // UC-40, UC-42 buoc 2: bac si truc cua 1 phong (BR-96)
     /** The active doctor on duty in the room for a registration made at {@code now}, if any. */
     public Optional<StaffAccount> onDutyDoctor(UUID roomId, Instant now) {
         LocalDate today = LocalDate.ofInstant(now, CLINIC_ZONE);
@@ -45,6 +47,7 @@ public class ExaminationRoomDuty {
                 .filter(account -> account.getRole() == Role.DOCTOR && account.getStatus() == AccountStatus.ACTIVE);
     }
 
+    // UC-42 buoc 2: bac si truc cua moi phong (BR-96)
     /**
      * The active doctor on duty in each examination room for the shift {@code now} falls into, keyed by room
      * (UC-42). Same shift rule as {@link #onDutyDoctor}, in two queries for all rooms.
@@ -68,6 +71,7 @@ public class ExaminationRoomDuty {
         return byRoom;
     }
 
+    // UC-42 buoc 2: ten hien thi cot Bac si truc
     /** Doctor name as shown to staff, with the academic title when there is one. */
     public static String displayName(StaffAccount doctor) {
         String title = doctor.getAcademicTitle();

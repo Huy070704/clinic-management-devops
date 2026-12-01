@@ -71,6 +71,7 @@ public class PatientServiceImpl implements PatientService {
     private final UuidV7Generator uuidV7Generator;
     private final Clock clock;
 
+    // UC-37 buoc 8: sinh ngau nhien 1 ma benh nhan (BR-53)
     // sinh ma BN ngau nhien: BN + 7 so
     private String generatePatientCode() {
         int number = java.util.concurrent.ThreadLocalRandom
@@ -80,6 +81,7 @@ public class PatientServiceImpl implements PatientService {
         return "BN" + number;
     }
 
+    // UC-35, UC-37, UC-38: bo khoang trang dau cuoi, chuoi rong thanh null (BR-90)
     // bo khoang trang 2 dau, chuoi rong thi tra null
     private String normalize(String value) {
         if (value == null || value.isBlank()) {
@@ -89,6 +91,7 @@ public class PatientServiceImpl implements PatientService {
         return value.trim();
     }
 
+    // UC-37 buoc 4-8: tao ho so benh nhan (BR-12, BR-82 -> BR-92)
     // UC-37: tao ho so benh nhan moi
     @Override
     @Transactional
@@ -154,6 +157,7 @@ public class PatientServiceImpl implements PatientService {
         return toResponse(savedPatient);
     }
 
+    // UC-37 buoc 6 (AF-01): tim ho so trung ho ten + ngay sinh (MSG101)
     // UC-37: tim ho so co the trung (cung ho ten + ngay sinh)
     @Override
     @Transactional(readOnly = true)
@@ -169,10 +173,12 @@ public class PatientServiceImpl implements PatientService {
                 .limit(MAX_DUPLICATES).map(this::toResponse).toList();
     }
 
+    // UC-37 buoc 4: kiem tra theo tuoi cho request tao ho so (BR-84, BR-91, BR-92)
     private void checkAgeRules(CreatePatientRequest request) {
         checkAgeRules(request.ngaysinh(), request.sodienthoai(), request.hotennguoithan(), request.nguoithanQuanhe(), request.sodienthoainguoithan());
     }
 
+    // UC-37 buoc 4, UC-38 buoc 4: tinh, xa bat buoc tru Ngoai kieu (BR-89)
     // noi cu tru (BR-89): tinh va xa bat buoc, tru nguoi co nghe nghiep Ngoai kieu (co the khong cu tru o Viet Nam)
     private void checkResidence(String occupationCode, String ward, String province) {
         if (FOREIGNER_OCCUPATION_CODE.equals(occupationCode)) {
@@ -190,6 +196,7 @@ public class PatientServiceImpl implements PatientService {
         }
     }
 
+    // UC-37 buoc 4, UC-38 buoc 4: CCCD / ho chieu theo tuoi va nghe nghiep (BR-12, BR-83)
     // BR-12, BR-83 (ap dung ca khi tao va khi sua ho so):
     // Ngoai kieu khong co CCCD, tu 14 tuoi bat buoc ho chieu; nguoi Viet (ca Viet kieu) tu 14 tuoi can CCCD hoac ho chieu
     private void checkIdentification(LocalDate birthDate, String occupationCode, String cccdSo, String hochieuSo) {
@@ -212,6 +219,7 @@ public class PatientServiceImpl implements PatientService {
         }
     }
 
+    // UC-37 buoc 4, UC-38 buoc 4: ngay sinh hop le, SDT tu 18 tuoi, nguoi than duoi 18 tuoi (BR-84, BR-91, BR-92)
     // kiem tra theo tuoi: tu 18 tuoi bat buoc SDT, duoi 18 bat buoc nguoi than va SDT nguoi than
     private void checkAgeRules(LocalDate birthDate, String phone, String guardianName, String guardianRelation, String guardianPhone) {
         LocalDate today = LocalDate.now(clock);
@@ -237,6 +245,7 @@ public class PatientServiceImpl implements PatientService {
         }
     }
 
+    // UC-37 buoc 7 (EF-02), UC-38 buoc 6: bao CCCD / ho chieu da thuoc ho so khac (BR-12, MSG19)
     // bao loi trung giay to, tra ve ho so dang dung giay to do
     private static void identificationExists(String field, Patient existing) {
         throw new AppException(ErrorCode.PATIENT_IDENTIFICATION_EXISTS, Map.of(
@@ -246,6 +255,7 @@ public class PatientServiceImpl implements PatientService {
                 "fullName", existing.getHoten()));
     }
 
+    // UC-37 buoc 8: sinh ma benh nhan khong trung (BR-53)
     // sinh ma BN, trung thi sinh lai (toi da 10 lan)
     private String uniquePatientCode() {
         for (int attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
@@ -257,6 +267,7 @@ public class PatientServiceImpl implements PatientService {
         throw new IllegalStateException("No free patient code after " + MAX_CODE_ATTEMPTS + " attempts");
     }
 
+    // UC-38 buoc 4-7: cap nhat thong tin hanh chinh (BR-12, BR-23, BR-82 -> BR-92, BR-119)
     // UC-38: cap nhat thong tin hanh chinh cua benh nhan
     @Override
     @Transactional
@@ -328,6 +339,7 @@ public class PatientServiceImpl implements PatientService {
         return toResponse(saved);
     }
 
+    // UC-37 buoc 2, UC-38: ma dan toc suy ra tu ten trong danh muc (BR-86, BR-46)
     // ma dan toc lay theo ten dan toc; ten ngoai danh muc (vd "Khac" cua ho so cu) thi dung ma gui len hoac ma dang luu
     private String ethnicityCode(String dantoc, String requestedCode, String currentCode) {
         return EthnicityCatalog.codeOf(dantoc)
@@ -337,6 +349,7 @@ public class PatientServiceImpl implements PatientService {
                         Map.of("dantoc", "INVALID_FORMAT")));
     }
 
+    // UC-37 buoc 2, UC-38: ma nghe nghiep suy ra tu ten (BR-87, BR-46)
     // ma nghe nghiep lay theo ten (khong bat buoc): khong co ten thi khong co ma; ten tu do cu thi giu ma gui len / dang luu
     private String occupationCode(String nghenghiep, String requestedCode, String currentCode) {
         if (normalize(nghenghiep) == null) {
@@ -346,6 +359,7 @@ public class PatientServiceImpl implements PatientService {
                 .orElseGet(() -> Optional.ofNullable(normalize(requestedCode)).orElse(normalize(currentCode)));
     }
 
+    // UC-37 buoc 4, UC-38: ma nuoc cho Ngoai kieu; nguoi khac khong co nuoc (BR-88)
     // ma nuoc (Phu luc 7) lay theo ten nuoc, khong dung ma gui len.
     // Nghe nghiep la Ngoai kieu thi bat buoc chon nuoc trong danh muc; nguoi khac thi khong duoc co nuoc.
     private String countryCode(String occupationCode, String ngoaikieu, String requestedCode) {
@@ -363,6 +377,7 @@ public class PatientServiceImpl implements PatientService {
                 ErrorCode.REQUEST_VALIDATION_FAILED, Map.of("ngoaikieu", "INVALID_FORMAT")));
     }
 
+    // UC-38 buoc 7: gia tri cu cua cac truong hanh chinh de ghi audit (BR-42)
     // cac truong le tan duoc sua (khong gom tien su, di ung - BR-23)
     private static Map<String, Object> administrativeValues(Patient patient) {
         Map<String, Object> values = new LinkedHashMap<>();
@@ -394,6 +409,7 @@ public class PatientServiceImpl implements PatientService {
         return values;
     }
 
+    // UC-38 buoc 7: gia tri moi tu request de so sanh va ghi audit (BR-42)
     // cung cac truong tren nhung lay tu request, chuan hoa nhu khi luu
     private Map<String, Object> requestedValues(
             UpdatePatientRequest request, String cccdSo, String hochieuSo, String currentDantocMa,
@@ -428,6 +444,7 @@ public class PatientServiceImpl implements PatientService {
         return values;
     }
 
+    // UC-38 buoc 7: chi giu cac truong da doi (ghi audit cu/moi, BR-42)
     // tra ve cac truong bi doi: { truong: { old, new } }
     private static Map<String, Object> changedFields(Map<String, Object> before, Map<String, Object> after) {
         Map<String, Object> changes = new LinkedHashMap<>();
@@ -443,6 +460,7 @@ public class PatientServiceImpl implements PatientService {
         return changes;
     }
 
+    // UC-35 buoc 3-6: tim kiem / danh sach benh nhan, 20 dong moi trang (BR-12, BR-110)
     // UC-35: tim kiem benh nhan, luon tra ve danh sach co phan trang
     @Override
     @Transactional(readOnly = true)
@@ -483,6 +501,7 @@ public class PatientServiceImpl implements PatientService {
         return withVisitSummary(patients);
     }
 
+    // UC-35 buoc 4: kiem tra dinh dang tu khoa theo loai tim (BR-110)
     // kiem tra dinh dang tu khoa theo loai tim
     // giay to phai nhap du so (khong lo thong tin nguoi khac); SDT tu 4 so, ho ten tu 2 ky tu
     private static boolean isValidKeyword(String keyword, PatientSearchType type) {
@@ -496,6 +515,7 @@ public class PatientServiceImpl implements PatientService {
         };
     }
 
+    // UC-35 buoc 6: gan lan kham gan nhat va luot kham dang mo (BR-17)
     // gan lan kham gan nhat + luot kham dang mo cho moi benh nhan (2 query cho ca trang)
     private Page<PatientResponse>  withVisitSummary(Page<Patient> patients) {
         List<UUID> ids = patients.map(Patient::getId).getContent();
@@ -518,12 +538,14 @@ public class PatientServiceImpl implements PatientService {
                 patient, lastVisits.get(patient.getId()), activeVisits.get(patient.getId())));
     }
 
+    // UC-38 buoc 2, UC-40: lay ho so hanh chinh 1 benh nhan
     @Override
     @Transactional(readOnly = true)
     public PatientResponse getPatientById(UUID id) {
         return toResponse(requiredPatient(id));
     }
 
+    // UC-36 buoc 2-4: xem ho so + lich su kham, ghi audit moi lan xem (BR-17, BR-23, BR-42, BR-120)
     // UC-36: xem ho so benh nhan (thong tin, lich su kham, luot kham hien tai, di ung)
     @Override
     @Transactional
@@ -568,10 +590,12 @@ public class PatientServiceImpl implements PatientService {
         return new PatientOverviewResponse(toResponse(patient), drugAllergies, lastInsuranceCard, activeVisit, visits);
     }
 
+    // UC-36, UC-38 (EF-04): benh nhan khong ton tai thi bao loi (MSG39)
     private Patient requiredPatient(UUID id) {
         return patientRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.PATIENT_NOT_FOUND));
     }
 
+    // UC-36 buoc 3: ten bac si kem hoc ham trong lich su kham
     private static String doctorName(String academicTitle, String fullName) {
         if (fullName == null) {
             return null;
@@ -579,10 +603,12 @@ public class PatientServiceImpl implements PatientService {
         return academicTitle == null || academicTitle.isBlank() ? fullName : academicTitle.strip() + " " + fullName;
     }
 
+    // UC-35 -> UC-38: doi entity sang response
     private PatientResponse toResponse(Patient savedPatient) {
         return toResponse(savedPatient, null, null);
     }
 
+    // UC-35 buoc 6: doi entity sang response kem lan kham gan nhat va luot dang mo
     private PatientResponse toResponse(
             Patient savedPatient, Instant lastVisitAt, PatientActiveVisitResponse activeVisit) {
         return new PatientResponse(

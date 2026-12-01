@@ -71,6 +71,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-26 -> UC-32: so lieu thong ke cua Admin theo khoang ngay (BR-02, BR-111)
 @Service
 @RequiredArgsConstructor
 public class StatisticsServiceImpl implements StatisticsService {
@@ -92,6 +93,7 @@ public class StatisticsServiceImpl implements StatisticsService {
     private final StatisticsRepository statisticsRepository;
     private final Clock clock;
 
+    // UC-26: bang thong ke tong quan (luot kham, doanh thu da thu, CLS) trong khoang ngay (BR-111)
     // UC-26: so lieu trang Tong quan (luot kham, benh nhan, CLS, doanh thu, bieu do)
     @Override
     @Transactional(readOnly = true)
@@ -121,6 +123,7 @@ public class StatisticsServiceImpl implements StatisticsService {
                         .toList());
     }
 
+    // UC-27: luot kham theo ngay / thang, ket qua, doi tuong (BR-111)
     // UC-27: thong ke luot kham theo ngay / thang
     @Override
     @Transactional(readOnly = true)
@@ -149,6 +152,7 @@ public class StatisticsServiceImpl implements StatisticsService {
         return new VisitStatisticsResponse(start, end, bucket, summary.toCounts(), series);
     }
 
+    // UC-28: so luot kham va so benh nhan cua tung bac si (BR-111)
     // UC-28: thong ke theo bac si
     @Override
     @Transactional(readOnly = true)
@@ -194,6 +198,7 @@ public class StatisticsServiceImpl implements StatisticsService {
                 start, end, examined, statisticsRepository.countVisitsWithoutDoctor(start, end), rows);
     }
 
+    // UC-29: khoi luong cong viec cua tung khoa, tung phong (BR-111)
     // UC-29: thong ke theo khoa / phong (luot kham phong kham, dich vu phong CLS)
     @Override
     @Transactional(readOnly = true)
@@ -272,6 +277,7 @@ public class StatisticsServiceImpl implements StatisticsService {
                 departments);
     }
 
+    // UC-30: dich vu CLS da thuc hien theo loai, nhom, phong (BR-111)
     // UC-30: thong ke dich vu CLS da thuc hien theo loai, nhom, dich vu, phong
     @Override
     @Transactional(readOnly = true)
@@ -372,11 +378,13 @@ public class StatisticsServiceImpl implements StatisticsService {
                 start, end, total[0], total[1], types, groupRows, serviceRows, roomRows);
     }
 
+    // UC-30: cong so dich vu da lam / da co ket qua
     private static void add(long[] counter, long performed, long withResult) {
         counter[0] += performed;
         counter[1] += withResult;
     }
 
+    // UC-31: doanh thu da thu, tach phan BHYT chi tra va benh nhan tra (BR-27, BR-36, BR-111)
     // UC-31: doanh thu da thu (chi phieu da thu, theo ngay thu), tach BHYT / benh nhan tra
     @Override
     @Transactional(readOnly = true)
@@ -425,15 +433,18 @@ public class StatisticsServiceImpl implements StatisticsService {
         return new RevenueStatisticsResponse(start, end, bucket, summary, types, methods, series);
     }
 
+    // UC-26, UC-31: tien null tinh la 0
     private static BigDecimal orZero(BigDecimal amount) {
         return amount != null ? amount : BigDecimal.ZERO;
     }
 
+    // UC-31: cong 2 nhom tien (BHYT, benh nhan, tong)
     // cong 2 tong tien (gop dong cung loai phieu / cung phuong thuc)
     private static Amounts sumAmounts(Amounts left, Amounts right) {
         return left.plus(right.payments(), right.totalAmount(), right.insuranceAmount(), right.patientAmount());
     }
 
+    // UC-32: benh thuong gap theo ma ICD-10 (BR-31, BR-111)
     // UC-32: benh thuong gap theo ma ICD-10 (theo ngay ket luan)
     @Override
     @Transactional(readOnly = true)
@@ -475,35 +486,42 @@ public class StatisticsServiceImpl implements StatisticsService {
                         .toList());
     }
 
+    // UC-28: ten bac si kem hoc ham
     // ten hien thi: hoc ham + ho ten
     private static String displayName(StaffAccount account) {
         String title = account.getAcademicTitle();
         return title == null || title.isBlank() ? account.getFullName() : title.strip() + " " + account.getFullName();
     }
 
+    // UC-26 -> UC-32: khong chon tu ngay thi lay mac dinh (BR-111)
     // khong chon tu ngay thi lay dau thang
     private LocalDate resolveFrom(LocalDate from) {
         return from != null ? from : today().withDayOfMonth(1);
     }
 
+    // UC-26 -> UC-32: khong chon den ngay thi lay hom nay (BR-111)
     // khong chon den ngay thi lay hom nay
     private LocalDate resolveTo(LocalDate to) {
         return to != null ? to : today();
     }
 
+    // UC-26 -> UC-32: ngay hien tai theo gio phong kham
     private LocalDate today() {
         return LocalDate.now(clock.withZone(CLINIC_ZONE));
     }
 
+    // UC-27, UC-31: gom ngay vao nhom ngay hoac thang
     // ngay dai dien cua nhom (theo thang thi la ngay 1)
     private static LocalDate bucketOf(LocalDate day, StatisticsGroupBy groupBy) {
         return groupBy == StatisticsGroupBy.MONTH ? day.withDayOfMonth(1) : day;
     }
 
+    // UC-27, UC-31: nhom ngay / thang tiep theo
     private static LocalDate next(LocalDate key, StatisticsGroupBy groupBy) {
         return groupBy == StatisticsGroupBy.MONTH ? key.plusMonths(1) : key.plusDays(1);
     }
 
+    // UC-26, UC-27: bo dem luot kham theo trang thai va doi tuong
     // bo dem luot kham cua 1 ngay / thang (UC-27)
     private static final class VisitCounter {
         private long total;
@@ -545,6 +563,7 @@ public class StatisticsServiceImpl implements StatisticsService {
         }
     }
 
+    // UC-26 -> UC-33: tu ngay khong sau den ngay, khoang toi da 12 thang (BR-111)
     // tu ngay khong sau den ngay, toi da 366 ngay
     private static void validatePeriod(LocalDate start, LocalDate end) {
         if (start.isAfter(end)) {
@@ -557,6 +576,7 @@ public class StatisticsServiceImpl implements StatisticsService {
         }
     }
 
+    // UC-26, UC-27: tong hop luot kham trong khoang ngay
     // tong luot kham theo ket qua va doi tuong (cho trang Tong quan)
     private VisitSummary visitSummary(LocalDate start, LocalDate end) {
         long total = 0;
@@ -590,6 +610,7 @@ public class StatisticsServiceImpl implements StatisticsService {
         return new VisitSummary(total, completed, inProgress, cancelled, abandoned, insurance, selfPay);
     }
 
+    // UC-26, UC-27: luot kham tung ngay cho bieu do
     // luot kham tung ngay, ngay khong co luot thi 0
     private List<DailyVisits> dailyVisits(LocalDate start, LocalDate end) {
         Map<LocalDate, Long> byDay = new HashMap<>();
@@ -603,6 +624,7 @@ public class StatisticsServiceImpl implements StatisticsService {
         return days;
     }
 
+    // UC-26, UC-31: tong doanh thu tu tong tien da thu (BR-27)
     private static RevenueSummary revenue(RevenueTotals totals) {
         return new RevenueSummary(
                 totals.getPaymentCount(),

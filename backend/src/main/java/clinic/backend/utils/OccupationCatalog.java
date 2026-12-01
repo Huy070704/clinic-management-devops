@@ -2,6 +2,7 @@ package clinic.backend.utils;
 
 import java.util.Optional;
 
+// UC-37 buoc 2, UC-38: danh muc nghe nghiep (BR-87, BR-46); ma 12 = Ngoai kieu dung cho BR-83, BR-88, BR-89
 /**
  * Occupation codes by social group (QĐ 4069/2001/QĐ-BYT, Phụ lục 6), used for {@code nghenghiep_ma} (CV 365).
  * Staff only pick the name; the code is derived from it.
@@ -25,9 +26,11 @@ public final class OccupationCatalog {
             {"99", "Khác"},
     });
 
+    // lop tien ich, khong tao doi tuong
     private OccupationCatalog() {
     }
 
+    // UC-37, UC-38: tra ma nghe nghiep theo ten (BR-87)
     /** The code for a listed name, ignoring case and extra spaces; empty for a name outside the list. */
     public static Optional<String> codeOf(String name) {
         return CATALOG.codeOf(name);

@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+// UC-71 (chuyen khoan QR PayOS): tao QR, nhan ket qua, xu ly sau thu (BR-15, BR-26, BR-36, BR-109)
 @Service
 public class PayOSPaymentServiceImpl implements PayOSPaymentService {
 
@@ -55,6 +56,7 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
     private final String returnUrl;
     private final String cancelUrl;
 
+    // UC-71: khoi tao client PayOS
     public PayOSPaymentServiceImpl(
             PayOS payOS,
             PaymentRepository paymentRepository,
@@ -76,6 +78,7 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
 
 
 
+    // UC-71 buoc 3, 5: tao QR PayOS; luot BHYT chi sau ket luan va 1 QR cho ca luot (BR-15, BR-26, BR-109)
     @Transactional
     // UC-71: tao link / ma QR PayOS cho phieu thu
     @Override
@@ -170,6 +173,7 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
         return toResponse(saved);
     }
 
+    // UC-71 buoc 6: PayOS bao da thanh toan thi danh dau da thu (BR-36)
     @Transactional
     // PayOS bao da thanh toan: kiem tra chu ky roi danh dau da thu
     @Override
@@ -223,6 +227,7 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
         completePayment(payment);
     }
 
+    // UC-71 buoc 5: hoi lai PayOS trang thai thanh toan (moi 3 giay)
     @Transactional
     // hoi PayOS trang thai, da tra thi danh dau da thu
     @Override
@@ -257,6 +262,7 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
         return toResponse(payment);
     }
 
+    // UC-71 buoc 6: xac nhan ket qua khi PayOS chuyen ve trang ket qua
     @Transactional
     // xac nhan ket qua khi quay ve tu trang PayOS
     @Override
@@ -302,6 +308,7 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
         return payment.getId();
     }
 
+    // BR-22 (tac vu cuoi ngay): dong link PayOS truoc khi huy phieu chua thu
     // job cuoi ngay (BR-22): dong link PayOS truoc khi huy phieu chua thu
     // true = khong co link / link da dong; false = co the da tra hoac khong goi duoc PayOS (de lan sau)
     @Override
@@ -328,10 +335,12 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
         }
     }
 
+    // BR-22: link PayOS da dong / het han / da huy
     private static boolean isClosed(PaymentLinkStatus status) {
         return status == PaymentLinkStatus.CANCELLED || status == PaymentLinkStatus.EXPIRED;
     }
 
+    // UC-71: tim phieu theo ma don PayOS
     // tim phieu thu theo ma don PayOS
     @Override
     public UUID getPaymentIdByOrderCode(Long orderCode) {
@@ -343,6 +352,7 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
                 ));
     }
 
+    // UC-71 buoc 7-8: danh dau da thu ca cac phieu cung luot BHYT, xu ly sau thu (BR-15, BR-28, BR-53)
     // danh dau da thu qua chuyen khoan; luot BHYT thi ca cac phieu cho thu khac cua luot (moi phieu 1 so bien lai)
     private void completePayment(Payment payment) {
         List<Payment> receipts = new java.util.ArrayList<>(List.of(payment));
@@ -361,6 +371,7 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
         }
     }
 
+    // UC-71 buoc 9: ket qua thanh toan PayOS cua phieu
     @Override
     @Transactional(readOnly = true)
     public PayOSResultResponse getResult(UUID paymentId) {
@@ -372,6 +383,7 @@ public class PayOSPaymentServiceImpl implements PayOSPaymentService {
                 payment.getCreatedAt(), payment.getPaidAt());
     }
 
+    // UC-71 buoc 5: doi thong tin QR sang response
     private PaymentQrResponse toResponse(Payment payment) {
         return new PaymentQrResponse(
                 payment.getId(),

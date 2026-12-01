@@ -60,6 +60,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+// UC-49: bac si chi dinh dich vu can lam sang, tao phieu thu CLS (BR-09, BR-10, BR-19, BR-25 -> BR-28)
 @Service
 @RequiredArgsConstructor
 public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
@@ -85,6 +86,7 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
     private final UuidV7Generator uuidV7Generator;
     private final Clock clock;
 
+    // UC-49 buoc 2: dich vu CLS dang hoat dong kem gia va phong (BR-08, BR-10)
     @Override
     @Transactional(readOnly = true)
     public List<ParaclinicalServiceOptionResponse> listOrderableServices() {
@@ -117,6 +119,7 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
                 .toList();
     }
 
+    // UC-49 buoc 2, 4: cac phong dang hoat dong co KTV truc cua tung nhom dich vu (BR-10, BR-28)
     /**
      * Active paraclinical rooms by service group, in room-code order, with their waiting counts: two queries in
      * all instead of one per group and one per room.
@@ -146,6 +149,7 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
                         Collectors.toList())));
     }
 
+    // UC-49 buoc 4: phong it dich vu cho nhat, bang nhau lay ma phong nho hon (BR-28)
     /**
      * The preselected room: one with staff on duty now first, then the fewest waiting, then the lower room code.
      * Without any staffed room the same order applies to all rooms ({@link PaymentCompletionService#leastBusyRoom}).
@@ -161,6 +165,7 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
                 .orElse(null);
     }
 
+    // UC-49 buoc 5-8: xac nhan chi dinh, tao phieu chi dinh + phieu thu CLS (BR-09, BR-10, BR-19, BR-26, BR-27, BR-28)
     @Override
     @Transactional
     public ParaclinicalOrderResponse createOrder(UUID doctorAccountId, CreateParaclinicalOrderRequest request) {
@@ -309,11 +314,13 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
         return toResponse(savedOrder, payment, visit.getStatus() == VisitStatus.WAITING_PARACLINICAL);
     }
 
+    // UC-49 buoc 3: dich vu MRI can sang loc truoc chup
     /** Dich vu MRI (theo mau phieu ket qua) thi bac si phai ghi sang loc truoc chup khi chi dinh. */
     static boolean needsMriScreening(MedicalService service) {
         return ParaclinicalResultServiceImpl.resultFormOf(service) == ResultForm.MRI;
     }
 
+    // UC-49 buoc 6: MRI bat buoc tra loi di vat kim loai (sang loc truoc chup)
     // MRI: bat buoc chon co / khong di vat kim loai; dich vu khac khong duoc gui sang loc (giong FE)
     private static void checkMriScreening(List<MedicalService> services, List<CreateParaclinicalOrderRequest.Item> items) {
         Map<String, String> errors = new LinkedHashMap<>();
@@ -333,10 +340,12 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
         }
     }
 
+    // UC-49 buoc 6: bo khoang trang, chuoi rong thanh null
     private static String normalizeText(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
+    // UC-49 buoc 4, 7: muc huong BHYT ap dung cho ca luot (nguong 15% luong co so - BR-27)
     /**
      * BR-27 applied coverage rate once the new services are added, or {@code null} when the visit is billed at the
      * clinic price (self-paid visit).
@@ -351,6 +360,7 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
         return insuranceCoverageService.appliedCoverageRate(scopeTotal, visit.getInsuranceCoverageRate());
     }
 
+    // UC-49 buoc 4: he thong tu chon phong cho dich vu (BR-28)
     /**
      * The room the system assigns: a room of the service's group with staff on duty now, then the fewest waiting,
      * then the lower room code ({@link #leastBusy}); {@code null} when no Active room performs the service, and the
@@ -364,6 +374,7 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
         return leastBusy(roomsByGroup.getOrDefault(service.getServiceGroupId(), List.of()));
     }
 
+    // UC-49 buoc 7: phong cua dich vu, kiem tra phong con hoat dong (BR-28)
     /**
      * I1-D47, BR-50-01: a room sent by the client (older clients), which must be an Active paraclinical room of the
      * service's group.
@@ -388,6 +399,7 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
         return room.getId();
     }
 
+    // UC-49 buoc 6: moi dich vu chon phai con hoat dong (BR-10, MSG40)
     private List<MedicalService> requireOrderableServices(List<UUID> serviceIds) {
         if (new HashSet<>(serviceIds).size() != serviceIds.size()) {
             throw new AppException(ErrorCode.REQUEST_VALIDATION_FAILED, Map.of("serviceIds", "DUPLICATE"));
@@ -409,6 +421,7 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
         return services;
     }
 
+    // UC-49, UC-54: cac phieu chi dinh cua luot kham
     @Override
     @Transactional(readOnly = true)
     public List<ParaclinicalOrderResponse> listOrdersByVisit(UUID doctorAccountId, UUID visitId) {
@@ -432,6 +445,7 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
         return orders;
     }
 
+    // UC-49, UC-50: xem 1 phieu chi dinh
     @Override
     @Transactional(readOnly = true)
     public ParaclinicalOrderResponse getOrderById(UUID orderId) {
@@ -442,6 +456,7 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
         return toResponse(order, payment, false);
     }
 
+    // UC-49 (huy dich vu benh nhan tu choi): chi huy khi chua thu tien / KTV chua tiep nhan (BR-25, BR-27, BR-41)
     @Override
     @Transactional
     public ParaclinicalCancellationResponse cancelService(
@@ -511,6 +526,7 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
                 payment.getPatientTotalAmount(), visit.getStatus());
     }
 
+    // UC-49: dieu kien huy dich vu (BR-25)
     /**
      * BR-25: no Technician has accepted the service, and its receipt is not paid (nor handed to PayOS). An insurance
      * visit's receipt is never paid before the conclusion, so only acceptance matters there.
@@ -519,6 +535,7 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
         return payment != null && detail.isCancellableBeforeAcceptance() && payment.isRepriceable();
     }
 
+    // UC-49 buoc 8: doi phieu chi dinh sang response
     private ParaclinicalOrderResponse toResponse(ParaclinicalOrder order, Payment payment, boolean visitOpen) {
         List<ParaclinicalOrderResponse.ParaclinicalOrderDetailResponse> detailResponses = new ArrayList<>();
 

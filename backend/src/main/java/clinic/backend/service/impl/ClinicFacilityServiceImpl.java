@@ -25,6 +25,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-77: khai bao / cap nhat thong tin co so kham chua benh (BR-48, BR-66, BR-119)
 // UC-77: thong tin co so kham chua benh (quy tac trong docs/uc-77-clinic-facility.md)
 @Service
 @RequiredArgsConstructor
@@ -38,6 +39,7 @@ public class ClinicFacilityServiceImpl implements ClinicFacilityService {
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // UC-77 buoc 2: xem thong tin co so va ma co so da khoa chua (BR-48)
     // xem thong tin co so; da co luot kham thi khoa ma co so
     @Override
     @Transactional(readOnly = true)
@@ -48,6 +50,7 @@ public class ClinicFacilityServiceImpl implements ClinicFacilityService {
                 .orElseGet(() -> mapper.unconfigured(locked));
     }
 
+    // UC-77 buoc 5-8: kiem tra, khoa ma co so khi da co luot kham, chong sua dong thoi, ghi audit (BR-42, BR-48, BR-66, BR-119)
     // khai bao lan dau hoac cap nhat thong tin co so
     @Override
     @Transactional
@@ -94,6 +97,7 @@ public class ClinicFacilityServiceImpl implements ClinicFacilityService {
         return mapper.toResponse(facility, locked);
     }
 
+    // UC-77 buoc 7: luu thong tin co so
     // 2 nguoi cung khai bao lan dau thi nguoi sau bi loi trung (chi 1 dong)
     private void save(ClinicFacility facility) {
         try {
@@ -103,6 +107,7 @@ public class ClinicFacilityServiceImpl implements ClinicFacilityService {
         }
     }
 
+    // UC-77 buoc 7: gia tri cu de ghi audit (BR-42)
     // gia tri cac truong de so sanh / ghi audit
     private static Map<String, Object> values(ClinicFacility facility) {
         return values(facility.getMaCskcb(), facility.getTenCskcb(), facility.getDiachi(),
@@ -110,12 +115,14 @@ public class ClinicFacilityServiceImpl implements ClinicFacilityService {
                 facility.getMaLienthongDonthuoc());
     }
 
+    // UC-77 buoc 7: gia tri moi de ghi audit (BR-42)
     private static Map<String, Object> values(UpdateClinicFacilityRequest request) {
         return values(request.maCskcb(), strip(request.tenCskcb()), strip(request.diachi()),
                 request.sodienthoai(), strip(request.soGiayPhepHoatDong()), request.hinhThucToChuc().name(),
                 linkCode(request));
     }
 
+    // UC-77 buoc 7: gom cac truong thanh map de so sanh truoc / sau
     private static Map<String, Object> values(
             String maCskcb, String tenCskcb, String diachi, String sodienthoai,
             String soGiayPhepHoatDong, String hinhThucToChuc, String maLienthongDonthuoc) {
@@ -130,12 +137,14 @@ public class ClinicFacilityServiceImpl implements ClinicFacilityService {
         return values;
     }
 
+    // UC-77 buoc 5: ma lien thong don thuoc, de trong thi null (BR-66)
     // ma lien thong don thuoc: bo khoang trang, de trong thi null
     private static String linkCode(UpdateClinicFacilityRequest request) {
         String code = request.maLienthongDonthuoc();
         return code == null || code.isBlank() ? null : code.strip();
     }
 
+    // UC-77 buoc 5: bo khoang trang dau cuoi
     private static String strip(String value) {
         return value.strip();
     }

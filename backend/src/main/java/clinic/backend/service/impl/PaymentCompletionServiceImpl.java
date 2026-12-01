@@ -39,6 +39,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-71 buoc 8, UC-49 buoc 8: xu ly sau khi phieu da thu / mien phi (BR-15, BR-18, BR-26, BR-28)
 // xu ly sau khi phieu thu da thanh toan (dung chung thu tai quay va PayOS)
 // phi kham: cap so thu tu, vao hang cho phong kham; phi CLS: chia tung dich vu vao phong CLS it nguoi cho nhat
 @Slf4j
@@ -56,6 +57,7 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
     private final ParaclinicalRoomDuty paraclinicalRoomDuty;
     private final Clock clock;
 
+    // UC-71 buoc 8: phi kham -> cap so, vao cho kham; phi CLS -> chia phong (BR-15, BR-18, BR-28)
     // chay chung transaction voi ben goi (thanh cong het hoac khong gi ca); PayOS thi khong co thu ngan
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
@@ -101,6 +103,7 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
         }
     }
 
+    // UC-49 buoc 8: chuyen chi dinh vao phong CLS ngay (luot BHYT / phieu 0d - BR-26)
     // UC-49: chuyen phieu CLS vao phong ngay (luot BHYT hoac phieu 0 dong); tra ve dich vu khong co phong lam
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
@@ -108,6 +111,7 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
         return release(order, clock.instant(), false);
     }
 
+    // UC-49 buoc 8, UC-71 buoc 8: chia tung dich vu vao phong CLS (BR-28)
     // chuyen cac dich vu vao phong; atPayment = vua thanh toan thi chon lai phong luc nay
     private List<String> release(ParaclinicalOrder order, Instant now, boolean atPayment) {
         Set<UUID> staffed = atPayment ? paraclinicalRoomDuty.staffedRooms(now) : Set.of();
@@ -125,6 +129,7 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
         return unrouted;
     }
 
+    // UC-49 buoc 4, UC-71 buoc 8: phong co KTV truc va it dich vu cho nhat (BR-28)
     // phong dang hoat dong it dich vu cho nhat trong nhom; bang nhau thi lay ma phong nho hon
     @Override
     public Optional<Room> leastBusyRoom(UUID serviceGroupId) {
@@ -138,6 +143,7 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
                         .countByRoomIdAndStatus(candidate.getId(), ParaclinicalOrderDetailStatus.WAITING)));
     }
 
+    // UC-71 buoc 8: chon phong cho 1 dich vu; bang nhau lay ma phong nho hon (BR-28)
     // Prefer rooms staffed when the doctor ordered the service, then rooms staffed now.
     private Optional<Room> roomForOrder(UUID serviceGroupId, Set<UUID> orderShiftRooms, Set<UUID> staffedRooms) {
         if (serviceGroupId == null) {
@@ -155,6 +161,7 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
                         .countByRoomIdAndStatus(candidate.getId(), ParaclinicalOrderDetailStatus.WAITING)));
     }
 
+    // UC-49 buoc 8, UC-71 buoc 8: gan dich vu vao phong va doi sang cho thuc hien (BR-28)
     // chuyen 1 dich vu vao phong: luc thanh toan chon lai phong; khong qua thanh toan thi dung phong bac si chon
     // (phong do ngung thi lay phong it nguoi nhat); khong co phong nao thi tra false
     private boolean routeToRoom(ParaclinicalOrderDetail detail, Instant now, boolean atPayment, Set<UUID> staffed,
