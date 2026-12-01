@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+// UC-01, UC-02: API dang nhap, dang xuat, gia han phien (BR-01)
 /**
  * UC-01 Login with supporting session refresh, and UC-02 Logout (Report 3).
  */
@@ -35,6 +36,7 @@ public class AuthController {
 
     private final AuthService authService;
 
+    // UC-01 buoc 5-10: dang nhap (BR-01)
     @Operation(
             summary = "UC-01 Log in",
             description = "Authenticates a staff account, creates a session, returns a 15-minute access token, "
@@ -61,6 +63,7 @@ public class AuthController {
         return ApiResponse.success(authService.login(request, response));
     }
 
+    // UC-01 (AF-01): gia han phien bang refresh token (BR-01)
     @Operation(
             summary = "Refresh the current session",
             description = "Consumes and rotates the HttpOnly refresh-token cookie and returns a new access token.")
@@ -92,6 +95,7 @@ public class AuthController {
         return ApiResponse.success(authService.refresh(request, response));
     }
 
+    // UC-02 buoc 3-6: dang xuat, thu hoi phien (BR-01)
     @Operation(
             summary = "UC-02 Log out",
             description = "Revokes the session represented by the refresh-token cookie. The operation is idempotent "

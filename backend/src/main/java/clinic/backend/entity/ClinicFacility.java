@@ -15,6 +15,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-77: thong tin co so kham chua benh (BR-48, BR-66)
 /**
  * The single row describing this clinic: facility code, name and licences printed on documents.
  */
@@ -49,6 +50,7 @@ public class ClinicFacility extends VersionedEntity {
     @Column(name = "ma_lienthong_donthuoc", length = 50)
     private String maLienthongDonthuoc;
 
+    // UC-77: khai bao co so lan dau (BR-66)
     public ClinicFacility(
             UUID id,
             String maCskcb,
@@ -62,6 +64,7 @@ public class ClinicFacility extends VersionedEntity {
         assign(maCskcb, tenCskcb, diachi, sodienthoai, soGiayPhepHoatDong, hinhThucToChuc);
     }
 
+    // UC-77: cap nhat thong tin co so (BR-48, BR-66)
     /** UC-77: replaces the licence information; the caller has checked whether the code may change. */
     public void update(
             String maCskcb,
@@ -75,11 +78,13 @@ public class ClinicFacility extends VersionedEntity {
         touch(now);
     }
 
+    // UC-77: ma lien thong don thuoc cua co so (BR-66)
     /** BR-66: the facility's e-prescription link code; null when not declared yet. */
     public void assignPrescriptionLinkCode(String code) {
         this.maLienthongDonthuoc = code;
     }
 
+    // UC-77: gan cac truong thong tin (BR-66)
     private void assign(
             String maCskcb,
             String tenCskcb,

@@ -35,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import static clinic.backend.config.OpenApiConfig.BEARER_SECURITY_SCHEME;
 
+// UC-85 -> UC-89: API lich lam viec (BR-55, BR-56)
 @RestController
 @RequestMapping("/api/v1/duty-schedules")
 @RequiredArgsConstructor
@@ -45,6 +46,7 @@ public class DutyScheduleController {
     private final DutyScheduleService dutyScheduleService;
     private final DutyShiftConfigService dutyShiftConfigService;
 
+    // UC-85 buoc 2: gio ca ap dung cho 1 ngay (BR-55)
     @Operation(summary = "Lấy cấu hình khung giờ ca trực theo tuần")
     @GetMapping("/shift-config")
     public ApiResponse<DutyShiftConfigResponse> getShiftConfig(
@@ -53,6 +55,7 @@ public class DutyScheduleController {
         return ApiResponse.success(dutyShiftConfigService.getConfigForDate(startDate));
     }
 
+    // UC-85 (AF-01, EF-03): Admin doi gio ca cua tuan (BR-55)
     @Operation(summary = "Cập nhật cấu hình khung giờ ca trực theo tuần")
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/shift-config")
@@ -64,6 +67,7 @@ public class DutyScheduleController {
         return ApiResponse.success(dutyShiftConfigService.updateConfig(request, currentUserId));
     }
 
+    // UC-85 buoc 2-5: lich tuan cua tat ca phong (BR-55)
     @Operation(summary = "Lấy lịch trực theo tuần")
     @GetMapping
     public ApiResponse<WeeklyScheduleResponse> getWeeklySchedule(
@@ -73,6 +77,7 @@ public class DutyScheduleController {
         return ApiResponse.success(dutyScheduleService.getWeeklySchedule(startDate, endDate));
     }
 
+    // UC-89: lich lam viec cua chinh nhan vien (BR-55)
     @Operation(summary = "Lấy lịch trực cá nhân")
     @GetMapping("/me")
     @PreAuthorize("hasRole('TECHNICIAN')")
@@ -85,6 +90,7 @@ public class DutyScheduleController {
                 StaffPrincipal.from(jwt).accountId(), startDate, endDate));
     }
 
+    // UC-85 buoc 4, UC-19: lich tuan cua 1 phong (BR-55)
     @Operation(summary = "Lấy lịch trực theo phòng trong tuần")
     @GetMapping("/rooms/{roomId}")
     public ApiResponse<WeeklyScheduleResponse> getWeeklyScheduleByRoom(
@@ -95,6 +101,7 @@ public class DutyScheduleController {
         return ApiResponse.success(dutyScheduleService.getWeeklyScheduleByRoom(roomId, startDate, endDate));
     }
 
+    // UC-86 buoc 4-5, UC-87 buoc 4-5: xep / sua ca truc (BR-05, BR-55, BR-56, BR-75, BR-113)
     @Operation(summary = "Phân công / Cập nhật ca trực đơn lẻ")
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
@@ -106,6 +113,7 @@ public class DutyScheduleController {
         return ApiResponse.success(dutyScheduleService.saveDuty(request, currentUserId));
     }
 
+    // UC-86 (AF-01): sao chep lich tuan truoc (BR-55, BR-56)
     @Operation(summary = "Lưu / Cập nhật toàn bộ lịch trực của tuần (batch)")
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/weekly")
@@ -117,6 +125,7 @@ public class DutyScheduleController {
         return ApiResponse.success(dutyScheduleService.batchSaveWeeklySchedule(request, currentUserId));
     }
 
+    // UC-88 buoc 4-5: xoa ca truc (BR-56, BR-113, MSG81)
     @Operation(summary = "Xoá ca trực theo ID")
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")

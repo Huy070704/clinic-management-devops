@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+// UC-57: response phieu ket luan (BR-31)
 /**
  * UC-57: the conclusion slip of a closed record (Report 3 UC-57 step 2; docs/uc-57-print-conclusion.md).
  *
@@ -35,10 +36,12 @@ public record ConclusionSlipResponse(
         String doctorName
 ) {
 
+    // UC-57: co so in tren phieu (BR-48)
     /** Facility header (UC-77). */
     public record Facility(String name, String address, String phone) {
     }
 
+    // UC-57: benh nhan in tren phieu
     /** {@code gender} is "Nam", "Nữ" or null. */
     public record PatientInfo(String patientCode, String fullName, LocalDate birthDate, String gender, String address) {
     }

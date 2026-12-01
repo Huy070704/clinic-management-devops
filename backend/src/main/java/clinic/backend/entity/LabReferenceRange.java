@@ -20,6 +20,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+// UC-93: khoang tham chieu cua chi so (BR-133, BR-136)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -51,6 +52,7 @@ public class LabReferenceRange extends VersionedEntity {
     @Column(name = "source", nullable = false, length = 255) private String source;
     @Column(name = "is_active", nullable = false) private boolean active;
 
+    // BR-136: tao khoang tham chieu
     public static LabReferenceRange create(
             UUID id, Instant now, UUID parameterId, LabReferenceType type,
             BigDecimal lowerBound, BigDecimal upperBound, boolean lowerInclusive,
@@ -63,11 +65,13 @@ public class LabReferenceRange extends VersionedEntity {
         return range;
     }
 
+    // UC-93: khoang tham chieu cua chi so (BR-133, BR-136)
     private LabReferenceRange(UUID id, Instant now, UUID parameterId) {
         super(id, now);
         this.parameterId = Objects.requireNonNull(parameterId, "parameterId");
     }
 
+    // BR-136: sua khoang tham chieu
     public void update(
             LabReferenceType type, BigDecimal lowerBound, BigDecimal upperBound,
             boolean lowerInclusive, boolean upperInclusive, List<String> normalValues,
@@ -77,6 +81,7 @@ public class LabReferenceRange extends VersionedEntity {
                 referenceText, sex, ageMinDays, ageMaxDays, effectiveFrom, effectiveTo, source, active, now);
     }
 
+    // BR-136: gan gia tri
     private void change(
             LabReferenceType type, BigDecimal lowerBound, BigDecimal upperBound,
             boolean lowerInclusive, boolean upperInclusive, List<String> normalValues,
@@ -101,6 +106,7 @@ public class LabReferenceRange extends VersionedEntity {
         touch(now);
     }
 
+    // BR-136: kiem tra khoang hop le
     private static void validate(
             LabReferenceType type, BigDecimal lower, BigDecimal upper, List<String> values,
             String text, Integer minAge, Integer maxAge, LocalDate from, LocalDate to) {
@@ -135,6 +141,7 @@ public class LabReferenceRange extends VersionedEntity {
         }
     }
 
+    // BR-136: ket thuc hieu luc khi co khoang moi
     /**
      * Ends this range the day before {@code nextEffectiveFrom}, when a revised range takes over. A range that
      * only started that day has no day left to cover, so it is switched off instead.
@@ -149,15 +156,18 @@ public class LabReferenceRange extends VersionedEntity {
         touch(now);
     }
 
+    // UC-21, UC-22: con hieu luc vao ngay nay (BR-133, BR-136)
     /** True when the range is active and its effective period covers {@code day}. */
     public boolean isCurrentOn(LocalDate day) {
         return active && !effectiveFrom.isAfter(day) && (effectiveTo == null || !effectiveTo.isBefore(day));
     }
 
+    // UC-21, UC-93: gia tri binh thuong cua chi so dinh tinh (BR-136)
     public List<String> normalValueList() {
         return normalValues == null ? List.of() : List.copyOf(Arrays.asList(normalValues));
     }
 
+    // BR-136: bo khoang trang, rong thanh null
     private static String normalize(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }

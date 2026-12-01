@@ -5,9 +5,11 @@ import java.time.LocalDate;
 import clinic.backend.dto.response.ExaminedPatientListResponse;
 import clinic.backend.security.user.StaffPrincipal;
 
+// UC-34: danh sach luot kham bac si dang dang nhap da kham (BR-19, BR-111)
 /** UC-34 View Examined Patient List (Doctor). */
 public interface ExaminedPatientService {
 
+    // UC-34: loc theo khoang ngay, tu khoa, phan trang (BR-110, BR-111)
     /**
      * The visits {@code doctor} examined in {@code [from, to]} (queue date; a missing {@code from} is the first day of
      * the month, a missing {@code to} today; at most 366 days). {@code keyword} matches the patient name (ignoring

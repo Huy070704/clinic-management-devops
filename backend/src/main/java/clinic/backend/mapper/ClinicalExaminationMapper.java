@@ -15,9 +15,11 @@ import clinic.backend.enums.OrganSystem;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
+// UC-47: doi du lieu kham sang response
 @Mapper(componentModel = "spring")
 public interface ClinicalExaminationMapper {
 
+    // UC-47 buoc 3: sinh hieu (BR-98)
     @Mapping(target = "pulse", source = "mach")
     @Mapping(target = "temperature", source = "nhietdo")
     @Mapping(target = "respiratoryRate", source = "nhiptho")
@@ -30,6 +32,7 @@ public interface ClinicalExaminationMapper {
     @Mapping(target = "bmi", expression = "java(calculateBmi(source.getCannang(), source.getChieucao()))")
     VitalSignResponse toVitalSignResponse(VitalSign source);
 
+    // UC-47 buoc 3: sinh hieu kem nguoi do (BR-98)
     default VitalSignResponse toVitalSignResponse(VitalSign source, String measuredByName) {
         if (source == null) {
             return null;
@@ -42,21 +45,25 @@ public interface ClinicalExaminationMapper {
                 value.measuredAt(), value.measuredByAccountId(), measuredByName);
     }
 
+    // UC-47 buoc 3: kham bo phan (BR-99)
     default ExaminationFindingResponse toFindingResponse(ExaminationFinding source) {
         return new ExaminationFindingResponse(
                 OrganSystem.valueOf(source.getCoquan()), source.getDauchung(), source.getDauchungGhichu());
     }
 
+    // UC-39, UC-47 buoc 3: tien su, di ung (BR-23)
     default MedicalHistoryItemResponse toHistoryResponse(MedicalHistory source) {
         return new MedicalHistoryItemResponse(
                 source.getId(), source.getVersion(), source.getHistoryType(), source.getThongtinMa(), source.getThongtinNoidung(),
                 source.getThongtinGiatri(), source.getThongtinGhichu());
     }
 
+    // UC-47 buoc 4: ma ICD-10 (BR-46)
     default Icd10OptionResponse toIcd10Option(Icd10 source) {
         return source == null ? null : new Icd10OptionResponse(source.getMaicd(), source.getTenicd());
     }
 
+    // UC-47 buoc 3: tinh BMI (BR-98)
     default BigDecimal calculateBmi(BigDecimal weight, BigDecimal heightCentimeters) {
         if (weight == null || heightCentimeters == null || heightCentimeters.signum() <= 0) {
             return null;

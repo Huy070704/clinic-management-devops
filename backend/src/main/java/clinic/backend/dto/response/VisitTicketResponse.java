@@ -9,6 +9,7 @@ import java.util.UUID;
 import clinic.backend.enums.VisitDoituongbnLoai;
 import clinic.backend.enums.VisitStatus;
 
+// UC-41: response phieu kham (BR-16)
 /** Canonical UC-41 examination-ticket data assembled from persisted registration data. */
 public record VisitTicketResponse(
         UUID visitId,

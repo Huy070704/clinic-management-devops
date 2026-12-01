@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-81: nap danh muc thuoc tu tep (BR-79)
 /** Loads a medicine list in one transaction (docs/database-conventions.md: no catalog rows in migrations). */
 @Service
 @RequiredArgsConstructor
@@ -27,6 +28,7 @@ public class MedicineCatalogImportServiceImpl implements MedicineCatalogImportSe
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // BR-79: nap danh sach thuoc
     @Override
     @Transactional
     public Result importList(Reader csv) {

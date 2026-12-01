@@ -1,5 +1,6 @@
 package clinic.backend.enums;
 
+// UC-58: loai giay to duoc xac nhan
 /**
  * Kind of document that was signed.
  */

@@ -14,6 +14,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-56: 1 benh kem theo (BR-31, BR-106)
 /**
  * One secondary diagnosis of a conclusion (III.21, III.22).
  */
@@ -41,6 +42,7 @@ public class ConclusionSecondaryDiagnosis extends CreatedOnlyEntity {
     @Column(name = "thu_tu", nullable = false)
     private short thuTu;
 
+    // UC-56: 1 benh kem theo (BR-31, BR-106)
     public ConclusionSecondaryDiagnosis(
             UUID id, Instant createdAt, Conclusion conclusion, String maicd, String tenicd, short thuTu) {
         super(id, createdAt);

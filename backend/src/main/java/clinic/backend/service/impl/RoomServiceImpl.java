@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+// UC-40: phong kham co the dang ky (BR-96)
 @Service
 @RequiredArgsConstructor
 public class RoomServiceImpl implements RoomService {
@@ -28,6 +29,7 @@ public class RoomServiceImpl implements RoomService {
     private final ExaminationRoomDuty examinationRoomDuty;
     private final Clock clock;
 
+    // UC-40 buoc 8: phong kham hoat dong co bac si trong ca (BR-07, BR-55, BR-96)
     @Override
     @Transactional(readOnly = true)
     public List<RoomResponse> getActiveExaminationRooms() {
@@ -53,6 +55,7 @@ public class RoomServiceImpl implements RoomService {
                 .toList();
     }
 
+    // UC-40 buoc 8: 1 phong kham de chon
     private RoomResponse toResponse(Room room, String departmentName, String doctorName) {
         return new RoomResponse(
                 room.getId(),

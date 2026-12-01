@@ -84,6 +84,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-40 -> UC-46: luot kham va hang cho (BR-11, BR-13 -> BR-21, BR-55, BR-96)
 @Service
 @RequiredArgsConstructor
 public class VisitServiceImpl implements VisitService {
@@ -118,6 +119,7 @@ public class VisitServiceImpl implements VisitService {
     private final FollowUpValidity followUpValidity;
     private final Clock clock;
 
+    // UC-40 buoc 11-14: dang ky luot kham (BR-11, BR-13 -> BR-18, BR-34, BR-53, BR-94 -> BR-96, BR-124)
     @Override
     @Transactional
     public VisitResponse createVisit(StaffPrincipal principal, CreateVisitRequest request) {
@@ -176,6 +178,7 @@ public class VisitServiceImpl implements VisitService {
         return toResponse(savedVisit);
     }
 
+    // UC-40 buoc 2: luot kham dang mo cua benh nhan (BR-17)
     @Override
     @Transactional(readOnly = true)
     public VisitResponse getActiveVisit(UUID patientId) {
@@ -185,6 +188,7 @@ public class VisitServiceImpl implements VisitService {
                 .orElse(null);
     }
 
+    // UC-40 buoc 10: xem truoc phi kham (BR-08, BR-15, BR-27)
     @Override
     @Transactional(readOnly = true)
     public VisitFeePreviewResponse previewFee(
@@ -203,12 +207,14 @@ public class VisitServiceImpl implements VisitService {
                 fee.insuranceAmount(), fee.patientAmount());
     }
 
+    // UC-40 buoc 2, 12 (EF-01): da co luot dang mo thi bao loi (BR-17, MSG22)
     private void rejectExistingActiveVisit(UUID patientId) {
         if (visitRepository.existsByPatientIdAndStatusNotIn(patientId, VisitRepository.FINISHED_STATUSES)) {
             throw new AppException(ErrorCode.ACTIVE_VISIT_EXISTS);
         }
     }
 
+    // UC-40 buoc 12 (EF-03): phong hoat dong co bac si trong ca (BR-07, BR-55, BR-96, MSG53)
     private Room requireAvailableExaminationRoom(UUID roomId) {
         Room room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new AppException(ErrorCode.ROOM_NOT_AVAILABLE));
@@ -221,6 +227,7 @@ public class VisitServiceImpl implements VisitService {
         return room;
     }
 
+    // UC-40 buoc 13: dich vu kham duy nhat (BR-137)
     private MedicalService requireExaminationService() {
         return medicalServiceRepository
                 .findByTypeAndDepartmentIdIsNullAndServiceGroupIdIsNullAndStatus(
@@ -228,6 +235,7 @@ public class VisitServiceImpl implements VisitService {
                 .orElseThrow(() -> new AppException(ErrorCode.EXAMINATION_SERVICE_NOT_CONFIGURED));
     }
 
+    // UC-40 buoc 4: ly do uu tien (BR-14, BR-94)
     private PriorityReason parsePriorityReason(Boolean priority, String value) {
         if (!Boolean.TRUE.equals(priority)) {
             return null;
@@ -247,6 +255,7 @@ public class VisitServiceImpl implements VisitService {
         return reason;
     }
 
+    // UC-40 buoc 12, UC-74 buoc 9: thong tin BHYT cua luot (BR-11, BR-13)
     private InsuranceData resolveInsurance(Patient patient, CreateVisitRequest request) {
         if (request.doituongbnLoai() == VisitDoituongbnLoai.DV) {
             return InsuranceData.notApplicable();
@@ -254,6 +263,7 @@ public class VisitServiceImpl implements VisitService {
         return resolveInsurance(patient, request.mabhyt());
     }
 
+    // UC-40 (AF-02, AF-03), UC-74 buoc 9: xac minh lai the khi dang ky (BR-13, BR-50)
     private InsuranceData resolveInsurance(Patient patient, String cardNumber) {
         String normalizedCard = normalize(cardNumber);
         if (normalizedCard == null) {
@@ -275,6 +285,7 @@ public class VisitServiceImpl implements VisitService {
                 VisitInsuranceVerifyStatus.VALID);
     }
 
+    // UC-40 (AF-05): gan lich hen tai kham vao luot (BR-34, BR-121, BR-124)
     private FollowUpAppointment lockAppointment(CreateVisitRequest request, Patient patient) {
         if (request.followUpAppointmentId() == null) {
             return null;
@@ -295,6 +306,7 @@ public class VisitServiceImpl implements VisitService {
         return appointment;
     }
 
+    // UC-40 buoc 10, 13: tinh phi kham, phan BHYT va phan benh nhan (BR-08, BR-27)
     /**
      * BR-27: the fee is the clinic price. With a valid card and an insurance price, insurance pays the cost within
      * scope, min(insurance price, clinic price), at the applied rate; the examination is the visit's only service
@@ -314,6 +326,7 @@ public class VisitServiceImpl implements VisitService {
         return new FeeCalculation(clinicPrice, insuranceAmount, clinicPrice.subtract(insuranceAmount), appliedRate);
     }
 
+    // UC-40 buoc 13: tao khoan thu phi kham (BR-09, BR-15, BR-53)
     private Payment createExaminationPayment(
             Visit visit, MedicalService service, FeeCalculation fee, Instant now) {
         Payment payment = Payment.createExaminationFee(
@@ -326,6 +339,7 @@ public class VisitServiceImpl implements VisitService {
         return payment;
     }
 
+    // UC-42, UC-43: hang cho cua 1 phong (BR-18, BR-19)
     @Override
     @Transactional(readOnly = true)
     public List<VisitResponse> getRoomQueue(UUID roomId, LocalDate date) {
@@ -348,6 +362,7 @@ public class VisitServiceImpl implements VisitService {
         return visits.stream().map(this::toResponse).toList();
     }
 
+    // UC-42 (AF-03): le tan chi xem phong kham dang hoat dong
     /**
      * UC-42 AF-03: the Receptionist sees a room's waiting list only for a room listed on the overview, an active
      * examination room with a doctor on duty now (BR-96). An unknown room answers ROOM_NOT_FOUND (MSG39), any other
@@ -366,6 +381,7 @@ public class VisitServiceImpl implements VisitService {
         }
     }
 
+    // UC-41 (EF-03): thu ngan chi in phieu kham sau khi thu phi (BR-16)
     /** I1-D48: the Cashier prints the queue-number ticket, so only for a visit that already has its number. */
     private static void rejectCashierBeforePayment(Visit visit) {
         if (currentCallerHasRole("ROLE_CASHIER") && visit.getQueueNumber() == null) {
@@ -373,18 +389,21 @@ public class VisitServiceImpl implements VisitService {
         }
     }
 
+    // UC-41: vai tro nguoi dang thao tac (BR-02)
     private static boolean currentCallerHasRole(String role) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         return authentication != null && authentication.getAuthorities().stream()
                 .anyMatch(authority -> role.equals(authority.getAuthority()));
     }
 
+    // UC-42, UC-43: nguoi goi la bac si (BR-02)
     private static boolean currentCallerIsDoctor() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         return authentication != null && authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_DOCTOR".equals(authority.getAuthority()));
     }
 
+    // UC-43 buoc 2-8, UC-45 buoc 2-5: hang cho cua bac si (BR-14, BR-15, BR-18, BR-19, BR-21, BR-55, BR-110)
     @Override
     @Transactional(readOnly = true)
     public DoctorQueueResponse getDoctorQueue(
@@ -459,16 +478,19 @@ public class VisitServiceImpl implements VisitService {
                 pageResponse);
     }
 
+    // UC-43 buoc 5: so luong cua tung tab
     private static long countTab(List<DoctorQueueItemResponse> items, DoctorQueueTab tab) {
         return items.stream().filter(item -> matchesTab(item, tab)).count();
     }
 
+    // UC-43: so luot cho CLS
     private static long countWaitingParaclinical(List<DoctorQueueItemResponse> items) {
         return items.stream()
                 .filter(item -> !item.isSkipped() && item.status() == VisitStatus.WAITING_PARACLINICAL)
                 .count();
     }
 
+    // UC-43 buoc 5, UC-45, UC-54: luot thuoc tab nao (BR-18, BR-21)
     // Waiting for Paraclinical stays in the patient list so the Doctor can review the examination and orders.
     private static boolean matchesTab(DoctorQueueItemResponse item, DoctorQueueTab tab) {
         return switch (tab) {
@@ -483,6 +505,7 @@ public class VisitServiceImpl implements VisitService {
         };
     }
 
+    // UC-43 buoc 8: tim theo ten, ma BN, the BHYT (BR-110)
     private static boolean matchesKeyword(DoctorQueueItemResponse item, String keyword) {
         if (keyword.isEmpty()) {
             return true;
@@ -492,6 +515,7 @@ public class VisitServiceImpl implements VisitService {
                 || containsIgnoreCase(item.mabhyt(), keyword);
     }
 
+    // UC-45 buoc 4: bo loc giai doan bi gian doan (BR-21)
     private static void validateInterruptedStageFilter(
             DoctorQueueTab tab,
             VisitStatus interruptedStage) {
@@ -503,10 +527,12 @@ public class VisitServiceImpl implements VisitService {
         }
     }
 
+    // UC-43 buoc 8: tim khong phan biet hoa thuong, dau (BR-110)
     private static boolean containsIgnoreCase(String value, String normalizedKeyword) {
         return value != null && value.toLowerCase(Locale.ROOT).contains(normalizedKeyword);
     }
 
+    // UC-43 buoc 6: lan chuyen phong gan nhat (BR-24)
     private Map<UUID, VisitTransfer> latestTransfers(List<Visit> visits, UUID roomId) {
         if (visits.isEmpty()) {
             return Map.of();
@@ -518,6 +544,7 @@ public class VisitServiceImpl implements VisitService {
         return latest;
     }
 
+    // UC-43 buoc 6: ten phong chuyen di (BR-24)
     private Map<UUID, String> sourceRoomNames(java.util.Collection<VisitTransfer> transfers) {
         Set<UUID> roomIds = transfers.stream()
                 .map(VisitTransfer::getFromRoomId)
@@ -529,6 +556,7 @@ public class VisitServiceImpl implements VisitService {
                 .collect(Collectors.toMap(Room::getId, Room::getRoomName));
     }
 
+    // UC-43 buoc 6: 1 dong hang cho
     private DoctorQueueItemResponse toDoctorQueueItem(
             Visit visit,
             UUID doctorAccountId,
@@ -552,6 +580,7 @@ public class VisitServiceImpl implements VisitService {
                 doctorAccountId.equals(visit.getDoctorAccountId()));
     }
 
+    // UC-43 buoc 6: ghi chu uu tien / chuyen phong (BR-14, BR-24)
     private static String buildDoctorQueueNote(
             Visit visit,
             VisitTransfer transfer,
@@ -569,6 +598,7 @@ public class VisitServiceImpl implements VisitService {
         return notes.isEmpty() ? null : String.join("\n", notes);
     }
 
+    // UC-43 buoc 7: thoi diem thu phi kham cua luot dich vu (BR-18)
     /** Examination fee payment times of the waiting service (DV) visits, keyed by visit id. */
     private Map<UUID, Instant> examinationPaymentTimes(List<Visit> visits) {
         List<UUID> serviceVisitIds = visits.stream()
@@ -585,6 +615,7 @@ public class VisitServiceImpl implements VisitService {
         return times;
     }
 
+    // UC-43 buoc 7, UC-45 buoc 2: thu tu hang cho (BR-14, BR-18, BR-21)
     private int compareDoctorQueueItems(DoctorQueueItemResponse left, DoctorQueueItemResponse right,
                                        Map<UUID, Instant> paymentTimes) {
         int category = Integer.compare(queueCategory(left), queueCategory(right));
@@ -618,6 +649,7 @@ public class VisitServiceImpl implements VisitService {
         return Integer.compare(left.queueNumber(), right.queueNumber());
     }
 
+    // UC-43 buoc 7: nhom sap xep theo trang thai
     private static int queueCategory(DoctorQueueItemResponse item) {
         if (item.isSkipped()) {
             return 4;
@@ -633,10 +665,12 @@ public class VisitServiceImpl implements VisitService {
         };
     }
 
+    // UC-43 buoc 7: luot dang cho kham
     private static boolean isWaiting(DoctorQueueItemResponse item) {
         return !item.isSkipped() && item.status() == VisitStatus.WAITING;
     }
 
+    // UC-43 buoc 7: thoi diem vao hang (BR-18)
     /**
      * When a waiting visit joined the queue: a service (DV) visit when its examination fee was paid,
      * any other visit (BHYT) when it was registered (thoigianvaovien).
@@ -648,6 +682,7 @@ public class VisitServiceImpl implements VisitService {
         return item.thoigianvaovien();
     }
 
+    // UC-43 buoc 2, UC-44 buoc 2: bac si dang trong ca (BR-55)
     private boolean isOnDuty(UUID doctorId, UUID roomId, LocalDate date, LocalTime time) {
         return dutyShiftConfigService.shiftAt(date, time)
                 .flatMap(shift -> dutyScheduleRepository.findByWorkDateAndShiftAndStaffAccountId(date, shift, doctorId))
@@ -656,6 +691,7 @@ public class VisitServiceImpl implements VisitService {
                 .isPresent();
     }
 
+    // UC-43 buoc 2: phong bac si duoc phan cong (BR-05, BR-19)
     private UUID currentAssignedRoom() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof Jwt jwt)) {
@@ -671,6 +707,7 @@ public class VisitServiceImpl implements VisitService {
         }
     }
 
+    // UC-44 buoc 2-4: goi benh nhan vao kham (BR-19, BR-20, BR-42, BR-119)
     @Override
     @Transactional
     public VisitResponse startExamination(StaffPrincipal principal, UUID visitId) {
@@ -692,6 +729,7 @@ public class VisitServiceImpl implements VisitService {
         return toResponse(visitRepository.save(visit));
     }
 
+    // UC-44 (AF-01): vang mat, chuyen danh sach bo qua (BR-20, BR-21, MSG54)
     @Override
     @Transactional
     public VisitResponse skipVisit(StaffPrincipal principal, UUID visitId) {
@@ -709,6 +747,7 @@ public class VisitServiceImpl implements VisitService {
         return toResponse(visitRepository.save(visit));
     }
 
+    // UC-46 buoc 2-4: tiep nhan lai benh nhan da bo qua (BR-20, BR-21, BR-119)
     @Override
     @Transactional
     public VisitResponse acceptSkippedVisit(StaffPrincipal principal, UUID visitId) {
@@ -730,6 +769,7 @@ public class VisitServiceImpl implements VisitService {
         return toResponse(visitRepository.save(visit));
     }
 
+    // UC-44 buoc 3 (EF-04): dung luot trong hang cho (BR-18)
     private void requireClinicalQueueTurn(StaffPrincipal principal, Visit visit, Instant now, boolean returning) {
         if (visit.getStatus() != VisitStatus.WAITING) {
             return;
@@ -757,6 +797,7 @@ public class VisitServiceImpl implements VisitService {
         }
     }
 
+    // UC-44 buoc 3, UC-46 buoc 3 (EF-02): luot thuoc phong cua bac si (BR-19)
     private Visit requireVisitInRoom(UUID visitId, UUID roomId) {
         Visit visit = visitRepository.findById(visitId)
                 .orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND));
@@ -766,10 +807,12 @@ public class VisitServiceImpl implements VisitService {
         return visit;
     }
 
+    // UC-44, UC-45: dang cho kham hoac cho ket luan (BR-21)
     private static boolean isDoctorWaitingStage(VisitStatus status) {
         return status == VisitStatus.WAITING || status == VisitStatus.WAITING_CONCLUSION;
     }
 
+    // UC-45 buoc 6, UC-46 buoc 3: luot bo qua con tiep nhan lai duoc (BR-21)
     private static boolean canAcceptSkippedVisit(Visit visit) {
         if (!visit.isSkipped() || !isDoctorWaitingStage(visit.getStatus())) {
             return false;
@@ -778,6 +821,7 @@ public class VisitServiceImpl implements VisitService {
                 || visit.getDoctorAccountId() != null;
     }
 
+    // UC-44 buoc 2-3 (EF-01): dung phong, dung ca moi duoc goi (BR-19, BR-20, BR-55, MSG48)
     /**
      * BR-19, BR-20: a new patient is called only in the Doctor's shift. Outside it, the Doctor may still call back,
      * skip or accept again a patient of today who is waiting for the conclusion of a visit assigned to them.
@@ -797,6 +841,7 @@ public class VisitServiceImpl implements VisitService {
         return visit;
     }
 
+    // UC-43 (EF-01), UC-44 buoc 2: bac si phai co phong kham (BR-05, MSG99)
     private UUID requireDoctorRoom(StaffPrincipal principal) {
         StaffAccount doctor = staffAccountRepository.findById(principal.accountId())
                 .filter(account -> account.getRole() == Role.DOCTOR && account.canAuthenticate())
@@ -844,6 +889,7 @@ public class VisitServiceImpl implements VisitService {
                 .toList();
     }
 
+    // UC-41 buoc 1-3: xem truoc phieu kham / phieu huong dan thanh toan (BR-16)
     @Override
     @Transactional(readOnly = true)
     public VisitTicketResponse getTicket(UUID visitId) {
@@ -853,6 +899,7 @@ public class VisitServiceImpl implements VisitService {
         return toTicketResponse(visit, false);
     }
 
+    // UC-41 buoc 4-5: in phieu (BR-16)
     @Override
     @Transactional(readOnly = true)
     public VisitTicketResponse prepareTicketPrint(StaffPrincipal principal, UUID visitId) {
@@ -864,6 +911,7 @@ public class VisitServiceImpl implements VisitService {
         return toTicketResponse(visit, false);
     }
 
+    // UC-41 buoc 2-3: noi dung phieu kham (BR-14, BR-15, BR-16)
     private VisitTicketResponse toTicketResponse(Visit visit, boolean reprint) {
         Patient patient = patientRepository.findById(visit.getPatientId())
                 .orElseThrow(() -> new AppException(ErrorCode.PATIENT_NOT_FOUND));
@@ -886,6 +934,7 @@ public class VisitServiceImpl implements VisitService {
                 visit.getLydovaovien(), registrarName(visit), facility.getDiachi());
     }
 
+    // UC-41: le tan dang ky luot
     /** The Receptionist who registered the visit, named on the ticket. */
     private String registrarName(Visit visit) {
         return visit.getRegisteredByAccountId() == null ? null
@@ -894,6 +943,7 @@ public class VisitServiceImpl implements VisitService {
                         .orElse(null);
     }
 
+    // UC-41: dia chi benh nhan
     private static String joinAddress(Patient patient) {
         String address = Stream.of(patient.getDiachi(), patient.getXaphuong(), patient.getTinhthanh())
                 .map(VisitServiceImpl::normalize)
@@ -902,6 +952,7 @@ public class VisitServiceImpl implements VisitService {
         return address.isEmpty() ? null : address;
     }
 
+    // UC-40 buoc 12: trang thai dau cua luot theo loai kham (BR-15)
     /**
      * BR-15: an insurance visit joins the waiting list at once and its fee stays pending until after the
      * conclusion; a self-paid visit waits for the cashier unless the patient pays nothing.
@@ -913,6 +964,7 @@ public class VisitServiceImpl implements VisitService {
         return VisitStatus.WAITING_FEE_PAYMENT;
     }
 
+    // UC-41: bac si ghi tren phieu kham (BR-16)
     /**
      * The one doctor named on the ticket: the doctor who took the visit once examination has started, otherwise
      * the doctor on duty in the visit's room for the shift the registration fell into (BR-55, BR-96) — not every
@@ -925,12 +977,14 @@ public class VisitServiceImpl implements VisitService {
         return doctor.map(ExaminationRoomDuty::displayName);
     }
 
+    // UC-41, UC-43: ten nhan vien kem hoc ham
     private static String staffDisplayName(String academicTitle, String fullName) {
         return academicTitle == null || academicTitle.isBlank()
                 ? fullName
                 : academicTitle.strip() + " " + fullName;
     }
 
+    // UC-41, UC-43: doi ma gioi tinh (BR-85)
     private static String patientGender(Patient patient) {
         return switch (patient.getGioitinh()) {
             case 1 -> "Nam";
@@ -939,6 +993,7 @@ public class VisitServiceImpl implements VisitService {
         };
     }
 
+    // UC-42: so luong cho / dang kham cua 1 phong
     private RoomQueueStatusResponse toQueueStatus(
             Room room,
             String departmentName,
@@ -970,6 +1025,7 @@ public class VisitServiceImpl implements VisitService {
                 waitingPayment, waiting, inExamination, waitingParaclinical, waitingConclusion, skipped);
     }
 
+    // UC-40 buoc 14, UC-44, UC-46: luot kham tra ve man hinh
     private VisitResponse toResponse(Visit visit) {
         Patient patient = patientRepository.findById(visit.getPatientId()).orElse(null);
         Room room = roomRepository.findById(visit.getRoomId()).orElse(null);
@@ -990,10 +1046,12 @@ public class VisitServiceImpl implements VisitService {
                 visit.getCompletedAt());
     }
 
+    // UC-40: bo khoang trang, rong thanh null
     private static String normalize(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
+    // UC-40 buoc 12 (EF-01): trung luot do 2 nguoi dang ky cung luc (BR-17, BR-119)
     private static boolean hasConstraint(Throwable exception, String constraintName) {
         for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
             if (cause.getMessage() != null && cause.getMessage().contains(constraintName)) {
@@ -1003,6 +1061,7 @@ public class VisitServiceImpl implements VisitService {
         return false;
     }
 
+    // UC-40 buoc 13: ket qua tinh phi kham (BR-27)
     private record FeeCalculation(
             BigDecimal appliedPrice,
             BigDecimal insuranceAmount,
@@ -1010,6 +1069,7 @@ public class VisitServiceImpl implements VisitService {
             Short appliedCoverageRate) {
     }
 
+    // UC-40 buoc 12: thong tin BHYT luu theo luot (BR-50)
     private record InsuranceData(
             String submittedCode,
             String socialInsuranceNumber,
@@ -1020,6 +1080,7 @@ public class VisitServiceImpl implements VisitService {
             Short coverageRate,
             VisitInsuranceVerifyStatus status) {
 
+        // UC-40 (AF-01): luot dich vu khong co BHYT (BR-11)
         static InsuranceData notApplicable() {
             return new InsuranceData(null, null, null, null, null, null, null,
                     VisitInsuranceVerifyStatus.NOT_APPLICABLE);

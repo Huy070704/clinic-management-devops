@@ -7,6 +7,7 @@ import java.util.UUID;
 import clinic.backend.enums.MedicalServiceType;
 import clinic.backend.enums.PaymentStatus;
 
+// UC-71, UC-72: response bang ke ca luot kham (BR-15, BR-27)
 /**
  * UC-70, UC-72: the bill of the whole visit, shown with one receipt. BHYT is worked out on the total of the visit
  * (BR-27), so every line of every receipt of the visit (not cancelled) is listed, grouped by {@code group}:
@@ -23,6 +24,7 @@ public record VisitBillResponse(
         BigDecimal currentAmount
 ) {
 
+    // UC-71, UC-72: 1 dong bang ke (BR-27)
     public record Line(
             UUID id,
             MedicalServiceType group,

@@ -67,6 +67,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-47, UC-39: kham lam sang (BR-19, BR-23, BR-31, BR-98 -> BR-100)
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -95,6 +96,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
     private final InsuranceCoverageService insuranceCoverageService;
     private final Clock clock;
 
+    // UC-47 buoc 1-3: mo man kham, lan dau tao ho so benh an (BR-19, BR-32)
     @Override
     @Transactional
     public ClinicalExaminationResponse open(StaffPrincipal principal, UUID visitId) {
@@ -116,6 +118,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         return toResponse(context, record, examination);
     }
 
+    // UC-47 buoc 5-7: luu kham lam sang (BR-31, BR-98 -> BR-100, BR-119, BR-129)
     @Override
     @Transactional
     public ClinicalExaminationResponse save(
@@ -174,6 +177,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         return toResponse(context, record, saved);
     }
 
+    // UC-47 buoc 4: tim ma ICD-10 con hieu luc (BR-46, BR-51)
     @Override
     public List<Icd10OptionResponse> searchActiveIcd10(String keyword, int limit) {
         String query = keyword == null ? "" : keyword.strip();
@@ -185,6 +189,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
                 .toList();
     }
 
+    // UC-39, UC-47 (AF-01): them tien su / di ung (BR-23, BR-93)
     @Override
     @Transactional
     public List<MedicalHistoryItemResponse> addMedicalHistory(
@@ -201,6 +206,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         return historyOf(context.patient());
     }
 
+    // UC-39, UC-47 (AF-01): sua tien su / di ung (BR-23, BR-93, BR-119)
     @Override
     @Transactional
     public List<MedicalHistoryItemResponse> updateMedicalHistory(
@@ -224,6 +230,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         return historyOf(context.patient());
     }
 
+    // UC-39: ho so benh an phai con mo (BR-32)
     private MedicalRecord requireOpenRecord(UUID visitId) {
         MedicalRecord record = medicalRecordRepository.findByVisitId(visitId)
                 .orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND));
@@ -231,11 +238,13 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         return record;
     }
 
+    // UC-47 buoc 3: tien su, di ung cua benh nhan (BR-23)
     private List<MedicalHistoryItemResponse> historyOf(Patient patient) {
         return historyRepository.findAllByPatientIdOrderByCreatedAtAsc(patient.getId()).stream()
                 .map(mapper::toHistoryResponse).toList();
     }
 
+    // UC-39: gia tri tien su de ghi log (BR-42)
     private static Map<String, Object> historyAuditValues(MedicalHistory history) {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("type", history.getHistoryType());
@@ -244,11 +253,13 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         return values;
     }
 
+    // UC-47 buoc 2: luot dang kham moi duoc sua (BR-19, BR-32)
     /** Editing is allowed only while the patient is in the examination room. */
     private AccessContext requireEditableVisit(StaffPrincipal principal, UUID visitId) {
         return requireVisitInStatus(principal, visitId, Set.of(VisitStatus.IN_EXAMINATION));
     }
 
+    // UC-47 (AF-03): cho CLS / cho ket luan chi duoc xem (BR-32)
     /**
      * While the patient is away for paraclinical services, or back for the conclusion (UC-56), the Doctor may still
      * read the examination.
@@ -258,6 +269,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
                 VisitStatus.IN_EXAMINATION, VisitStatus.WAITING_PARACLINICAL, VisitStatus.WAITING_CONCLUSION));
     }
 
+    // UC-47 buoc 2 (EF-04): kiem tra bac si, phong, ca, trang thai luot (BR-02, BR-05, BR-19, BR-20, BR-55)
     private AccessContext requireVisitInStatus(
             StaffPrincipal principal, UUID visitId, Set<VisitStatus> allowedStatuses) {
         Instant now = clock.instant();
@@ -291,18 +303,21 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         return new AccessContext(visit, patient, room, doctor);
     }
 
+    // UC-47 buoc 2: bac si dang trong ca (BR-55)
     private boolean isOnDuty(UUID doctorId, UUID roomId, LocalDate date, LocalTime time) {
         return dutyShiftConfigService.shiftAt(date, time)
                 .flatMap(shift -> dutyScheduleRepository.findByWorkDateAndShiftAndStaffAccountId(date, shift, doctorId))
                 .map(DutySchedule::getRoomId).filter(roomId::equals).isPresent();
     }
 
+    // UC-47: ho so da dong thi khong sua (BR-32, MSG68)
     private static void requireOpen(MedicalRecord record) {
         if (record.getStatus() != MedicalRecordStatus.OPEN) {
             throw new AppException(ErrorCode.MEDICAL_RECORD_CLOSED);
         }
     }
 
+    // UC-47 buoc 5 (EF-01): kiem tra du lieu nhap (BR-95, BR-99, BR-100)
     private void validateRequest(SaveClinicalExaminationRequest request) {
         if (request.reasonForVisit() == null || request.reasonForVisit().strip().length() < 2) {
             throw new AppException(ErrorCode.CLINICAL_EXAMINATION_INVALID);
@@ -321,6 +336,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         }
     }
 
+    // UC-47 buoc 7 (EF-02): phai co chan doan ban dau ma ICD-10 (BR-31, BR-100)
     /**
      * Continuing needs at least one ICD-10 code, and the diagnosis text, when given, must name ICD-10 diseases:
      * the names of the selected codes as the form sends them ("name; name"), or any code or name of the catalog.
@@ -339,6 +355,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         }
     }
 
+    // UC-47: chan doan noi gioi thieu (BR-129)
     /** BR-129: required with 2–1.000 characters when referred by a health facility; dropped otherwise. */
     private static String referralDiagnosisFor(Visit visit, String diagnosis) {
         if (!visit.isReferredByHealthFacility()) return null;
@@ -349,6 +366,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         return value;
     }
 
+    // UC-47 buoc 5 (EF-01): kiem tra sinh hieu (BR-98)
     private static void validateVitalSigns(VitalSignRequest value) {
         if (value == null || !hasVitalValue(value)) throw new AppException(ErrorCode.VITAL_SIGNS_REQUIRED);
         if (!between(value.pulse(), 20, 250)
@@ -365,6 +383,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         }
     }
 
+    // UC-47 (EF-03): ma ICD-10 con hieu luc, chi tiet nhat, dung gioi tinh (BR-51, BR-100, MSG110, MSG111)
     /**
      * The code must be usable on the visit day, be the most detailed level (TT 06/2026 column 26) and fit the
      * patient's sex (columns 28, 29). Main-diagnosis rules (columns 24, 25, 27) belong to the conclusion (UC-50).
@@ -384,6 +403,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         return icd10;
     }
 
+    // UC-47 buoc 5: luu sinh hieu lan dau (BR-98)
     private void replaceInitialVitalSign(
             MedicalRecord record, UUID doctorId, VitalSignRequest value, Instant now) {
         vitalSignRepository.findByMedicalRecordIdAndIsInitialTrue(record.getId())
@@ -396,6 +416,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
                 doctorId));
     }
 
+    // UC-47 buoc 3: du lieu man kham
     private ClinicalExaminationResponse toResponse(
             AccessContext context, MedicalRecord record, ClinicalExamination examination) {
         VitalSign vital = vitalSignRepository.findByMedicalRecordIdAndIsInitialTrue(record.getId()).orElse(null);
@@ -435,6 +456,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
                 examination.getUpdatedAt());
     }
 
+    // UC-47 buoc 5: gia tri de ghi log (BR-42)
     private static Map<String, Object> auditValues(Visit visit, ClinicalExamination examination) {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("reasonForVisit", visit.getLydovaovien());
@@ -448,24 +470,29 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         return values;
     }
 
+    // UC-47: co it nhat 1 sinh hieu (BR-98)
     private static boolean hasVitalValue(VitalSignRequest value) {
         return value.pulse() != null || value.temperature() != null || value.respiratoryRate() != null
                 || value.systolicBloodPressure() != null || value.diastolicBloodPressure() != null
                 || value.weight() != null || value.height() != null || value.spo2() != null;
     }
 
+    // UC-47: so nam trong khoang cho phep (BR-98)
     private static boolean between(Short value, int minimum, int maximum) {
         return value == null || value >= minimum && value <= maximum;
     }
 
+    // UC-47: so thap phan nam trong khoang cho phep (BR-98)
     private static boolean between(BigDecimal value, BigDecimal minimum, BigDecimal maximum) {
         return value == null || value.compareTo(minimum) >= 0 && value.compareTo(maximum) <= 0;
     }
 
+    // UC-47: bo khoang trang, rong thanh null
     private static String normalize(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
+    // UC-47 buoc 3: doi ma gioi tinh benh nhan (BR-85)
     private static String patientGender(Patient patient) {
         return switch (patient.getGioitinh()) {
             case 1 -> "Nam";
@@ -474,6 +501,7 @@ public class ClinicalExaminationServiceImpl implements ClinicalExaminationServic
         };
     }
 
+    // UC-47 buoc 2: bac si, luot kham, benh nhan da kiem tra quyen (BR-19)
     private record AccessContext(Visit visit, Patient patient, Room room, StaffAccount doctor) {
     }
 }

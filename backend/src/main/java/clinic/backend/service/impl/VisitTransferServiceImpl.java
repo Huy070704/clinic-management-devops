@@ -51,6 +51,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-48: chuyen benh nhan sang phong khac (BR-18, BR-24)
 /**
  * UC-48 Transfer Patient to Another Room, as decided in docs/state-transitions.md (V11, Q-24, Q-33) and
  * docs/business-context.md (BR-24, OQ-05): only a called-in visit whose examination has not been saved yet.
@@ -79,6 +80,7 @@ public class VisitTransferServiceImpl implements VisitTransferService {
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // UC-48 buoc 3-5: phong co the chuyen den (BR-24, BR-55, BR-96)
     @Override
     @Transactional(readOnly = true)
     public List<TransferRoomOptionResponse> getTransferRooms(StaffPrincipal principal, UUID visitId) {
@@ -105,6 +107,7 @@ public class VisitTransferServiceImpl implements VisitTransferService {
         return options;
     }
 
+    // UC-48 buoc 8-11: chuyen phong, cap so moi (BR-18, BR-24, BR-97)
     @Override
     @Transactional
     public VisitTransferResponse transfer(StaffPrincipal principal, UUID visitId, TransferVisitRequest request) {
@@ -134,6 +137,7 @@ public class VisitTransferServiceImpl implements VisitTransferService {
                 destination.getLocation(), newQueueNumber, now);
     }
 
+    // UC-48 buoc 3, 8 (EF-01): da goi, chua luu kham lam sang (BR-24, MSG56)
     /** EF-05 / EF-01: still called in, in this room, and the examination never saved (OQ-05). */
     private void requireTransferable(Visit visit, UUID sourceRoomId) {
         if (!sourceRoomId.equals(visit.getRoomId())
@@ -156,6 +160,7 @@ public class VisitTransferServiceImpl implements VisitTransferService {
         }
     }
 
+    // UC-48 buoc 8 (EF-03): phong den hop le (BR-07, BR-24, BR-96)
     /** EF-04 / BR-96: another active examination room with a Doctor on duty now. */
     private Room requireEligibleDestination(UUID roomId, UUID sourceRoomId, Instant now) {
         return roomRepository.findById(roomId)
@@ -166,6 +171,7 @@ public class VisitTransferServiceImpl implements VisitTransferService {
                 .orElseThrow(() -> new AppException(ErrorCode.TRANSFER_ROOM_NOT_ELIGIBLE));
     }
 
+    // UC-48 buoc 3: bac si dang trong ca o phong minh (BR-19, BR-55)
     /** The transferring Doctor's room; EF-08 (MSG48) when outside a shift scheduled in that room. */
     private UUID requireDoctorRoomOnDuty(StaffPrincipal principal, Instant now) {
         StaffAccount doctor = staffAccountRepository.findById(principal.accountId())

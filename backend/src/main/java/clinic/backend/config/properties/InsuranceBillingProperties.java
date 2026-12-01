@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Positive;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
+// UC-40, UC-49: luong co so va nguong huong 100% (BR-27)
 /**
  * BR-27 insurance billing. An insurance visit whose total cost within insurance scope is below
  * {@code coPaymentExemptionPercent} % of {@code baseSalary} (mức lương cơ sở) is covered at 100%.

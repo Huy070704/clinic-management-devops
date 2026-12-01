@@ -27,6 +27,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-06, UC-08: them / go bac si khoi co so tren he thong don thuoc quoc gia (BR-49, BR-143)
 /**
  * UC-93 (BR-59-17, QĐ 808/QĐ-BYT II.2, III, IV, V): the Admin adds a Doctor to the facility on the national
  * prescription system, or removes one, so the Doctor can sign in to send prescriptions. The facility's password is
@@ -49,6 +50,7 @@ public class NationalPrescriberServiceImpl implements NationalPrescriberService 
     private final AuditLogService auditLogService;
     private final Clock clock;
 
+    // BR-143: them bac si vao co so
     @Override
     @Transactional
     public AccountDetailResponse addToFacility(
@@ -56,6 +58,7 @@ public class NationalPrescriberServiceImpl implements NationalPrescriberService 
         return change(principal, accountId, request, true);
     }
 
+    // BR-143: go bac si khoi co so
     @Override
     @Transactional
     public AccountDetailResponse removeFromFacility(
@@ -63,6 +66,7 @@ public class NationalPrescriberServiceImpl implements NationalPrescriberService 
         return change(principal, accountId, request, false);
     }
 
+    // BR-143: kiem tra ma lien thong, dang nhap co so roi them / go (BR-49, BR-65, BR-66, BR-119)
     private AccountDetailResponse change(
             StaffPrincipal principal, UUID accountId, NationalPrescriberRequest request, boolean add) {
         char[] password = request == null ? null : request.facilityPassword();
@@ -124,6 +128,7 @@ public class NationalPrescriberServiceImpl implements NationalPrescriberService 
         }
     }
 
+    // BR-143: rong thanh null
     private static String text(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }

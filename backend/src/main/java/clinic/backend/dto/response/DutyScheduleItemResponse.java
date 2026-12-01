@@ -10,6 +10,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+// UC-85 -> UC-87, UC-89: response 1 ca truc (BR-55)
 @Getter
 @Setter
 @Builder

@@ -7,6 +7,7 @@ import java.util.UUID;
 import clinic.backend.enums.VisitDoituongbnLoai;
 import clinic.backend.enums.VisitStatus;
 
+// UC-43, UC-45, UC-54: response 1 dong hang cho (BR-14, BR-18)
 /** One visit shown on the assigned Doctor's UC-43 room lists. */
 public record DoctorQueueItemResponse(
         UUID id,

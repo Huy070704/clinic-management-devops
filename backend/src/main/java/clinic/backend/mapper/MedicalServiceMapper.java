@@ -15,15 +15,18 @@ import clinic.backend.entity.ServiceGroup;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
+// UC-20 -> UC-22: doi dich vu sang response
 @Mapper(componentModel = "spring")
 public interface MedicalServiceMapper {
 
+    // UC-20 buoc 2: 1 dong dich vu (BR-08)
     @Mapping(target = "name", source = "service.tenchidinh")
     @Mapping(target = "serviceGroupName", source = "serviceGroupName")
     @Mapping(target = "departmentName", source = "departmentName")
     MedicalServiceSummaryResponse toSummary(
             MedicalService service, String serviceGroupName, String departmentName);
 
+    // UC-21 buoc 2: chi tiet dich vu (BR-08, BR-132)
     @Mapping(target = "name", source = "service.tenchidinh")
     @Mapping(target = "serviceGroupName", source = "serviceGroupName")
     @Mapping(target = "departmentName", source = "departmentName")
@@ -36,15 +39,18 @@ public interface MedicalServiceMapper {
             List<PerformingRoomResponse> performingRooms,
             List<ServiceLabParameterResponse> labParameters);
 
+    // UC-21 buoc 2: phong thuc hien
     @Mapping(target = "code", source = "roomCode")
     @Mapping(target = "name", source = "roomName")
     PerformingRoomResponse toPerformingRoom(Room room);
 
+    // UC-22 buoc 4: nhom dich vu (BR-74)
     @Mapping(target = "code", source = "serviceGroupCode")
     @Mapping(target = "name", source = "serviceGroupName")
     @Mapping(target = "departmentId", source = "departmentId")
     ServiceGroupOptionResponse toServiceGroupOption(ServiceGroup serviceGroup);
 
+    // UC-22 buoc 4: khoa
     @Mapping(target = "code", source = "departmentCode")
     @Mapping(target = "name", source = "departmentName")
     DepartmentOptionResponse toDepartmentOption(Department department);

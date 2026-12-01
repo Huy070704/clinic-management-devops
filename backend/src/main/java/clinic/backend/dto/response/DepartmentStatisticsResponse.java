@@ -7,6 +7,7 @@ import java.util.UUID;
 import clinic.backend.enums.DepartmentType;
 import clinic.backend.enums.RoomType;
 
+// UC-29, UC-33: response thong ke khoa, phong (BR-125)
 /**
  * UC-29 View Department and Room Statistics: the workload of every department and room in the period.
  * An examination room counts the visits registered in it (queue date); after a room transfer the visit counts for
@@ -19,6 +20,7 @@ public record DepartmentStatisticsResponse(
         long services,
         List<DepartmentRow> departments) {
 
+    // UC-29, UC-33: 1 khoa (BR-125)
     /** One department: the sums of its rooms, which are listed busiest first. */
     public record DepartmentRow(
             UUID departmentId,
@@ -33,6 +35,7 @@ public record DepartmentStatisticsResponse(
             List<RoomRow> rooms) {
     }
 
+    // UC-29, UC-33: 1 phong (BR-125)
     /**
      * One room. Visit counts are for examination rooms and service counts for paraclinical rooms; the other kind
      * stays zero. {@code performedServices + waitingServices + cancelledServices = services}.

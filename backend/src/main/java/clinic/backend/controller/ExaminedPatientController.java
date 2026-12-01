@@ -28,6 +28,7 @@ public class ExaminedPatientController {
 
     private final ExaminedPatientService examinedPatientService;
 
+    // UC-34: loc theo khoang ngay, tu khoa, phan trang (BR-110, BR-111)
     @Operation(summary = "UC-34 Danh sách lượt khám bác sĩ đang đăng nhập đã khám trong khoảng ngày")
     @GetMapping
     public ApiResponse<ExaminedPatientListResponse> getExaminedPatients(

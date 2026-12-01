@@ -41,6 +41,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-03, UC-04: tai khoan cua chinh nhan vien (BR-03, BR-04)
 @Service
 @RequiredArgsConstructor
 public class StaffAccountServiceImpl implements StaffAccountService {
@@ -60,6 +61,7 @@ public class StaffAccountServiceImpl implements StaffAccountService {
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // UC-03 buoc 9-15: doi mat khau (BR-01, BR-03, BR-58)
     /**
      * Rejections are thrown as {@link AppException} but do not roll back, so the failed-attempt counter is
      * committed.
@@ -109,6 +111,7 @@ public class StaffAccountServiceImpl implements StaffAccountService {
                 SecurityAuditEventType.PASSWORD_CHANGED, account.getId(), account.getId(), AuditOutcome.SUCCESS, now);
     }
 
+    // UC-04 buoc 2: xem ho so ca nhan (BR-04)
     @Override
     @Transactional(readOnly = true)
     public ProfileResponse getOwnProfile(StaffPrincipal principal) {
@@ -116,6 +119,7 @@ public class StaffAccountServiceImpl implements StaffAccountService {
         return toProfile(account);
     }
 
+    // UC-04 buoc 8-12: sua SDT, email (BR-04, BR-42, BR-60, BR-61, BR-119)
     @Override
     @Transactional
     @PreAuthorize("!hasAuthority('PASSWORD_CHANGE_REQUIRED')")
@@ -170,12 +174,14 @@ public class StaffAccountServiceImpl implements StaffAccountService {
         return toProfile(account);
     }
 
+    // UC-03 buoc 9, UC-04 buoc 8: tai khoan phai con hoat dong (BR-01)
     private StaffAccount activeAccount(StaffPrincipal principal) {
         return staffAccountRepository.findById(principal.accountId())
                 .filter(StaffAccount::canAuthenticate)
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
     }
 
+    // UC-04 buoc 2: du lieu ho so ca nhan
     private ProfileResponse toProfile(StaffAccount account) {
         ProfileLocation location = staffRoomAssignmentRepository
                 .findByStaffAccountIdAndRemovedAtIsNull(account.getId())
@@ -185,6 +191,7 @@ public class StaffAccountServiceImpl implements StaffAccountService {
         return profileMapper.toProfileResponse(account, location.roomName(), location.departmentName());
     }
 
+    // UC-04 buoc 2: khoa / phong dang phan cong (BR-05)
     private ProfileLocation toLocation(Room room) {
         String departmentName = departmentRepository.findById(room.getDepartmentId())
                 .map(Department::getDepartmentName)
@@ -192,10 +199,12 @@ public class StaffAccountServiceImpl implements StaffAccountService {
         return new ProfileLocation(room.getRoomName(), departmentName);
     }
 
+    // UC-04 buoc 2: khoa / phong cua nhan vien (BR-05)
     private record ProfileLocation(String roomName, String departmentName) {
         private static final ProfileLocation NONE = new ProfileLocation(null, null);
     }
 
+    // BR-112: khoi phuc tai khoan Admin khoi tao
     @Override
     @Transactional
     public AdminRecoveryResult recoverAdmin() {
@@ -213,6 +222,7 @@ public class StaffAccountServiceImpl implements StaffAccountService {
         return new AdminRecoveryResult(admin.getId(), admin.getUsername(), temporaryPassword);
     }
 
+    // BR-112: tao tai khoan Admin dau tien
     @Override
     @Transactional
     public Optional<StaffAccount> createFirstAdminIfMissing(String username, String password, String fullName) {

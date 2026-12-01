@@ -1,5 +1,6 @@
 package clinic.backend.enums;
 
+// UC-82: nhom kiem soat thuoc (BR-33, BR-79)
 /**
  * Special-control group of a medicine (Luật Dược 2016). Only {@link #THUONG} can be prescribed, because the
  * system issues only ordinary prescriptions of type c (BR-52).

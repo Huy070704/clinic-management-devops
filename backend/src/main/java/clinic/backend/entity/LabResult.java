@@ -20,6 +20,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-67, UC-68: ket qua xet nghiem (BR-29, BR-103, BR-104)
 /**
  * The result form of one lab service (export group VII).
  */
@@ -77,14 +78,17 @@ public class LabResult extends VersionedEntity {
     @OneToMany(mappedBy = "labResult", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<LabResultItem> items = new ArrayList<>();
 
+    // UC-67: cac chi so cua phieu (BR-103)
     public List<LabResultItem> getItems() {
         return Collections.unmodifiableList(items);
     }
 
+    // UC-67, UC-68: ket qua xet nghiem (BR-29, BR-103, BR-104)
     private LabResult(UUID id, Instant now) {
         super(id, now);
     }
 
+    // UC-67: tao phieu ket qua o lan luu dau (BR-53)
     /** UC-67: the result form is created on the first save, by the technician who performed the service. */
     public static LabResult start(
             UUID id, Instant now, UUID orderDetailId, UUID performerAccountId, String sophieu, String chandoan) {
@@ -97,10 +101,12 @@ public class LabResult extends VersionedEntity {
         return result;
     }
 
+    // UC-67: da gui ket qua (BR-29)
     public boolean isSubmitted() {
         return status == LabResultStatus.SUBMITTED;
     }
 
+    // UC-67 buoc 3: luu gia tri nhap (BR-103, BR-104)
     /**
      * UC-67 steps 3 and AF-01: replaces the entered values while the result is a draft. Only values that were
      * entered are kept; the remark goes to ghichu ("Nhận xét" on the 17/BV2 slip).
@@ -114,6 +120,7 @@ public class LabResult extends VersionedEntity {
         touch(now);
     }
 
+    // UC-67 buoc 9: gui va khoa ket qua (BR-29, BR-134)
     /** UC-67 step 9: locks the result (BR-29); the result time of every value is the submission time. */
     public void submit(Instant now) {
         requireDraft();
@@ -123,6 +130,7 @@ public class LabResult extends VersionedEntity {
         touch(now);
     }
 
+    // UC-68: dem so lan in
     /** UC-68: counts prints so that the second and later ones are marked as a copy. */
     public void recordPrint(Instant now) {
         if (!isSubmitted()) {
@@ -132,6 +140,7 @@ public class LabResult extends VersionedEntity {
         touch(now);
     }
 
+    // UC-67: da gui thi khong sua (BR-29, MSG57)
     private void requireDraft() {
         if (isSubmitted()) {
             throw new IllegalStateException("A submitted result cannot be edited");

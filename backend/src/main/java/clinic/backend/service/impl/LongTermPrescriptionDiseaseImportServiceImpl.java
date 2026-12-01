@@ -28,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// BR-107: nap danh muc benh ke don tren 30 ngay
 /** Loads Phụ lục VII in one transaction (docs/database-conventions.md: no catalog rows in migrations). */
 @Service
 @RequiredArgsConstructor
@@ -39,6 +40,7 @@ public class LongTermPrescriptionDiseaseImportServiceImpl implements LongTermPre
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // BR-107: nap Phu luc VII TT 26/2025
     @Override
     @Transactional
     public Result importList(Reader csv, LocalDate effectiveFrom, String source) {
@@ -108,6 +110,7 @@ public class LongTermPrescriptionDiseaseImportServiceImpl implements LongTermPre
         return new Result(rows.size(), created.size(), updated, unchanged, retired, codes, warnings);
     }
 
+    // BR-107: cac ma ICD-10 ma 1 dong chon
     /** The catalog codes a row selects; an included item that matches no code is reported and skipped. */
     private static Set<String> select(Row row, Set<String> catalog, List<String> warnings) {
         for (CodeRange range : row.includes()) {

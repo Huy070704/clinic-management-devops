@@ -1,5 +1,6 @@
 package clinic.backend.enums;
 
+// UC-35: loai tim kiem benh nhan (BR-110)
 /**
  * Search types of UC-35 Search Patient. ASSUMPTION: every type except NAME is an exact match, since AF-04
  * treats a citizen ID, passport or patient code as identifying one profile (BR-12).

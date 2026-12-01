@@ -14,6 +14,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-40, UC-48, UC-65, UC-71: bo dem so thu tu theo phong, ngay (BR-18)
 /**
  * Last queue number issued by a room on a clinic-local day (I1-D28, I1-D28a).
  *
@@ -33,11 +34,13 @@ public class RoomQueueCounter {
     @Column(name = "last_queue_number", nullable = false)
     private int lastQueueNumber;
 
+    // UC-40, UC-48, UC-65, UC-71: bo dem so thu tu theo phong, ngay (BR-18)
     public RoomQueueCounter(Key key, int lastQueueNumber) {
         this.key = key;
         this.lastQueueNumber = lastQueueNumber;
     }
 
+    // BR-18: khoa bo dem gom phong va ngay
     @Embeddable
     public static class Key implements Serializable {
 
@@ -47,27 +50,33 @@ public class RoomQueueCounter {
         @Column(name = "queue_date", nullable = false, updatable = false)
         private LocalDate queueDate;
 
+        // BR-18: khoa bo dem gom phong va ngay
         protected Key() {
         }
 
+        // BR-18: khoa bo dem gom phong va ngay
         public Key(UUID roomId, LocalDate queueDate) {
             this.roomId = roomId;
             this.queueDate = queueDate;
         }
 
+        // BR-18: phong cua bo dem
         public UUID getRoomId() {
             return roomId;
         }
 
+        // BR-18: ngay cua bo dem
         public LocalDate getQueueDate() {
             return queueDate;
         }
 
+        // BR-18: so khoa bo dem
         @Override
         public boolean equals(Object other) {
             return other instanceof Key key && roomId.equals(key.roomId) && queueDate.equals(key.queueDate);
         }
 
+        // BR-18: ma bam khoa bo dem
         @Override
         public int hashCode() {
             return Objects.hash(roomId, queueDate);

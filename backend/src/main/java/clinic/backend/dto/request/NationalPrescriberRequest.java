@@ -1,5 +1,6 @@
 package clinic.backend.dto.request;
 
+// BR-143: request them / go bac si tren he thong don thuoc quoc gia
 /**
  * UC-93: add a Doctor to, or remove one from, the facility on the national prescription system.
  *
@@ -10,6 +11,7 @@ package clinic.backend.dto.request;
  */
 public record NationalPrescriberRequest(Long version, char[] facilityPassword) {
 
+    // BR-143: khong in mat khau lien thong ra log
     @Override
     public String toString() {
         return "NationalPrescriberRequest[version=" + version + "]"; // never the password

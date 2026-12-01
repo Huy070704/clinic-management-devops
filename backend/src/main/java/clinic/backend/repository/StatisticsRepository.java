@@ -22,28 +22,33 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
+// UC-26 -> UC-32: truy van so lieu thong ke (BR-125)
 // cac query thong ke (chi doc) cho UC-26 den UC-32
 // luot kham tinh theo ngay vao hang cho; thanh toan, CLS, chan doan tinh theo thoi diem xay ra trong [start, end)
 public interface StatisticsRepository extends Repository<Visit, UUID> {
 
+    // UC-26, UC-27: du lieu truy van - so luot theo trang thai (BR-125)
     interface StatusCount {
         VisitStatus getStatus();
 
         long getTotal();
     }
 
+    // UC-26, UC-27: du lieu truy van - so luot theo loai kham (BR-125)
     interface PatientTypeCount {
         VisitDoituongbnLoai getPatientType();
 
         long getTotal();
     }
 
+    // UC-26, UC-27: du lieu truy van - so luot theo ngay (BR-125)
     interface DayCount {
         LocalDate getDay();
 
         long getTotal();
     }
 
+    // UC-26, UC-29, UC-30: du lieu truy van - theo phong (BR-125)
     interface RoomCount {
         UUID getRoomId();
 
@@ -52,6 +57,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
         long getTotal();
     }
 
+    // UC-26: du lieu truy van - so luong chan doan (BR-31)
     interface DiagnosisCount {
         String getCode();
 
@@ -60,6 +66,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
         long getTotal();
     }
 
+    // UC-26: du lieu truy van - tong doanh thu (BR-38)
     interface RevenueTotals {
         long getPaymentCount();
 
@@ -99,6 +106,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
         long getDistinctCodes();
     }
 
+    // UC-32: tong so ket luan (BR-125)
     @Query("""
             select count(c) as conclusions, count(c.maicd) as withIcd, count(distinct c.maicd) as distinctCodes
             from Conclusion c
@@ -106,6 +114,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             """)
     ConclusionTotals conclusionTotals(@Param("start") Instant start, @Param("end") Instant end);
 
+    // UC-32: benh chinh nhieu nhat (BR-125)
     @Query("""
             select c.maicd as code, max(c.tenicd) as name, count(c) as cases, count(distinct v.patientId) as patients
             from Conclusion c, MedicalRecord r, Visit v
@@ -117,6 +126,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
     List<MainDiagnosisCount> topMainDiagnoses(
             @Param("start") Instant start, @Param("end") Instant end, Pageable limit);
 
+    // UC-32: nhom benh nhieu nhat (BR-125)
     // nhom benh = 3 ky tu dau cua ma chan doan chinh
     @Query("""
             select substring(c.maicd, 1, 3) as code, max(i.tenicd) as name, count(c) as cases
@@ -127,6 +137,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             """)
     List<CodeCount> topDiagnosisCategories(@Param("start") Instant start, @Param("end") Instant end, Pageable limit);
 
+    // UC-32: benh kem nhieu nhat (BR-125)
     @Query("""
             select s.maicd as code, max(s.tenicd) as name, count(s) as cases
             from ConclusionSecondaryDiagnosis s join s.conclusion c
@@ -153,6 +164,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
         BigDecimal getPatientAmount();
     }
 
+    // UC-31: doanh thu theo ngay, loai, hinh thuc (BR-38, BR-125)
     // doanh thu theo ngay thu (gio Viet Nam), loai phieu, phuong thuc; dung SQL thuan de doi mui gio
     @Query(value = """
             select to_char(p.paid_at at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') as day,
@@ -179,6 +191,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
         long getTotal();
     }
 
+    // UC-30: so dich vu da thuc hien (BR-125)
     // dich vu da thuc hien trong ky (dang cho ket qua hoac da co ket qua)
     @Query("""
             select d.serviceId as serviceId, d.roomId as roomId, d.status as status, count(d) as total
@@ -190,12 +203,15 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             """)
     List<PerformedServiceCount> countPerformedServices(@Param("start") Instant start, @Param("end") Instant end);
 
+    // UC-30: thong tin dich vu (BR-125)
     @Query("select s from MedicalService s where s.id in :ids")
     List<MedicalService> servicesByIds(@Param("ids") Collection<UUID> ids);
 
+    // UC-30: thong tin nhom dich vu (BR-125)
     @Query("select g from ServiceGroup g where g.id in :ids")
     List<ServiceGroup> serviceGroupsByIds(@Param("ids") Collection<UUID> ids);
 
+    // UC-30: thong tin phong (BR-125)
     @Query("select r from Room r where r.id in :ids")
     List<Room> roomsByIds(@Param("ids") Collection<UUID> ids);
 
@@ -217,6 +233,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
         long getTotal();
     }
 
+    // UC-29: so luot theo phong, trang thai (BR-125)
     @Query("""
             select v.roomId as roomId, v.status as status, count(v) as total
             from Visit v
@@ -225,6 +242,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             """)
     List<RoomVisitCount> countVisitsByRoomAndStatus(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
+    // UC-29: so dich vu theo phong, trang thai (BR-125)
     // dich vu chuyen ve phong trong ky (tinh theo luc chuyen phong)
     @Query("""
             select d.roomId as roomId, d.status as status, count(d) as total
@@ -234,9 +252,11 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             """)
     List<RoomServiceCount> countServicesByRoomAndStatus(@Param("start") Instant start, @Param("end") Instant end);
 
+    // UC-29: moi phong (BR-125)
     @Query("select r from Room r")
     List<Room> allRooms();
 
+    // UC-29: moi khoa (BR-125)
     @Query("select d from Department d")
     List<Department> allDepartments();
 
@@ -256,6 +276,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
         long getTotal();
     }
 
+    // UC-28: so luot theo bac si, trang thai (BR-125)
     @Query("""
             select v.doctorAccountId as doctorId, v.status as status, count(v) as total
             from Visit v
@@ -264,6 +285,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             """)
     List<DoctorStatusCount> countVisitsByDoctorAndStatus(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
+    // UC-28: so benh nhan theo bac si (BR-125)
     @Query("""
             select v.doctorAccountId as doctorId, count(distinct v.patientId) as total
             from Visit v
@@ -272,6 +294,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             """)
     List<DoctorPatientCount> countPatientsByDoctor(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
+    // UC-28: so luot chua co bac si (BR-125)
     @Query("""
             select count(v)
             from Visit v
@@ -301,6 +324,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
         long getFollowUps();
     }
 
+    // UC-27: so luot theo ngay, loai, trang thai (BR-125)
     @Query("""
             select v.queueDate as day, v.status as status, v.doituongbnLoai as patientType,
                    v.isPriority as priority, count(v) as total, count(v.followupAppointmentId) as followUps
@@ -310,6 +334,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             """)
     List<VisitBreakdown> visitBreakdown(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
+    // UC-26, UC-27: so luot theo trang thai (BR-125)
     @Query("""
             select v.status as status, count(v) as total
             from Visit v
@@ -318,6 +343,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             """)
     List<StatusCount> countVisitsByStatus(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
+    // UC-26, UC-27: so luot theo loai kham (BR-125)
     @Query("""
             select v.doituongbnLoai as patientType, count(v) as total
             from Visit v
@@ -326,6 +352,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             """)
     List<PatientTypeCount> countVisitsByPatientType(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
+    // UC-26: so benh nhan (BR-125)
     @Query("""
             select count(distinct v.patientId)
             from Visit v
@@ -333,6 +360,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             """)
     long countDistinctPatients(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
+    // UC-26, UC-27: so luot theo ngay (BR-125)
     @Query("""
             select v.queueDate as day, count(v) as total
             from Visit v
@@ -342,6 +370,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             """)
     List<DayCount> countVisitsByDay(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
+    // UC-26: phong nhieu luot nhat (BR-125)
     @Query("""
             select v.roomId as roomId, r.roomName as roomName, count(v) as total
             from Visit v join Room r on r.id = v.roomId
@@ -351,6 +380,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             """)
     List<RoomCount> topRoomsByVisits(@Param("from") LocalDate from, @Param("to") LocalDate to, Pageable limit);
 
+    // UC-26: so dich vu CLS (BR-125)
     @Query("""
             select count(d)
             from ParaclinicalOrderDetail d
@@ -361,6 +391,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             @Param("start") Instant start,
             @Param("end") Instant end);
 
+    // UC-26: tong doanh thu (BR-38, BR-125)
     @Query("""
             select count(p) as paymentCount,
                    coalesce(sum(p.totalAmount), 0) as totalAmount,
@@ -374,6 +405,7 @@ public interface StatisticsRepository extends Repository<Visit, UUID> {
             @Param("start") Instant start,
             @Param("end") Instant end);
 
+    // UC-26: chan doan nhieu nhat (BR-125)
     @Query("""
             select c.maicd as code, c.tenicd as name, count(c) as total
             from Conclusion c

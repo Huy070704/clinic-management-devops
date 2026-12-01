@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import clinic.backend.enums.LabParameterValueType;
 
+// UC-93: response 1 chi so xet nghiem (BR-136)
 /** A lab parameter with every reference range it has had, newest effective date first. */
 public record LabParameterManagementResponse(
         UUID id,

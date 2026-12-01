@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 import lombok.Getter;
 
+// Nhieu UC: response noi dung loi
 /**
  * Body of every error response.
  *

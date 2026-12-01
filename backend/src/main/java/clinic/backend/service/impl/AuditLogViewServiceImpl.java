@@ -36,6 +36,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-78: xem nhat ky he thong (BR-42)
 /**
  * UC-78 View Audit Log. ASSUMPTION: the SRS has no description for UC-78 yet; the filters (time range,
  * action, object type, outcome, keyword) and the 20-row default page follow the other Admin lists.
@@ -52,6 +53,7 @@ public class AuditLogViewServiceImpl implements AuditLogViewService {
     private final AuditLogRepository auditLogRepository;
     private final StaffAccountRepository staffAccountRepository;
 
+    // UC-78 buoc 3-5: tim kiem, loc, phan trang nhat ky (BR-42, BR-110)
     @Override
     @Transactional(readOnly = true)
     public PageResponse<AuditLogItemResponse> search(
@@ -83,6 +85,7 @@ public class AuditLogViewServiceImpl implements AuditLogViewService {
                 new PageResponse.PageMetadata(pageNum, pageSize, rows.getTotalElements(), rows.getTotalPages()));
     }
 
+    // UC-78 buoc 6-7: chi tiet 1 dong nhat ky (BR-42)
     @Override
     @Transactional(readOnly = true)
     public AuditLogDetailResponse getDetail(UUID id) {
@@ -101,12 +104,14 @@ public class AuditLogViewServiceImpl implements AuditLogViewService {
                 log.getIpAddress(), log.getUserAgent(), log.getCorrelationId());
     }
 
+    // UC-78 buoc 2: danh sach loai doi tuong cho bo loc
     @Override
     @Transactional(readOnly = true)
     public List<String> listEntityTypes() {
         return auditLogRepository.findDistinctEntityTypes();
     }
 
+    // UC-78 buoc 3: nap nguoi thuc hien cua ca trang
     private Map<UUID, StaffAccount> actorsOf(List<AuditLog> logs) {
         Set<UUID> ids = logs.stream()
                 .map(AuditLog::getActorAccountId)
@@ -119,6 +124,7 @@ public class AuditLogViewServiceImpl implements AuditLogViewService {
                 .collect(Collectors.toMap(StaffAccount::getId, Function.identity()));
     }
 
+    // UC-78 buoc 3: 1 dong nhat ky
     private static AuditLogItemResponse toItem(AuditLog log, StaffAccount actor) {
         return new AuditLogItemResponse(
                 log.getId(), log.getOccurredAt(), log.getActorAccountId(),
@@ -129,6 +135,7 @@ public class AuditLogViewServiceImpl implements AuditLogViewService {
                 copy(log.getChangedFields()), log.getIpAddress());
     }
 
+    // UC-78 buoc 5: dieu kien loc
     static Specification<AuditLog> specification(
             String keyword,
             AuditLogAction action,
@@ -162,6 +169,7 @@ public class AuditLogViewServiceImpl implements AuditLogViewService {
         };
     }
 
+    // UC-78 buoc 5: tim theo tu khoa (BR-110)
     private static Predicate keywordPredicate(
             String keyword, Root<AuditLog> root, jakarta.persistence.criteria.CriteriaQuery<?> query,
             CriteriaBuilder cb) {
@@ -183,16 +191,19 @@ public class AuditLogViewServiceImpl implements AuditLogViewService {
                 root.get("actorAccountId").in(matchingActors));
     }
 
+    // UC-78 buoc 5: so sanh khong phan biet hoa thuong, dau (BR-110)
     // I1-D46: contains-match ignoring case and Vietnamese accents (unaccent, V11).
     private static Expression<String> searchable(CriteriaBuilder cb, Expression<String> value) {
         return cb.lower(cb.function("unaccent", String.class, value));
     }
 
+    // UC-78 buoc 5: % va _ la ky tu thuong (BR-110)
     // The keyword is matched literally: % and _ typed by the Admin are not wildcards.
     private static String escapeLike(String keyword) {
         return keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
+    // UC-78 buoc 5: chuan hoa tu khoa, toi da 100 ky tu (BR-110)
     static String normalize(String keyword) {
         if (keyword == null || keyword.isBlank()) {
             return null;
@@ -201,10 +212,12 @@ public class AuditLogViewServiceImpl implements AuditLogViewService {
         return collapsed.length() > MAX_KEYWORD_LENGTH ? collapsed.substring(0, MAX_KEYWORD_LENGTH) : collapsed;
     }
 
+    // UC-78 buoc 5: chuoi rong thanh null
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
+    // UC-78 buoc 5: tu khoa la ma UUID
     private static UUID parseUuid(String value) {
         if (value.length() != 36) {
             return null;
@@ -216,6 +229,7 @@ public class AuditLogViewServiceImpl implements AuditLogViewService {
         }
     }
 
+    // UC-78 buoc 7: sao chep mang truong da doi
     private static String[] copy(String[] values) {
         return values == null ? null : values.clone();
     }

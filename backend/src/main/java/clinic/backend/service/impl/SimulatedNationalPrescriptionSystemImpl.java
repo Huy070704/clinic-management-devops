@@ -26,6 +26,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+// UC-90: he thong don thuoc quoc gia mo phong (BR-45, BR-47, BR-143)
 /**
  * Simulated national prescription system (BR-59-12, BR-59-17), answering as QĐ 808/QĐ-BYT III–VII describe:
  * <ul>
@@ -66,6 +67,7 @@ public class SimulatedNationalPrescriptionSystemImpl implements NationalPrescrip
     private final Set<String> rejectedOnce = ConcurrentHashMap.newKeySet();
     private volatile Set<String> addedPrescribers;
 
+    // BR-143: dang nhap co so
     @Override
     public SignIn signInFacility(String facilityLinkCode, char[] password) {
         waitForAnswer();
@@ -75,6 +77,7 @@ public class SimulatedNationalPrescriptionSystemImpl implements NationalPrescrip
         return new SignIn(issue(Kind.FACILITY, facilityLinkCode, null), List.of());
     }
 
+    // BR-143: them bac si vao co so
     @Override
     public Answer addPrescriber(String facilityToken, String prescriberLinkCode) {
         waitForAnswer();
@@ -89,6 +92,7 @@ public class SimulatedNationalPrescriptionSystemImpl implements NationalPrescrip
         return Answer.accepted("Bạn đã thêm bác sĩ thành công");
     }
 
+    // BR-143: go bac si khoi co so
     @Override
     public Answer removePrescriber(String facilityToken, String prescriberLinkCode) {
         waitForAnswer();
@@ -103,6 +107,7 @@ public class SimulatedNationalPrescriptionSystemImpl implements NationalPrescrip
         return Answer.accepted("Bạn đã xóa bác sĩ khỏi cơ sở khám chữa bệnh thành công");
     }
 
+    // UC-90 buoc 4: dang nhap bac si (BR-143)
     @Override
     public SignIn signInPrescriber(String prescriberLinkCode, String facilityLinkCode, char[] password) {
         waitForAnswer();
@@ -116,6 +121,7 @@ public class SimulatedNationalPrescriptionSystemImpl implements NationalPrescrip
         return new SignIn(issue(Kind.PRESCRIBER, facilityLinkCode, prescriberLinkCode), List.of());
     }
 
+    // UC-90 buoc 6: nhan don thuoc, chap nhan hoac tu choi (BR-47)
     @Override
     public Answer submit(String prescriberToken, byte[] prescriptionJson) {
         waitForAnswer();
@@ -129,6 +135,7 @@ public class SimulatedNationalPrescriptionSystemImpl implements NationalPrescrip
         return Answer.accepted("Gửi đơn thuốc thành công");
     }
 
+    // UC-90 buoc 6: doc ma don thuoc (BR-52)
     /** The prescription code, or the whole payload's text when it cannot be read (still rejected once). */
     private String prescriptionCode(byte[] prescriptionJson) {
         try {
@@ -142,6 +149,7 @@ public class SimulatedNationalPrescriptionSystemImpl implements NationalPrescrip
         return new String(prescriptionJson, StandardCharsets.UTF_8);
     }
 
+    // BR-143: cap token
     private String issue(Kind kind, String facilityLinkCode, String prescriberLinkCode) {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
@@ -150,6 +158,7 @@ public class SimulatedNationalPrescriptionSystemImpl implements NationalPrescrip
         return token;
     }
 
+    // BR-143: kiem tra token
     private Session session(String token, Kind kind) {
         Session session = token == null ? null : tokens.get(token);
         if (session == null || session.kind() != kind) {
@@ -162,6 +171,7 @@ public class SimulatedNationalPrescriptionSystemImpl implements NationalPrescrip
         return session;
     }
 
+    // BR-143: cac bac si da them vao co so
     /** The Doctors added to each facility, loaded once from the clinic's record (see the class comment). */
     private Set<String> added() {
         Set<String> current = addedPrescribers;
@@ -186,6 +196,7 @@ public class SimulatedNationalPrescriptionSystemImpl implements NationalPrescrip
         return current;
     }
 
+    // BR-143: kiem tra mat khau mo phong
     private static boolean passwordMatches(char[] given, String expected) {
         if (given == null || new String(given).isBlank()) {
             return false;
@@ -197,6 +208,7 @@ public class SimulatedNationalPrescriptionSystemImpl implements NationalPrescrip
                 expected.getBytes(StandardCharsets.UTF_8));
     }
 
+    // UC-90 (AF-02): gia lap cham / khong tra loi (BR-47)
     private void waitForAnswer() {
         Duration timeout = properties.timeout();
         boolean noAnswer = properties.failureMode() == FailureMode.NO_RESPONSE
@@ -215,23 +227,28 @@ public class SimulatedNationalPrescriptionSystemImpl implements NationalPrescrip
         }
     }
 
+    // BR-45: thoi gian nho hon
     private static Duration min(Duration first, Duration second) {
         return first.compareTo(second) <= 0 ? first : second;
     }
 
+    // BR-143: khoa co so + bac si
     private static String key(String facilityLinkCode, String prescriberLinkCode) {
         return facilityLinkCode + "|" + prescriberLinkCode;
     }
 
+    // BR-45: chuoi rong
     private static boolean blank(String value) {
         return value == null || value.isBlank();
     }
 
+    // BR-143: loai token (co so / bac si)
     private enum Kind {
         FACILITY,
         PRESCRIBER
     }
 
+    // BR-143: 1 phien mo phong
     private record Session(Kind kind, String facilityLinkCode, String prescriberLinkCode, Instant expiresAt) {
     }
 }

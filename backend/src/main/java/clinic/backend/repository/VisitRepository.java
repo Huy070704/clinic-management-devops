@@ -18,8 +18,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+// UC-34 -> UC-36, UC-40 -> UC-48: truy van luot kham (BR-17, BR-18)
 public interface VisitRepository extends JpaRepository<Visit, UUID> {
 
+    // UC-48, UC-58, UC-67, UC-76: khoa dong de sua (BR-17, BR-18)
     /** Locks the visit row so two transfers (or a transfer and another Doctor action) cannot interleave. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select v from Visit v where v.id = :id")
@@ -28,8 +30,10 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
     List<VisitStatus> FINISHED_STATUSES = List.of(
             VisitStatus.COMPLETED, VisitStatus.CANCELLED, VisitStatus.ABANDONED);
 
+    // BR-17, BR-18: da co luot kham theo ma luot kham
     boolean existsBySovaovien(String sovaovien);
 
+    // BR-22: luot chua xong cua cac ngay truoc
     /** End-of-day job (BR-22): visits of earlier days that are not finished, oldest first. */
     @Query("""
             select v.id from Visit v
@@ -40,23 +44,30 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
             @Param("date") LocalDate date,
             @Param("finishedStatuses") Collection<VisitStatus> finishedStatuses);
 
+    // UC-77: he thong da co luot kham nao chua (BR-48)
     /** UC-77 BR-77-02: the facility code is locked once any visit exists. */
     @Query("select count(v) > 0 from Visit v")
     boolean existsAny();
 
+    // BR-17, BR-18: lay luot kham theo ma luot kham
     Optional<Visit> findBySovaovien(String sovaovien);
 
+    // UC-40: lay luot kham theo benh nhan, trang thai chua ket thuc (BR-17)
     Optional<Visit> findFirstByPatientIdAndStatusNotInOrderByThoigianvaovienDesc(
             UUID patientId, Collection<VisitStatus> statuses);
 
+    // UC-40: da co luot kham theo benh nhan, trang thai chua ket thuc (BR-17)
     boolean existsByPatientIdAndStatusNotIn(UUID patientId, Collection<VisitStatus> statuses);
 
+    // UC-40: so tiep theo cua ma luot kham (BR-53)
     @Query(value = "select nextval('registration_code_seq')", nativeQuery = true)
     long nextRegistrationCode();
 
+    // UC-40, UC-49: so tiep theo cua ma khoan thu (BR-53)
     @Query(value = "select nextval('payment_code_seq')", nativeQuery = true)
     long nextPaymentCode();
 
+    // BR-17, BR-18: da co luot kham theo benh nhan, ngay, phong, trang thai
     boolean existsByPatientIdAndQueueDateAndRoomIdAndStatusIn(
             UUID patientId,
             LocalDate queueDate,
@@ -64,6 +75,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
             Collection<VisitStatus> statuses
     );
 
+    // UC-18, UC-19: phong con luot kham hom nay (BR-07)
     @Query("""
             select count(v) > 0 from Visit v
             where v.roomId = :roomId
@@ -76,6 +88,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
             @Param("finishedStatuses") Collection<VisitStatus> finishedStatuses
     );
 
+    // UC-12, UC-16: cac phong con luot kham hom nay (BR-07)
     @Query("""
             select distinct v.roomId from Visit v
             where v.roomId is not null
@@ -87,6 +100,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
             @Param("finishedStatuses") Collection<VisitStatus> finishedStatuses
     );
 
+    // BR-17, BR-18: so thu tu lon nhat cua phong
     @Query("""
             select coalesce(max(v.queueNumber), 0)
             from Visit v
@@ -98,11 +112,13 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
             @Param("roomId") UUID roomId
     );
 
+    // UC-09, UC-10, UC-87, UC-88: dem luot kham theo bac si, trang thai (BR-113)
     long countByDoctorAccountIdAndStatus(
             UUID doctorAccountId,
             VisitStatus status
     );
 
+    // UC-42, UC-43: hang cho cua phong (BR-18)
     @Query("""
             select v from Visit v
             where v.roomId = :roomId
@@ -120,11 +136,13 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
             @Param("queueDate") LocalDate queueDate
     );
 
+    // UC-43 -> UC-45, UC-87, UC-88: lay luot kham theo phong, ngay, trang thai (BR-17, BR-18)
     List<Visit> findAllByRoomIdAndQueueDateAndStatusIn(
             UUID roomId,
             LocalDate queueDate,
             Collection<VisitStatus> statuses);
 
+    // UC-42, UC-43: lay luot kham theo ngay (BR-17, BR-18)
     @Query("""
             select v from Visit v
             where v.queueDate = :queueDate
@@ -140,6 +158,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
             @Param("queueDate") LocalDate queueDate
     );
 
+    // UC-42: so luot theo phong (BR-18)
     @Query("""
             select v.roomId as roomId, v.status as status, v.isSkipped as skipped, count(v) as total
             from Visit v
@@ -157,6 +176,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
             @Param("queueDate") LocalDate queueDate
     );
 
+    // UC-35: lan kham gan nhat cua nhieu benh nhan (BR-17, BR-18)
     /** UC-35: registration time of the latest visit of each patient. */
     @Query("""
             select v.patientId as patientId, max(v.thoigianvaovien) as lastVisitAt
@@ -166,6 +186,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
             """)
     List<PatientLastVisit> findLastVisitTimes(@Param("patientIds") Collection<UUID> patientIds);
 
+    // UC-35: luot dang mo cua nhieu benh nhan (BR-17, BR-18)
     /** UC-35: the active visit of each patient (at most one per patient, BR-17). */
     @Query("""
             select v.patientId as patientId, v.sovaovien as registrationCode, v.status as status,
@@ -179,6 +200,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
             @Param("patientIds") Collection<UUID> patientIds,
             @Param("finishedStatuses") Collection<VisitStatus> finishedStatuses);
 
+    // UC-36: lich su kham cua benh nhan (BR-17, BR-18)
     /** UC-36: visit history of one patient, newest first, without clinical details. */
     @Query("""
             select v.id as visitId, v.sovaovien as registrationCode, v.thoigianvaovien as registeredAt,
@@ -192,6 +214,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
             """)
     List<PatientVisitHistory> findPatientHistory(@Param("patientId") UUID patientId);
 
+    // UC-47: cac lan kham truoc cua benh nhan (BR-17, BR-18)
     /** Previous visits shown to a Doctor while examining the patient (BR-35). */
     @Query("""
             select v.id as visitId, v.thoigianvaovien as visitedAt, v.lydovaovien as reasonForVisit,
@@ -207,6 +230,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
             @Param("patientId") UUID patientId,
             @Param("currentVisitId") UUID currentVisitId);
 
+    // UC-47: du lieu truy van - 1 lan kham truoc (BR-35)
     interface DoctorVisitHistory {
         UUID getVisitId();
 
@@ -217,6 +241,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
         String getDiagnosis();
     }
 
+    // UC-36: du lieu truy van - 1 luot trong lich su (BR-120)
     interface PatientVisitHistory {
         UUID getVisitId();
 
@@ -237,12 +262,14 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
         String getInsuranceCard();
     }
 
+    // UC-35: du lieu truy van - lan kham gan nhat
     interface PatientLastVisit {
         UUID getPatientId();
 
         Instant getLastVisitAt();
     }
 
+    // UC-35: du lieu truy van - luot dang mo (BR-17)
     interface PatientActiveVisit {
         UUID getPatientId();
 
@@ -253,6 +280,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
         String getRoomName();
     }
 
+    // UC-42: du lieu truy van - so luot theo phong (BR-18)
     /** Number of queued visits of one room per status and skip flag (UC-42). */
     interface RoomQueueCount {
         UUID getRoomId();
@@ -264,6 +292,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
         long getTotal();
     }
 
+    // UC-34: du lieu truy van - 1 luot da kham (BR-39)
     /** UC-34: one visit the Doctor examined, with its patient, room and main diagnosis (null until concluded). */
     interface ExaminedVisitRow {
         UUID getVisitId();
@@ -295,6 +324,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
         String getIcdName();
     }
 
+    // UC-34: luot do bac si da kham (BR-39)
     /**
      * UC-34 (BR-39): visits examined by {@code doctorId} in {@code [from, to]} (queue date), newest first.
      * {@code keyword} ("" for all) matches the patient code, or the name ignoring case and accents.
@@ -331,6 +361,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
             @Param("keyword") String keyword,
             Pageable pageable);
 
+    // UC-34: du lieu truy van - tong so da kham (BR-39)
     /** UC-34 totals of the period: examined visits and distinct patients (the keyword does not apply). */
     interface ExaminedTotals {
         long getVisits();
@@ -338,6 +369,7 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
         long getPatients();
     }
 
+    // UC-34: tong so da kham (BR-39)
     @Query("""
             select count(v) as visits, count(distinct v.patientId) as patients
             from Visit v

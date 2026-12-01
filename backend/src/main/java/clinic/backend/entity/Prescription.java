@@ -24,6 +24,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+// UC-59, UC-60, UC-90 -> UC-92: don thuoc (BR-33, BR-52, BR-142)
 /**
  * A prescription (export group IV, TT 26/2025/TT-BYT).
  */
@@ -98,14 +99,17 @@ public class Prescription extends VersionedEntity {
     @OrderBy("thuTu")
     private List<PrescriptionDiagnosis> diagnoses = new ArrayList<>();
 
+    // UC-59: cac dong thuoc (BR-107)
     public List<PrescriptionDetail> getDetails() {
         return Collections.unmodifiableList(details);
     }
 
+    // UC-90: chan doan gui theo don (BR-47)
     public List<PrescriptionDiagnosis> getDiagnoses() {
         return Collections.unmodifiableList(diagnoses);
     }
 
+    // UC-59, UC-60, UC-90 -> UC-92: don thuoc (BR-33, BR-52, BR-142)
     /** UC-59: a new ordinary prescription (type c) of the visit record; its codes never change (BR-52). */
     public Prescription(UUID id, Instant createdAt, String sophieu, String madonthuoc, UUID medicalRecordId) {
         super(id, createdAt);
@@ -118,6 +122,7 @@ public class Prescription extends VersionedEntity {
         this.prescribedAt = createdAt;
     }
 
+    // UC-59 buoc 7: luu thong tin don (BR-107)
     /** UC-59 step 9: the prescription as the Doctor saved it (header fields). */
     public void record(
             UUID doctorAccountId, String chandoansobo, short doituongbn, String luuY, String loiDan, Instant now) {
@@ -129,18 +134,21 @@ public class Prescription extends VersionedEntity {
         touch(now);
     }
 
+    // UC-59 buoc 7: thay cac dong thuoc (BR-107)
     /** Replaces the medicine lines, in the order given. */
     public void replaceDetails(List<PrescriptionDetail> values) {
         details.clear();
         details.addAll(values);
     }
 
+    // UC-59, UC-92: don da gui thi khong sua (BR-142)
     /** BR-47: once sent to the national prescription system the prescription is not edited here. */
     public boolean isSent() {
         return lienthongStatus == PrescriptionLienthongStatus.SENT
                 || lienthongStatus == PrescriptionLienthongStatus.ACCEPTED;
     }
 
+    // UC-59: chi xoa duoc don chua gui lan nao (BR-142)
     /**
      * UC-59 AF-03 (P03): only a prescription that was never sent can be removed; a rejected one is corrected
      * instead (UC-92).
@@ -149,11 +157,13 @@ public class Prescription extends VersionedEntity {
         return lienthongStatus == PrescriptionLienthongStatus.PENDING;
     }
 
+    // UC-60: chi in don da duoc chap nhan (BR-145)
     /** UC-60 (BR-59-13): only a prescription accepted by the national prescription system is printed. */
     public boolean isPrintable() {
         return lienthongStatus == PrescriptionLienthongStatus.ACCEPTED;
     }
 
+    // UC-60 buoc 4: ghi lan in dau (BR-145)
     /** UC-60 step 3: {@code printed_at} keeps the first print; later prints are only audited. */
     public void markPrinted(Instant now) {
         if (printedAt == null) {
@@ -161,6 +171,7 @@ public class Prescription extends VersionedEntity {
         }
     }
 
+    // UC-90 buoc 1: con gui / gui lai duoc (BR-142)
     /**
      * UC-90 step 1: a prescription that is pending, rejected or sent without an answer can be signed and sent
      * (again); an accepted one is locked (P04-P07).
@@ -169,6 +180,7 @@ public class Prescription extends VersionedEntity {
         return lienthongStatus != PrescriptionLienthongStatus.ACCEPTED;
     }
 
+    // UC-90 buoc 5: chep chan doan, ngay tai kham (BR-47)
     /**
      * UC-90 step 3 (BR-59-08): the conclusion's diagnoses and the follow-up date as they are sent. Call
      * {@code replaceDiagnoses(List.of())} and flush first when diagnoses already exist, because their codes and
@@ -181,6 +193,7 @@ public class Prescription extends VersionedEntity {
         touch(now);
     }
 
+    // UC-90 buoc 7: doi trang thai theo tra loi (BR-47, BR-142)
     /** P04-P06: the answer of the national prescription system to a signed send. */
     public void recordSubmission(PrescriptionSubmissionResult result, Instant now) {
         if (!canBeSubmitted()) {

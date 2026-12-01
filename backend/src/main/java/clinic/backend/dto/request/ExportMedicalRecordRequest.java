@@ -1,5 +1,6 @@
 package clinic.backend.dto.request;
 
+// UC-53: request xuat ho so PDF (BR-43, BR-131)
 /**
  * UC-53 export of a closed medical record as a PDF in form 15/BV1.
  *

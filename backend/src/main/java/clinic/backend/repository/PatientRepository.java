@@ -13,20 +13,28 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+// UC-35, UC-37, UC-38: truy van benh nhan (BR-12)
 public interface PatientRepository extends JpaRepository<Patient, UUID> {
 
+    // BR-12: lay benh nhan theo ma benh nhan
     Optional<Patient> findByMabenhnhan(String mabenhnhan);
 
+    // UC-37, UC-38: lay benh nhan theo CCCD (BR-12, BR-83)
     Optional<Patient> findByCccdSo(String cccdSo);
 
+    // BR-12: lay benh nhan theo SDT
     Optional<Patient> findBySodienthoai(String sodienthoai);
 
+    // UC-37: da co benh nhan theo ma benh nhan (BR-53)
     boolean existsByMabenhnhan(String mabenhnhan);
 
+    // BR-12, BR-83: da co benh nhan theo CCCD
     boolean existsByCccdSo(String cccdSo);
 
+    // BR-12, BR-83: da co benh nhan theo CCCD (tru ban ghi dang sua)
     boolean existsByCccdSoAndIdNot(String cccdSo, UUID id);
 
+    // UC-37, UC-38: lay benh nhan theo ho chieu (BR-12, BR-83)
     Optional<Patient> findFirstByHochieuSoIgnoreCase(String hochieuSo);
 
     // UC-37: ho so trung = cung ho ten (khong phan biet hoa thuong) + cung ngay sinh
@@ -40,12 +48,16 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
     // UC-35 tim theo loai: CCCD, ho chieu khop dung; ma BN, SDT khop 1 phan
     Page<Patient> findAllByCccdSo(String cccdSo, Pageable pageable);
 
+    // UC-35: lay benh nhan theo ho chieu (BR-12)
     Page<Patient> findAllByHochieuSoIgnoreCase(String hochieuSo, Pageable pageable);
 
+    // UC-35: lay benh nhan theo ma benh nhan (BR-12)
     Page<Patient> findAllByMabenhnhanContainingIgnoreCase(String mabenhnhan, Pageable pageable);
 
+    // UC-35: lay benh nhan theo SDT (BR-12)
     Page<Patient> findAllBySodienthoaiContaining(String sodienthoai, Pageable pageable);
 
+    // UC-35: tim theo the BHYT da dung (BR-110)
     // tim benh nhan theo the BHYT da dung o cac lan kham truoc (khop dung)
     @Query("""
             select p from Patient p
@@ -59,6 +71,7 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
             Pageable pageable
     );
 
+    // UC-35: tim theo ho ten khong dau (BR-110)
     // tim theo ho ten, khong phan biet hoa thuong va dau
     @Query("""
             select p from Patient p
@@ -70,6 +83,7 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
             Pageable pageable
     );
 
+    // UC-35: tim theo tu khoa (BR-110)
     // tim tu do o Tong quan le tan: ma BN, ho ten, SDT khop 1 phan; CCCD phai nhap du (khop dung)
     @Query("""
             select p from Patient p

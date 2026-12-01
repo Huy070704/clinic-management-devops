@@ -8,6 +8,7 @@ import clinic.backend.enums.PaymentStatus;
 import clinic.backend.enums.VisitDoituongbnLoai;
 import clinic.backend.enums.VisitStatus;
 
+// UC-36: response ho so benh nhan (BR-23, BR-120)
 /**
  * UC-36 View Patient Information: administrative data and visit history. Clinical details (findings,
  * results, diagnosis, prescription) are never included; they are shown to the Doctor in UC-52.
@@ -24,6 +25,7 @@ public record PatientOverviewResponse(
         List<VisitHistoryItem> visits
 ) {
 
+    // UC-36: luot kham hien tai (BR-17)
     public record CurrentVisit(
             UUID visitId,
             String registrationCode,
@@ -34,6 +36,7 @@ public record PatientOverviewResponse(
     ) {
     }
 
+    // UC-36: 1 lan kham truoc (BR-35)
     public record VisitHistoryItem(
             UUID visitId,
             String registrationCode,

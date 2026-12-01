@@ -3,6 +3,7 @@ package clinic.backend.enums;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
+// Nhieu UC: ma loi API tra ve
 /**
  * Errors returned by the API. {@code code} is the stable, machine-readable value clients rely on; several
  * entries may share a code when only the message differs.
@@ -289,6 +290,7 @@ public enum ErrorCode {
     private final String message;
     private final HttpStatus httpStatus;
 
+    // Nhieu UC: ma loi API tra ve
     ErrorCode(String code, String message, HttpStatus httpStatus) {
         this.code = code;
         this.message = message;

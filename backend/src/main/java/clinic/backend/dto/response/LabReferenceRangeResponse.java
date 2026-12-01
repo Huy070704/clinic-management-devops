@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import clinic.backend.enums.LabReferenceType;
 
+// UC-21, UC-93: response khoang tham chieu (BR-133)
 public record LabReferenceRangeResponse(
         UUID id,
         UUID parameterId,

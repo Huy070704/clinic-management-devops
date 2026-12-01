@@ -3,6 +3,7 @@ package clinic.backend.dto.response;
 import java.time.LocalDate;
 import java.util.List;
 
+// UC-29: response tong quan theo khoa (BR-125)
 /**
  * UC-29 summary for the page: totals and the chart rows (busy departments, without their rooms). The department
  * table comes page by page from {@code /statistics/departments/rows}.
@@ -18,6 +19,7 @@ public record DepartmentStatisticsOverviewResponse(
         long roomCount,
         List<DepartmentLoad> busy) {
 
+    // UC-29: tai cua 1 khoa (BR-125)
     /** Workload of one department for the chart. */
     public record DepartmentLoad(String departmentName, long visits, long services) {
     }

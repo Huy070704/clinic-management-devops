@@ -2,6 +2,7 @@ package clinic.backend.dto.response;
 
 import java.util.UUID;
 
+// UC-64: response 1 dich vu cho nhap ket qua (BR-29)
 public record TechnicianPendingItemResponse(
         UUID id,
         Integer queueNumber,

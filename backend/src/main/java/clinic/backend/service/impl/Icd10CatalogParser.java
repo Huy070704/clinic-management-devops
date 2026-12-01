@@ -17,6 +17,7 @@ import clinic.backend.entity.Icd10;
 import clinic.backend.entity.Icd10.CatalogEntry;
 import clinic.backend.service.Icd10ImportService.InvalidCatalogException;
 
+// BR-46, BR-81: doc tep danh muc ICD-10
 /**
  * Reads and validates the ICD-10 CSV produced from the TT 06/2026/TT-BYT appendix ({@code ma,ten,ma_cha,ghi_chu};
  * {@code ghi_chu} holds the column 18 and 24-29 rules as {@code |}-separated flags, plus any free-text note).
@@ -30,9 +31,11 @@ final class Icd10CatalogParser {
     private static final short MALE = 1;
     private static final short FEMALE = 2;
 
+    // BR-46, BR-81: doc tep danh muc ICD-10
     private Icd10CatalogParser() {
     }
 
+    // BR-81: doc tep, dong sai bi tu choi va liet ke
     /** Returns the entries in file order, or throws with every problem found. */
     static List<CatalogEntry> parse(Reader reader) {
         List<List<String>> rows = readCsv(reader);
@@ -75,6 +78,7 @@ final class Icd10CatalogParser {
         return entries;
     }
 
+    // BR-81: kiem tra 1 dong ma ICD-10
     private static CatalogEntry toEntry(int line, List<String> row, Set<String> codes, List<String> errors) {
         String code = row.get(0).strip();
         String name = String.join(" ", row.get(1).strip().split("\\s+"));
@@ -129,6 +133,7 @@ final class Icd10CatalogParser {
                 notes.isEmpty() ? null : String.join("; ", notes));
     }
 
+    // BR-46: ma cha cua ma ICD-10
     /** B18.00 -> B18.0 when that code exists, otherwise B18; B18.0 -> B18; B18 -> none. */
     static String parentOf(String code, Set<String> codes) {
         if (code.length() == 3) return null;
@@ -143,12 +148,14 @@ final class Icd10CatalogParser {
             "c24_khong_dung_benh_chinh", "c25_khong_khuyen_khich_benh_chinh", "c26_co_ma_chi_tiet_hon",
             "c27_chi_ma_tu_vong", "c28_nu", "c29_nam", "dao_gam", "dau_sao");
 
+    // BR-81: them loi vao danh sach
     private static List<String> append(List<String> list, String last) {
         List<String> copy = new ArrayList<>(list);
         copy.add(last);
         return copy;
     }
 
+    // BR-81: doc dinh dang CSV
     /** Minimal RFC 4180 reader: quoted fields, doubled quotes, CRLF or LF, and a leading BOM. */
     static List<List<String>> readCsv(Reader source) {
         try (BufferedReader reader = new BufferedReader(source)) {

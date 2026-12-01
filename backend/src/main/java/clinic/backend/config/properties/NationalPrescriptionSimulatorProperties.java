@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
+// UC-90 -> UC-92: cau hinh he thong don thuoc mo phong (BR-45, BR-143)
 /**
  * The simulated national prescription system (BR-59-12, BR-59-17). Its rules are configuration for demonstrations,
  * not business rules.
@@ -31,12 +32,14 @@ public record NationalPrescriptionSimulatorProperties(
         prescriberPassword = prescriberPassword == null ? "" : prescriberPassword;
     }
 
+    // BR-143: khong in mat khau ra log
     @Override
     public String toString() {
         return "NationalPrescriptionSimulatorProperties[responseDelay=" + responseDelay + ", timeout=" + timeout
                 + ", failureMode=" + failureMode + "]"; // never the passwords
     }
 
+    // UC-90 (AF-02): kieu loi mo phong (BR-47)
     public enum FailureMode {
         NONE,
         NO_RESPONSE,

@@ -11,11 +11,14 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+// UC-01, UC-02: truy van refresh token (BR-01)
 @Repository
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {
 
+    // UC-01, UC-02: lay refresh token theo ma bam token (BR-01)
     Optional<RefreshToken> findByTokenHash(byte[] tokenHash);
 
+    // UC-01: danh dau token da dung, chi 1 lan (BR-01)
     /**
      * The single conditional update that serializes concurrent refreshes (docs/security.md).
      *

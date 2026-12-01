@@ -7,6 +7,7 @@ import java.util.UUID;
 import clinic.backend.enums.PaymentStatus;
 import clinic.backend.enums.PaymentType;
 
+// UC-71: response ket qua PayOS (BR-37)
 /**
  * Result of a PayOS payment for the public return page. It carries no patient data or ordered services, because
  * the page is opened without signing in (security: personal data of patients).

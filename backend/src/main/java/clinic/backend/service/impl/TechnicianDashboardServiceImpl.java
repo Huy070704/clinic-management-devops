@@ -32,6 +32,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-63, UC-64: dashboard KTV (BR-19)
 // dashboard KTV: dung lai so lieu man hang cho (UC-63, UC-64) nen luon khop voi cac man do
 @Service
 @RequiredArgsConstructor
@@ -47,6 +48,7 @@ public class TechnicianDashboardServiceImpl implements TechnicianDashboardServic
     private final StaffRoomAssignmentRepository staffRoomAssignmentRepository;
     private final Clock clock;
 
+    // UC-63, UC-64: so lieu hom nay va danh sach ngan cua 1 phong (BR-14, BR-18, BR-19)
     // so lieu hom nay + 5 luot cho tiep theo + 5 ca cho nhap ket qua cua 1 phong
     @Override
     @Transactional(readOnly = true)
@@ -88,6 +90,7 @@ public class TechnicianDashboardServiceImpl implements TechnicianDashboardServic
                         LIST_LIMIT));
     }
 
+    // UC-63, UC-64: lay toi da so benh nhan can hien
     private static <T> List<T> limitByPatientGroups(List<T> items,
                                                       java.util.function.Function<T, String> keyExtractor,
                                                       int maxGroups) {
@@ -107,6 +110,7 @@ public class TechnicianDashboardServiceImpl implements TechnicianDashboardServic
         return result;
     }
 
+    // UC-63, UC-64: gom dich vu theo benh nhan + phieu
     private static String groupKeyOf(String patientId, String orderCode, UUID fallbackId, Object fallbackIdentity) {
         String baseOrderCode = orderCode == null ? "" : orderCode.replaceFirst("-\\d+$", "");
         if (patientId != null && !patientId.isBlank() && !"—".equals(patientId)) {
@@ -118,6 +122,7 @@ public class TechnicianDashboardServiceImpl implements TechnicianDashboardServic
         return !baseOrderCode.isEmpty() ? baseOrderCode : ("item_" + System.identityHashCode(fallbackIdentity));
     }
 
+    // UC-63 buoc 1, UC-64 buoc 1: phong CLS dang xem (BR-19)
     private TechnicianRoomResponse chooseRoom(List<TechnicianRoomResponse> rooms, UUID roomId,
                                               UUID accountId, LocalDate today) {
         Map<UUID, TechnicianRoomResponse> byId = new LinkedHashMap<>();

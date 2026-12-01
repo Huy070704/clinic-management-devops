@@ -4,6 +4,7 @@ import clinic.backend.enums.ActivationStatus;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 
+// UC-84: request doi trang thai thuoc (BR-33, BR-119)
 /** UC-84 Activate/Deactivate Medicine. */
 public record UpdateMedicineStatusRequest(
         @NotNull ActivationStatus status,

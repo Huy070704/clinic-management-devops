@@ -3,6 +3,7 @@ package clinic.backend.dto.response;
 import clinic.backend.enums.ExportFormat;
 import clinic.backend.enums.ExportLogPurpose;
 
+// UC-80: response tep da xuat (BR-43)
 /**
  * Response metadata and bytes for UC-80 / BR-43: Export Medical Record Data.
  */

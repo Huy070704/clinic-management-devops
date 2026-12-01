@@ -40,6 +40,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-53: xuat ho so benh an PDF (BR-32, BR-35, BR-43)
 /**
  * UC-53: PDF of a closed medical record in form 15/BV1, built only from its frozen archive package
  * (docs/uc-53-export-medical-record.md BR-53-01 to BR-53-08).
@@ -70,6 +71,7 @@ public class MedicalRecordExportServiceImpl implements MedicalRecordExportServic
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // UC-53 buoc 4-7: xuat PDF ho so da dong (BR-32, BR-35, BR-42, BR-43, BR-131)
     @Override
     @Transactional
     public ExportedFile exportPdf(StaffPrincipal principal, UUID medicalRecordId, ExportMedicalRecordRequest request) {
@@ -127,6 +129,7 @@ public class MedicalRecordExportServiceImpl implements MedicalRecordExportServic
         return new ExportedFile(fileName, pdf);
     }
 
+    // UC-53 buoc 5: doc goi luu tru, doi chieu ma bam (BR-126)
     /** BR-53-04: the package must be readable and match the SHA-256 recorded at closing. */
     private JsonNode readPackage(RecordArchive archive, Failure failure) {
         byte[] content;
@@ -148,6 +151,7 @@ public class MedicalRecordExportServiceImpl implements MedicalRecordExportServic
         }
     }
 
+    // UC-53 buoc 4 (EF-02): muc dich xuat bat buoc (BR-43, BR-131)
     private static ExportLogPurpose purpose(String value) {
         if (value == null || value.isBlank()) {
             throw invalid("purpose", "REQUIRED");
@@ -159,6 +163,7 @@ public class MedicalRecordExportServiceImpl implements MedicalRecordExportServic
         }
     }
 
+    // UC-53 buoc 4: noi nhan ho so (BR-43)
     /** BR-53-03. */
     private static String recipient(ExportLogPurpose purpose, String value) {
         String recipient = value == null || value.isBlank() ? null : value.strip();
@@ -171,10 +176,12 @@ public class MedicalRecordExportServiceImpl implements MedicalRecordExportServic
         return recipient;
     }
 
+    // UC-53 (EF-02): loi du lieu xuat (BR-131)
     private static AppException invalid(String field, String reason) {
         return new AppException(ErrorCode.EXPORT_INVALID, Map.of("field", field, "reason", reason));
     }
 
+    // UC-53 (EF-03): ghi log va bao loi xuat (BR-42)
     /** EF-03: logs the failure in its own transaction and returns the error to throw. */
     private AppException failed(StaffPrincipal principal, MedicalRecord record, String sovaovien,
                                 ExportLogPurpose purpose, String recipient, Instant now, String reason) {
@@ -183,8 +190,10 @@ public class MedicalRecordExportServiceImpl implements MedicalRecordExportServic
         return new AppException(ErrorCode.EXPORT_FAILED);
     }
 
+    // UC-53 (EF-03): cach bao loi khi xuat
     @FunctionalInterface
     private interface Failure {
+        // UC-53 (EF-03): tao loi xuat
         AppException fail(String reason);
     }
 }

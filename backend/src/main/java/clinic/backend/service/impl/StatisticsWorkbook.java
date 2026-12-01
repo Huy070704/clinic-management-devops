@@ -36,6 +36,7 @@ final class StatisticsWorkbook implements AutoCloseable {
     private final CellStyle number;
     private final CellStyle money;
 
+    // UC-33: khoi tao tep Excel bao cao
     StatisticsWorkbook() {
         Font titleFont = workbook.createFont();
         titleFont.setBold(true);
@@ -61,10 +62,12 @@ final class StatisticsWorkbook implements AutoCloseable {
         money.setDataFormat(workbook.createDataFormat().getFormat("#,##0 \"₫\""));
     }
 
+    // UC-33: them 1 sheet
     SheetWriter sheet(String name) {
         return new SheetWriter(workbook.createSheet(name));
     }
 
+    // UC-33: xuat tep ra byte
     byte[] toBytes() {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             workbook.write(out);
@@ -89,6 +92,7 @@ final class StatisticsWorkbook implements AutoCloseable {
         return date == null ? "" : date.format(DAY);
     }
 
+    // UC-33: ghi 1 sheet bao cao
     // ghi 1 sheet tu tren xuong
     final class SheetWriter {
         private final Sheet sheet;
@@ -101,6 +105,7 @@ final class StatisticsWorkbook implements AutoCloseable {
             this.sheet = sheet;
         }
 
+        // UC-33: tieu de bao cao
         SheetWriter title(String text) {
             Cell cell = sheet.createRow(next++).createCell(0);
             cell.setCellValue(text);
@@ -108,6 +113,7 @@ final class StatisticsWorkbook implements AutoCloseable {
             return this;
         }
 
+        // UC-33: 1 dong thong tin
         // 1 dong "nhan: gia tri"
         SheetWriter line(String label, Object value) {
             Row row = sheet.createRow(next++);
@@ -118,11 +124,13 @@ final class StatisticsWorkbook implements AutoCloseable {
             return this;
         }
 
+        // UC-33: dong trong
         SheetWriter blank() {
             next++;
             return this;
         }
 
+        // UC-33: tieu de bang
         // tieu de muc + dong tieu de bang
         SheetWriter table(String heading, String... columns) {
             if (heading != null) {
@@ -140,6 +148,7 @@ final class StatisticsWorkbook implements AutoCloseable {
             return this;
         }
 
+        // UC-33: 1 dong du lieu
         SheetWriter row(Object... values) {
             Row row = sheet.createRow(next++);
             for (int i = 0; i < values.length; i++) {
@@ -148,6 +157,7 @@ final class StatisticsWorkbook implements AutoCloseable {
             return this;
         }
 
+        // UC-33: dong tong
         // dong tong (in dam)
         SheetWriter totalRow(Object... values) {
             row(values);
@@ -161,6 +171,7 @@ final class StatisticsWorkbook implements AutoCloseable {
             return this;
         }
 
+        // UC-33: chinh do rong cot
         // chinh do rong cot theo noi dung (10 - 60 ky tu)
         void fit() {
             widths.forEach((column, length) ->

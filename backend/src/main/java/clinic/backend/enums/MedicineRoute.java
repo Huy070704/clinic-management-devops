@@ -3,6 +3,7 @@ package clinic.backend.enums;
 import java.util.Arrays;
 import java.util.Optional;
 
+// UC-82: duong dung thuoc (BR-79)
 /**
  * Route of administration of a medicine, chosen from a fixed list (I1-D46). The Vietnamese label is what the
  * catalog stores in {@code duongdung} and what prescriptions copy.
@@ -23,14 +24,17 @@ public enum MedicineRoute {
 
     private final String label;
 
+    // UC-82: duong dung thuoc (BR-79)
     MedicineRoute(String label) {
         this.label = label;
     }
 
+    // UC-82: nhan tieng Viet cua duong dung
     public String label() {
         return label;
     }
 
+    // UC-82 (AF-04): tim duong dung theo nhan (BR-79)
     /** The route whose label is exactly {@code label}. */
     public static Optional<MedicineRoute> fromLabel(String label) {
         return Arrays.stream(values()).filter(route -> route.label.equals(label)).findFirst();

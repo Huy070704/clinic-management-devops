@@ -35,6 +35,7 @@ import clinic.backend.service.DutyShiftConfigService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+// UC-56, UC-59, UC-61: ai duoc lam buoc ket luan (BR-02, BR-05, BR-19, BR-20, BR-32)
 /**
  * Who may work on the conclusion steps of a visit (UC-56 conclusion, UC-59 prescription): an active Doctor in the
  * assigned examination room and shift (BR-02, BR-05, BR-19, BR-55), on their own visit, which is still in
@@ -59,6 +60,7 @@ public class ConcludingVisitGuard {
     private final MedicalRecordRepository medicalRecordRepository;
     private final Clock clock;
 
+    // UC-56 buoc 2, UC-59 buoc 2, UC-61 buoc 2: kiem tra bac si, phong, ca, luot, ho so (BR-02, BR-05, BR-19, BR-20, BR-32, BR-55)
     public Context require(StaffPrincipal principal, UUID visitId) {
         Instant now = clock.instant();
         LocalDate today = LocalDate.ofInstant(now, CLINIC_ZONE);
@@ -102,6 +104,7 @@ public class ConcludingVisitGuard {
         return new Context(visit, patient, record, doctor);
     }
 
+    // UC-56, UC-59, UC-61: bac si, luot kham, ho so da kiem tra quyen (BR-19)
     public record Context(Visit visit, Patient patient, MedicalRecord record, StaffAccount doctor) {
     }
 }

@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import static clinic.backend.config.OpenApiConfig.BEARER_SECURITY_SCHEME;
 
+// UC-03, UC-04: API tai khoan cua chinh nhan vien (BR-03, BR-04)
 /**
  * Self-service operations on the caller's own account. The account always comes from the token.
  */
@@ -39,6 +40,7 @@ public class MeController {
 
     private final StaffAccountService staffAccountService;
 
+    // UC-04 buoc 2: xem ho so ca nhan (BR-04)
     @Operation(summary = "UC-04 View own profile",
             description = "Returns only the authenticated account's profile. Allowed while a password change is required.")
     @ApiResponses({
@@ -56,6 +58,7 @@ public class MeController {
         return ApiResponse.success(staffAccountService.getOwnProfile(StaffPrincipal.from(jwt)));
     }
 
+    // UC-04 buoc 8-12: sua SDT, email (BR-04, BR-42, BR-60, BR-61, BR-119)
     @Operation(summary = "UC-04 Update own contact information",
             description = "Replaces the caller's complete editable contact representation (phone and email). "
                     + "A session that still requires a password change may view, but may not update, the profile.")
@@ -85,6 +88,7 @@ public class MeController {
         return ApiResponse.success(staffAccountService.updateOwnProfile(StaffPrincipal.from(jwt), request));
     }
 
+    // UC-03 buoc 9-15: doi mat khau (BR-01, BR-03, BR-58)
     @Operation(summary = "UC-03 Change own password",
             description = "Changes the caller's password, clears passwordChangeRequired, revokes every other session, "
                     + "and keeps the current session active. Refresh afterward to obtain an unrestricted access token.")

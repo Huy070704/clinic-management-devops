@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import clinic.backend.enums.LabParameterValueType;
 
+// UC-21: response chi so cua dich vu (BR-132)
 /** A lab parameter of a LAB service with the parameter's active reference ranges. */
 public record ServiceLabParameterResponse(
         UUID parameterId,

@@ -18,6 +18,7 @@ import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+// UC-58: xac nhan cua bac si khi dong ho so (BR-32)
 /**
  * Append-only record of one signature or electronic confirmation (TT 13/2025/TT-BYT).
  */
@@ -84,6 +85,7 @@ public class RecordSignature extends CreatedOnlyEntity {
     @Column(name = "timestamp_token", updatable = false)
     private byte[] timestampToken;
 
+    // UC-58 buoc 5: ghi xac nhan dien tu cua bac si (BR-32)
     /**
      * UC-58 BR-58-09: the signed-in Doctor's "Xác nhận" confirms the whole record (TT 13/2025/TT-BYT Điều 3
      * khoản 3). It is tied to the archive package by its hash; no certificate is involved.
@@ -105,10 +107,12 @@ public class RecordSignature extends CreatedOnlyEntity {
         return signature;
     }
 
+    // UC-58: xac nhan cua bac si khi dong ho so (BR-32)
     private RecordSignature(UUID id, Instant createdAt) {
         super(id, createdAt);
     }
 
+    // UC-58: dau thoi gian cua xac nhan
     public byte[] getTimestampToken() {
         return timestampToken == null ? null : timestampToken.clone();
     }

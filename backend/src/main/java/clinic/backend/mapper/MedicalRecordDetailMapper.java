@@ -28,30 +28,36 @@ import clinic.backend.entity.VitalSign;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
+// UC-52: doi ho so benh an sang response (BR-35)
 /** UC-52 BR-52-02: the parts of a medical record detail that map one entity to one DTO. */
 @Mapper(componentModel = "spring")
 public interface MedicalRecordDetailMapper {
 
+    // UC-52 buoc 4: sinh hieu (BR-98)
     @Mapping(target = "bmi", expression = "java(bmi(source.getCannang(), source.getChieucao()))")
     VitalSignsItem toVitalSigns(VitalSign source);
 
+    // UC-52 buoc 4: kham lam sang (BR-99)
     @Mapping(target = "initialDiagnosis", source = "chandoansobo")
     @Mapping(target = "processOfIllness", source = "quatrinhbenhly")
     @Mapping(target = "generalExamination", source = "khambenhToanthan")
     @Mapping(target = "partExamination", source = "khambenhBophan")
     ClinicalExamDetail toClinicalExam(ClinicalExamination source);
 
+    // UC-52 buoc 5: chan doan (BR-31)
     @Mapping(target = "icdCode", source = "maicd")
     @Mapping(target = "icdName", source = "tenicd")
     @Mapping(target = "isPrimary", expression = "java(source.getThuTu() == 1)")
     DiagnosisItem toDiagnosis(ClinicalExaminationDiagnosis source);
 
+    // UC-52 buoc 5: ket qua xet nghiem (BR-29)
     @Mapping(target = "labResultId", source = "id")
     @Mapping(target = "ticketNumber", source = "sophieu")
     @Mapping(target = "diagnosis", source = "chandoan")
     @Mapping(target = "notes", source = "ghichu")
     LabResultDetail toLabResult(LabResult source);
 
+    // UC-52 buoc 5: chi so xet nghiem (BR-103)
     @Mapping(target = "testIndexName", source = "pkqxnTenxetnghiem")
     @Mapping(target = "testValue", source = "ketqua")
     @Mapping(target = "normalRange", source = "trisothamchieu")
@@ -59,6 +65,7 @@ public interface MedicalRecordDetailMapper {
     @Mapping(target = "abnormal", expression = "java(\"1\".equals(source.getKetquabatthuong()))")
     LabItem toLabItem(LabResultItem source);
 
+    // UC-52 buoc 5: ket qua CDHA, TDCN (BR-29)
     @Mapping(target = "imagingResultId", source = "source.id")
     @Mapping(target = "ticketNumber", source = "source.sophieu")
     @Mapping(target = "description", source = "source.kqclsMota")
@@ -67,10 +74,12 @@ public interface MedicalRecordDetailMapper {
     @Mapping(target = "images", source = "images")
     ImagingResultDetail toImagingResult(ImagingResult source, List<ImageAttachment> images);
 
+    // UC-52 buoc 5: anh ket qua (BR-105)
     /** BR-52-05: no storage address and no uploaded file name. */
     @Mapping(target = "imageId", source = "id")
     ImageAttachment toImage(ImagingResultImage source);
 
+    // UC-52 buoc 5: ket luan (BR-106)
     @Mapping(target = "diagnosis", source = "chandoan")
     @Mapping(target = "icdCode", source = "maicd")
     @Mapping(target = "icdName", source = "tenicd")
@@ -79,6 +88,7 @@ public interface MedicalRecordDetailMapper {
     @Mapping(target = "treatmentResult", source = "ketquadieutri")
     ConclusionDetail toConclusion(Conclusion source);
 
+    // UC-52 buoc 5: don thuoc (BR-33)
     @Mapping(target = "prescriptionId", source = "id")
     @Mapping(target = "prescriptionCode", source = "madonthuoc")
     @Mapping(target = "ticketNumber", source = "sophieu")
@@ -89,6 +99,7 @@ public interface MedicalRecordDetailMapper {
     @Mapping(target = "items", source = "details")
     PrescriptionDetail toPrescription(Prescription source);
 
+    // UC-52 buoc 5: dong thuoc (BR-107)
     @Mapping(target = "medicineName", source = "tenthuocvattu")
     @Mapping(target = "activeIngredient", source = "hoatchat")
     @Mapping(target = "strength", source = "hamluong")
@@ -100,11 +111,13 @@ public interface MedicalRecordDetailMapper {
     @Mapping(target = "dosePerTime", source = "lieuMoiLan")
     PrescriptionMedicineItem toPrescriptionItem(clinic.backend.entity.PrescriptionDetail source);
 
+    // UC-52 buoc 5: lich hen tai kham (BR-34)
     @Mapping(target = "appointmentId", source = "id")
     @Mapping(target = "appointmentNumber", source = "soGiayHen")
     @Mapping(target = "doctorAdvice", source = "loidanbacsi")
     FollowUpDetail toFollowUp(FollowUpAppointment source);
 
+    // UC-52 buoc 4: tinh BMI (BR-98)
     /** kg / m², one decimal; empty when a measure is missing. */
     default BigDecimal bmi(BigDecimal weight, BigDecimal heightCentimeters) {
         if (weight == null || heightCentimeters == null || heightCentimeters.signum() <= 0) {

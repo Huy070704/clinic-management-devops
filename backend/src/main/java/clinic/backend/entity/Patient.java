@@ -12,6 +12,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-35 -> UC-38: ho so benh nhan (BR-12, BR-82 -> BR-92)
 /**
  * A patient profile (export group I). Insurance card data is stored per visit.
  */
@@ -129,6 +130,7 @@ public class Patient extends VersionedEntity {
     private UUID createdByAccountId;
 
 
+    // UC-35 -> UC-38: ho so benh nhan (BR-12, BR-82 -> BR-92)
     public Patient(
             UUID id,
             Instant createdAt,
@@ -191,6 +193,7 @@ public class Patient extends VersionedEntity {
         this.createdByAccountId = createdByAccountId;
     }
 
+    // UC-38 buoc 7: sua thong tin hanh chinh (BR-23)
     public void updateAdministrativeInfo(
             String cccdSo,
             String hochieuSo,

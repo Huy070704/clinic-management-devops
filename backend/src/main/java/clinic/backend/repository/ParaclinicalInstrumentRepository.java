@@ -6,8 +6,10 @@ import java.util.UUID;
 import clinic.backend.entity.ParaclinicalInstrument;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+// UC-67: truy van may CLS
 public interface ParaclinicalInstrumentRepository extends JpaRepository<ParaclinicalInstrument, UUID> {
 
+    // UC-67: lay may CLS theo phong, dang hoat dong
     /** UC-67: the instruments a technician can pick in the result form of a room. */
     List<ParaclinicalInstrument> findAllByRoomIdAndActiveTrueOrderByCodeAsc(UUID roomId);
 }

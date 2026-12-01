@@ -2,6 +2,7 @@ package clinic.backend.dto.request;
 
 import java.time.LocalDate;
 
+// UC-61: request luu lich hen tai kham (BR-108)
 /**
  * UC-61 step 3: the follow-up appointment of the visit (BR-61-02).
  *

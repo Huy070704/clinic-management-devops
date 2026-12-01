@@ -30,6 +30,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-01, UC-02: dang nhap, dang xuat, gia han phien (BR-01)
 @Service
 public class AuthServiceImpl implements AuthService {
 
@@ -45,6 +46,7 @@ public class AuthServiceImpl implements AuthService {
     private final ClinicSecurityProperties.Session sessionSettings;
     private final Clock clock;
 
+    // UC-01, UC-02: dang nhap, dang xuat, gia han phien (BR-01)
     public AuthServiceImpl(
             StaffAccountRepository staffAccountRepository,
             AuthSessionRepository authSessionRepository,
@@ -71,6 +73,7 @@ public class AuthServiceImpl implements AuthService {
         this.clock = clock;
     }
 
+    // UC-01 buoc 5-10: dang nhap (BR-01)
     /**
      * Rejections are thrown as {@link AppException} but do not roll back, so failed-login counters and audit
      * events are committed.
@@ -123,6 +126,7 @@ public class AuthServiceImpl implements AuthService {
         return sessionResponse(tokens, response);
     }
 
+    // UC-01 (AF-01): gia han phien bang refresh token (BR-01)
     @Override
     public SessionResponse refresh(HttpServletRequest request, HttpServletResponse response) {
         verifyOrigin(request);
@@ -136,6 +140,7 @@ public class AuthServiceImpl implements AuthService {
         return sessionResponse(tokens.get(), response);
     }
 
+    // UC-02 buoc 3-6: dang xuat, thu hoi phien (BR-01)
     @Override
     public void logout(HttpServletRequest request, HttpServletResponse response) {
         verifyOrigin(request);
@@ -144,6 +149,7 @@ public class AuthServiceImpl implements AuthService {
         response.addHeader(HttpHeaders.SET_COOKIE, cookieUtils.clearRefreshTokenCookie().toString());
     }
 
+    // UC-02 buoc 3 (EF-01): request phai tu trang web cua phong kham
     /**
      * Targeted CSRF protection for the endpoints that authenticate through the refresh-token cookie.
      */
@@ -153,6 +159,7 @@ public class AuthServiceImpl implements AuthService {
         }
     }
 
+    // UC-01 buoc 9-10: thong tin phien tra ve cho web (BR-02)
     private SessionResponse sessionResponse(SessionTokens tokens, HttpServletResponse response) {
         response.addHeader(
                 HttpHeaders.SET_COOKIE,
@@ -161,6 +168,7 @@ public class AuthServiceImpl implements AuthService {
         return sessionMapper.toSessionResponse(tokens);
     }
 
+    // UC-01 (EF-02 -> EF-05): ghi log dang nhap that bai (BR-42)
     private void auditFailedLogin(SecurityAuditEventType type, StaffAccount account, Instant now) {
         securityAuditService.record(type, null, account.getId(), AuditOutcome.FAILURE, now);
     }

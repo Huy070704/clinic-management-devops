@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+// UC-62: response giay hen tai kham (BR-34, BR-124)
 /**
  * UC-62: the Phiếu hẹn khám lại of TT 01/2025/TT-BYT Phụ lục V (BR-61-06).
  *
@@ -34,14 +35,17 @@ public record FollowUpSlipResponse(
         String doctorName
 ) {
 
+    // UC-62: co so in tren phieu (BR-48)
     /** {@code licenseNumber} is the facility's operating licence number, printed as "Số:" (team decision, 30/11/2026). */
     public record Facility(String name, String address, String phone, String licenseNumber) {
     }
 
+    // UC-62: benh nhan in tren phieu
     /** {@code gender} is "Nam", "Nữ" or null. */
     public record PatientInfo(String fullName, String gender, LocalDate birthDate, String address) {
     }
 
+    // UC-62: the BHYT in tren phieu (BR-50)
     /** "Số thẻ BHYT" and the card's validity ("Hạn sử dụng: Từ … Đến …"). */
     public record Insurance(String cardNumber, LocalDate validFrom, LocalDate validTo) {
     }

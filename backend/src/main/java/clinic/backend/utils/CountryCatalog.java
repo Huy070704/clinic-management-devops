@@ -35,6 +35,7 @@ public final class CountryCatalog {
             {"99", "Khác"},
     }).alias("Cu ba", "05");
 
+    // UC-37, UC-38: lop tien ich, khong tao doi tuong (BR-88)
     // lop tien ich, khong tao doi tuong
     private CountryCatalog() {
     }

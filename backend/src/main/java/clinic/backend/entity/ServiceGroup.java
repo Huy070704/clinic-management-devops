@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
 
+// UC-17, UC-22: nhom dich vu CLS (BR-06, BR-74)
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

@@ -3,6 +3,7 @@ package clinic.backend.dto.response;
 import java.time.LocalDate;
 import java.util.List;
 
+// UC-28: response tong quan theo bac si (BR-125)
 /**
  * UC-28 summary for the page: totals and the chart rows only. The full doctor table comes page by page from
  * {@code /statistics/doctors/rows}, so the browser never receives the whole list.

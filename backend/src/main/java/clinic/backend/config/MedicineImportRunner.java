@@ -18,6 +18,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
 
+// BR-79: lenh nap danh muc thuoc
 /**
  * Operator command that loads a medicine list into the medicine catalog and exits without opening an HTTP port
  * (README, "Load the medicine catalog"). A rejected file is reported line by line and nothing is written.
@@ -32,6 +33,7 @@ public class MedicineImportRunner implements ApplicationRunner {
     private final ConfigurableApplicationContext applicationContext;
     private final String file;
 
+    // BR-79: lenh nap danh muc thuoc
     public MedicineImportRunner(
             MedicineCatalogImportService importService,
             ResourceLoader resourceLoader,
@@ -43,6 +45,7 @@ public class MedicineImportRunner implements ApplicationRunner {
         this.file = file;
     }
 
+    // BR-79: nap danh sach thuoc tu tep
     @Override
     public void run(ApplicationArguments arguments) throws Exception {
         Resource resource = resourceLoader.getResource(file);

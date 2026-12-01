@@ -19,6 +19,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-79: xem ho so luu tru (BR-42, BR-44)
 @Service
 @RequiredArgsConstructor
 public class RecordArchiveServiceImpl implements RecordArchiveService {
@@ -30,6 +31,7 @@ public class RecordArchiveServiceImpl implements RecordArchiveService {
     private final RecordArchiveRepository recordArchiveRepository;
     private final Clock clock;
 
+    // UC-79 buoc 2-4: danh sach ho so luu tru, tim kiem, loc (BR-44, BR-110)
     @Override
     @Transactional(readOnly = true)
     public PageResponse<RecordArchiveResponse> searchArchives(

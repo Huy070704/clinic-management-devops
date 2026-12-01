@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 
+// UC-78: ghi nhat ky he thong cho moi UC (BR-42)
 @Service
 @RequiredArgsConstructor
 public class AuditLogServiceImpl implements AuditLogService {
@@ -23,6 +24,7 @@ public class AuditLogServiceImpl implements AuditLogService {
     private final ObjectMapper objectMapper;
     private final UuidV7Generator ids;
 
+    // UC-04 buoc 11: ghi lich su sua ho so ca nhan (BR-04, BR-42)
     @Override
     public void recordAccountUpdate(
             UUID accountId,
@@ -43,6 +45,7 @@ public class AuditLogServiceImpl implements AuditLogService {
                 MDC.get(RequestCorrelationFilter.ATTRIBUTE_NAME)));
     }
 
+    // UC-77: ghi log sua thong tin co so (BR-42, BR-48)
     @Override
     public void recordFacilityChange(
             UUID actorAccountId,
@@ -62,6 +65,7 @@ public class AuditLogServiceImpl implements AuditLogService {
                 MDC.get(RequestCorrelationFilter.ATTRIBUTE_NAME)));
     }
 
+    // UC-07 -> UC-11, UC-15: ghi lich su thay doi tai khoan (BR-42)
     @Override
     public void recordAccountChange(
             UUID actorAccountId,
@@ -81,6 +85,7 @@ public class AuditLogServiceImpl implements AuditLogService {
                 MDC.get(RequestCorrelationFilter.ATTRIBUTE_NAME)));
     }
 
+    // Nhieu UC: ghi log nghiep vu kem gia tri cu / moi (BR-42)
     @Override
     public void recordBusinessChange(
             UUID actorAccountId,
@@ -96,6 +101,7 @@ public class AuditLogServiceImpl implements AuditLogService {
                 MDC.get(RequestCorrelationFilter.ATTRIBUTE_NAME)));
     }
 
+    // UC-51, UC-52, UC-36: ghi log moi lan xem ho so (BR-42)
     @Override
     public void recordRead(
             UUID actorAccountId,
@@ -110,6 +116,7 @@ public class AuditLogServiceImpl implements AuditLogService {
                 MDC.get(RequestCorrelationFilter.ATTRIBUTE_NAME)));
     }
 
+    // BR-22: ghi log thay doi do he thong tu lam (BR-42)
     @Override
     public void recordSystemChange(
             AuditLogAction action,
@@ -123,6 +130,7 @@ public class AuditLogServiceImpl implements AuditLogService {
                 objectMapper.valueToTree(values).toString()));
     }
 
+    // UC-22 -> UC-25, UC-82 -> UC-84: ghi log thay doi danh muc (BR-42)
     @Override
     public void recordEntityChange(
             UUID actorAccountId,
@@ -143,6 +151,7 @@ public class AuditLogServiceImpl implements AuditLogService {
                 MDC.get(RequestCorrelationFilter.ATTRIBUTE_NAME)));
     }
 
+    // BR-42: kiem tra ban ghi da co log cua thao tac nay chua
     @Override
     public boolean hasAction(AuditLogAction action, String entityType, UUID entityId) {
         return auditLogRepository.existsByActionAndEntityTypeAndEntityId(action, entityType, entityId);

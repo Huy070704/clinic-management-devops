@@ -37,6 +37,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+// UC-69 -> UC-73: API thanh toan (BR-15, BR-26, BR-36, BR-37, BR-118)
 @RestController
 @RequestMapping("/api/v1/payments")
 @RequiredArgsConstructor
@@ -93,6 +94,7 @@ public class PaymentController {
                 paymentService.getPayments(PaymentStatus.PENDING, type, null, null, null, pageable));
     }
 
+    // UC-70 buoc 5, UC-71 buoc 1: chi tiet 1 phieu thu kem bang ke ca luot (BR-27)
     // chi tiet 1 phieu thu
     @PreAuthorize("hasRole('CASHIER')")
     @GetMapping("/{paymentId}")
@@ -103,6 +105,7 @@ public class PaymentController {
         return ApiResponse.success(paymentService.getPaymentById(paymentId));
     }
 
+    // UC-72 buoc 1-4: chi in phieu da thu / mien phi, tu lan 2 la ban sao, ghi audit (BR-37)
     @PreAuthorize("hasRole('CASHIER')")
     // UC-72: chuan bi in / in lai phieu thu (ghi audit)
     @PostMapping("/{paymentId}/commands/prepare-receipt-print")
@@ -138,6 +141,7 @@ public class PaymentController {
         return ApiResponse.success(payOSPaymentService.createQr(paymentId));
     }
 
+    // UC-71 buoc 5: hoi lai PayOS trang thai thanh toan (moi 3 giay)
     // hoi PayOS trang thai thanh toan
     @PreAuthorize("hasRole('CASHIER')")
     @PostMapping("/{paymentId}/sync-payos")
@@ -148,6 +152,7 @@ public class PaymentController {
         return ApiResponse.success(payOSPaymentService.syncPayOSStatus(paymentId));
     }
 
+    // UC-71 buoc 6: xac nhan ket qua khi PayOS chuyen ve trang ket qua
     // xac nhan ket qua PayOS khi quay ve tu trang thanh toan
     @PostMapping("/confirm-payos-result")
     @Operation(summary = "Xác nhận kết quả thanh toán PayOS")
@@ -158,6 +163,7 @@ public class PaymentController {
         return ApiResponse.success(payOSPaymentService.getResult(paymentId));
     }
 
+    // UC-71: tim phieu theo ma don PayOS
     // tim phieu thu theo ma don PayOS
     @GetMapping("/by-order-code/{orderCode}")
     @Operation(summary = "Tra cứu phiếu thu theo mã đơn hàng PayOS")

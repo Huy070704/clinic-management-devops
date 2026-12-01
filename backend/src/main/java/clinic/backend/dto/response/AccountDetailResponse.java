@@ -8,6 +8,7 @@ import clinic.backend.enums.AccountStatus;
 import clinic.backend.enums.Gender;
 import clinic.backend.enums.Role;
 
+// UC-06, UC-08 -> UC-10, UC-15: response chi tiet tai khoan (BR-112)
 public record AccountDetailResponse(
         UUID id,
         String username,

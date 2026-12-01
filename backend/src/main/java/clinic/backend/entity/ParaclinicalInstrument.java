@@ -14,6 +14,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-67: may CLS cua phong
 /**
  * An instrument of a paraclinical room (V54). Results are entered by hand; the instrument only records which
  * machine ran a lab value or an imaging result (UC-67, ASSUMPTION until the SRS is updated).
@@ -41,6 +42,7 @@ public class ParaclinicalInstrument extends VersionedEntity {
     @Column(name = "is_active", nullable = false)
     private boolean active;
 
+    // UC-67: may CLS cua phong
     public ParaclinicalInstrument(
             UUID id, Instant createdAt, String code, String name, InstrumentResultType resultType, UUID roomId) {
         super(id, createdAt);
@@ -51,16 +53,19 @@ public class ParaclinicalInstrument extends VersionedEntity {
         this.active = true;
     }
 
+    // UC-67: may dung duoc cho phong va loai ket qua nay
     /** True when the instrument may be picked for a result of this room and type. */
     public boolean usableFor(UUID resultRoomId, InstrumentResultType type) {
         return active && resultType == type && roomId.equals(resultRoomId);
     }
 
+    // UC-67: ngung dung may
     public void deactivate(Instant now) {
         active = false;
         touch(now);
     }
 
+    // UC-67: dung lai may
     public void activate(Instant now) {
         active = true;
         touch(now);

@@ -9,6 +9,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+// BR-22: tac vu cuoi ngay
 /**
  * Runs the end-of-day job after midnight clinic time, so it closes the visits of earlier days only (BR-22). The run
  * time is configurable (Q-32). It also runs once at startup, so a machine that was off at the scheduled time (a
@@ -22,6 +23,7 @@ public class VisitEndOfDayJob {
     private final VisitEndOfDayService visitEndOfDayService;
     private final boolean runOnStartup;
 
+    // BR-22: tac vu cuoi ngay
     public VisitEndOfDayJob(
             VisitEndOfDayService visitEndOfDayService,
             @Value("${clinic.visit.end-of-day.run-on-startup:true}") boolean runOnStartup) {
@@ -29,6 +31,7 @@ public class VisitEndOfDayJob {
         this.runOnStartup = runOnStartup;
     }
 
+    // BR-22: chay sau nua dem
     @Scheduled(cron = "${clinic.visit.end-of-day.cron:0 5 0 * * *}", zone = "Asia/Ho_Chi_Minh")
     public void closeUnfinishedVisits() {
         VisitEndOfDayService.Result result = visitEndOfDayService.closeUnfinishedVisits();
@@ -41,6 +44,7 @@ public class VisitEndOfDayJob {
         }
     }
 
+    // BR-22: chay bu khi khoi dong neu lo lich
     /** Catches up on a missed scheduled run. A failure is logged and never stops the application. */
     @EventListener(ApplicationReadyEvent.class)
     public void catchUpOnStartup() {

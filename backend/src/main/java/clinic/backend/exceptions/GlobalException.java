@@ -31,6 +31,7 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.server.ResponseStatusException;
 
+// Nhieu UC: doi exception thanh loi tra ve web
 /**
  * Translates exceptions into the standard ErrorResponse.
  */
@@ -38,6 +39,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RestControllerAdvice
 public class GlobalException {
 
+    // Nhieu UC: loi nghiep vu
     @ExceptionHandler(AppException.class)
     public ResponseEntity<ErrorResponse> handleAppException(
             AppException exception,
@@ -67,6 +69,7 @@ public class GlobalException {
         );
     }
 
+    // Nhieu UC: du lieu nhap khong hop le (MSG02, MSG05, MSG08)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationException(
             MethodArgumentNotValidException exception,
@@ -98,6 +101,7 @@ public class GlobalException {
         );
     }
 
+    // Nhieu UC: tham so khong hop le
     @ExceptionHandler({
             ConstraintViolationException.class,
             HandlerMethodValidationException.class,
@@ -122,6 +126,7 @@ public class GlobalException {
         );
     }
 
+    // UC-67: anh qua 10 MB (BR-105, MSG71)
     // anh qua 10 MB (gioi han multipart) -> 400 RESULT_IMAGE_INVALID
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleUploadTooLarge(
@@ -132,6 +137,7 @@ public class GlobalException {
         return response(ErrorCode.RESULT_IMAGE_INVALID, Map.of("file", "TOO_LARGE"), request);
     }
 
+    // UC-67: thieu tep anh (BR-105)
     // thieu phan file trong multipart -> 400
     @ExceptionHandler(MissingServletRequestPartException.class)
     public ResponseEntity<ErrorResponse> handleMissingPart(
@@ -140,6 +146,7 @@ public class GlobalException {
         return response(ErrorCode.REQUEST_PARAMETER_INVALID, Map.of(), request);
     }
 
+    // Nhieu UC: noi dung request khong doc duoc
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadableMessage(
             HttpMessageNotReadableException exception,
@@ -159,6 +166,7 @@ public class GlobalException {
         );
     }
 
+    // Nhieu UC: khong co quyen (BR-02, MSG13)
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(
             AccessDeniedException exception,
@@ -178,6 +186,7 @@ public class GlobalException {
         );
     }
 
+    // Nhieu UC: duong dan khong ton tai
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNoResourceFound(
             NoResourceFoundException exception,
@@ -197,6 +206,7 @@ public class GlobalException {
         );
     }
 
+    // Nhieu UC: sai phuong thuc HTTP
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleMethodNotSupported(
             HttpRequestMethodNotSupportedException exception,
@@ -216,6 +226,7 @@ public class GlobalException {
         );
     }
 
+    // Nhieu UC: du lieu vua bi nguoi khac sua (BR-119, MSG75)
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ResponseEntity<ErrorResponse> handleOptimisticLockingFailure(
             OptimisticLockingFailureException exception,
@@ -236,6 +247,7 @@ public class GlobalException {
         );
     }
 
+    // Nhieu UC: tham so sai
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgumentException(
             IllegalArgumentException exception,
@@ -264,6 +276,7 @@ public class GlobalException {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
 
+    // Nhieu UC: loi kem ma HTTP
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ErrorResponse> handleResponseStatusException(
             ResponseStatusException exception,
@@ -296,6 +309,7 @@ public class GlobalException {
         return ResponseEntity.status(status).body(errorResponse);
     }
 
+    // Nhieu UC: loi he thong (MSG80)
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUncategorized(
             Exception exception,
@@ -319,6 +333,7 @@ public class GlobalException {
         );
     }
 
+    // Nhieu UC: ma yeu cau (BR-42)
     private static String getRequestId(HttpServletRequest request) {
         Object requestId = request.getAttribute(
                 RequestCorrelationFilter.ATTRIBUTE_NAME
@@ -327,6 +342,7 @@ public class GlobalException {
         return requestId == null ? "unknown" : requestId.toString();
     }
 
+    // Nhieu UC: dong goi loi
     private static ResponseEntity<ErrorResponse> response(
             ErrorCode errorCode,
             Map<String, String> details,

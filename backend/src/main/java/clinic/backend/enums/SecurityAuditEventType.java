@@ -1,5 +1,6 @@
 package clinic.backend.enums;
 
+// UC-01 -> UC-03, UC-10, UC-11: loai su kien bao mat (BR-42)
 /**
  * Security events kept in the append-only security audit trail (docs/security.md, Logging and Audit Restrictions).
  */

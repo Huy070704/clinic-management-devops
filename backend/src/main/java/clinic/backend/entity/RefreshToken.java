@@ -16,6 +16,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.springframework.data.domain.Persistable;
 
+// UC-01, UC-02: refresh token, chi luu ma bam (BR-01)
 /**
  * A refresh token of a session. Only the SHA-256 digest of the raw value is kept.
  */
@@ -48,6 +49,7 @@ public class RefreshToken implements Persistable<UUID> {
     @Transient
     private boolean isNew = true;
 
+    // UC-01, UC-02: refresh token, chi luu ma bam (BR-01)
     private RefreshToken(UUID id, UUID authSessionId, byte[] tokenHash, Instant issuedAt, Instant expiresAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.authSessionId = Objects.requireNonNull(authSessionId, "authSessionId");
@@ -56,19 +58,23 @@ public class RefreshToken implements Persistable<UUID> {
         this.expiresAt = Objects.requireNonNull(expiresAt, "expiresAt");
     }
 
+    // UC-01 buoc 9: cap refresh token (BR-01)
     public static RefreshToken issue(
             UUID id, UUID authSessionId, byte[] tokenHash, Instant issuedAt, Instant expiresAt) {
         return new RefreshToken(id, authSessionId, tokenHash, issuedAt, expiresAt);
     }
 
+    // UC-01: ma bam cua token (BR-01)
     public byte[] getTokenHash() {
         return tokenHash.clone();
     }
 
+    // UC-01 (AF-01): token het han (BR-01)
     public boolean isExpired(Instant now) {
         return !now.isBefore(expiresAt);
     }
 
+    // UC-01 (AF-01): token da dung (BR-01)
     /**
      * Marks a loaded token as used. Concurrent refreshes use the conditional update in
      * {@code RefreshTokenRepository} instead.
@@ -83,17 +89,20 @@ public class RefreshToken implements Persistable<UUID> {
         return true;
     }
 
+    // UC-01: ban ghi moi (dung cho JPA)
     @Override
     public boolean isNew() {
         return isNew;
     }
 
+    // UC-01: ban ghi da luu (dung cho JPA)
     @PostLoad
     @PostPersist
     void markNotNew() {
         isNew = false;
     }
 
+    // BR-01: khong in token ra log
     @Override
     public String toString() {
         return "RefreshToken[id=" + id + ", authSessionId=" + authSessionId + "]";

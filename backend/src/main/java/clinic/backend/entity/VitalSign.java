@@ -11,6 +11,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-47: sinh hieu (BR-98)
 /**
  * One vital-sign measurement (II.18-II.23, III.30).
  */
@@ -64,6 +65,7 @@ public class VitalSign extends CreatedOnlyEntity {
     @Column(name = "measured_by_account_id", nullable = false)
     private UUID measuredByAccountId;
 
+    // UC-47: sinh hieu (BR-98)
     public VitalSign(
             UUID id,
             Instant createdAt,

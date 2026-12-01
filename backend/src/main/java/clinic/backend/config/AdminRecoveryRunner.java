@@ -11,6 +11,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+// BR-112: lenh khoi phuc tai khoan Admin
 /** Shell-only maintenance command for the Admin recovery procedure defined in docs/security.md. */
 @Component
 @Profile("admin-recovery")
@@ -21,6 +22,7 @@ public class AdminRecoveryRunner implements ApplicationRunner {
     private final StaffAccountService staffAccountService;
     private final ConfigurableApplicationContext applicationContext;
 
+    // BR-112: chay khoi phuc tai khoan Admin
     @Override
     public void run(ApplicationArguments arguments) {
         AdminRecoveryResult result = staffAccountService.recoverAdmin();

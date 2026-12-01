@@ -2,6 +2,7 @@ package clinic.backend.dto.response;
 
 import java.time.LocalDate;
 
+// UC-74: response ket qua xac minh the (BR-13)
 public record InsuranceVerificationResponse(
         String status,
         String submittedCode,

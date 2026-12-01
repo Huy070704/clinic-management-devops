@@ -31,6 +31,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-93: chi so xet nghiem va khoang tham chieu (BR-133, BR-136)
 @Service
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN') and !hasAuthority('PASSWORD_CHANGE_REQUIRED')")
@@ -45,6 +46,7 @@ public class LabReferenceRangeServiceImpl implements LabReferenceRangeService {
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // UC-93 buoc 5: khoang tham chieu cua 1 chi so (BR-133)
     @Override
     @Transactional(readOnly = true)
     public List<LabReferenceRangeResponse> list(UUID parameterId) {
@@ -54,6 +56,7 @@ public class LabReferenceRangeServiceImpl implements LabReferenceRangeService {
                 .toList();
     }
 
+    // BR-136: them khoang tham chieu
     @Override
     @Transactional
     public LabReferenceRangeResponse create(
@@ -78,6 +81,7 @@ public class LabReferenceRangeServiceImpl implements LabReferenceRangeService {
         return toResponse(range);
     }
 
+    // BR-119, BR-136: sua khoang tham chieu
     @Override
     @Transactional
     public LabReferenceRangeResponse update(
@@ -108,6 +112,7 @@ public class LabReferenceRangeServiceImpl implements LabReferenceRangeService {
         return toResponse(range);
     }
 
+    // UC-93 buoc 2: danh sach chi so xet nghiem (BR-46)
     @Override
     @Transactional(readOnly = true)
     public List<LabParameterManagementResponse> listParameters() {
@@ -124,6 +129,7 @@ public class LabReferenceRangeServiceImpl implements LabReferenceRangeService {
                 .toList();
     }
 
+    // BR-133, BR-136: thay khoang tham chieu tu hom nay, giu khoang cu
     @Override
     @Transactional
     public LabReferenceRangeResponse revise(
@@ -166,21 +172,25 @@ public class LabReferenceRangeServiceImpl implements LabReferenceRangeService {
         return toResponse(revised);
     }
 
+    // UC-93: chi so phai ton tai (BR-132)
     private void requireParameter(UUID parameterId) {
         if (!parameterRepository.existsById(parameterId)) {
             throw new AppException(ErrorCode.LAB_PARAMETER_INVALID);
         }
     }
 
+    // BR-136: khoang tham chieu khong hop le
     private AppException invalid(IllegalArgumentException exception) {
         return new AppException(ErrorCode.LAB_REFERENCE_RANGE_INVALID,
                 Map.of("referenceRange", exception.getMessage()));
     }
 
+    // BR-136: can co tinh chinh gia tri do khong
     private boolean inclusive(Boolean value) {
         return value == null || value;
     }
 
+    // BR-42: gia tri de ghi log
     private Map<String, Object> values(LabReferenceRange range) {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("parameterId", range.getParameterId());
@@ -199,6 +209,7 @@ public class LabReferenceRangeServiceImpl implements LabReferenceRangeService {
         return values;
     }
 
+    // UC-93 buoc 5: khoang tham chieu tra ve man hinh
     public LabReferenceRangeResponse toResponse(LabReferenceRange range) {
         return new LabReferenceRangeResponse(
                 range.getId(), range.getParameterId(), range.getReferenceType(), range.getLowerBound(),
@@ -208,6 +219,7 @@ public class LabReferenceRangeServiceImpl implements LabReferenceRangeService {
                 range.isActive(), range.getVersion(), displayText(range));
     }
 
+    // UC-93 buoc 5: chu hien thi cua khoang tham chieu (BR-136)
     private String displayText(LabReferenceRange range) {
         String value = switch (range.getReferenceType()) {
             case RANGE -> boundary(range.isLowerInclusive(), "≥", ">") + number(range.getLowerBound())
@@ -230,10 +242,12 @@ public class LabReferenceRangeServiceImpl implements LabReferenceRangeService {
         return qualifiers.isEmpty() ? value : String.join(", ", qualifiers) + ": " + value;
     }
 
+    // BR-136: dau so sanh cua can
     private String boundary(boolean inclusive, String inclusiveSymbol, String exclusiveSymbol) {
         return inclusive ? inclusiveSymbol : exclusiveSymbol;
     }
 
+    // UC-93 buoc 5: dinh dang so
     private String number(BigDecimal value) {
         return value.stripTrailingZeros().toPlainString();
     }

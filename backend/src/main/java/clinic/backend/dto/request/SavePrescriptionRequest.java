@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+// UC-59, UC-92: request luu don thuoc (BR-107)
 /**
  * UC-59 prescription form. The service checks every value so each failure maps to a field or a line;
  * {@code version} is the version the Doctor loaded (optimistic locking).
@@ -12,12 +13,17 @@ import java.util.UUID;
  * @param advice         Lời dặn on the prescription (prescriptions.loi_dan, up to 2,000 characters)
  */
 public record SavePrescriptionRequest(
+        // UC-59, UC-92: cac dong thuoc, it nhat 1 (BR-107)
         List<Line> lines,
+        // UC-59, UC-92: luu y (BR-107)
         String notes,
+        // UC-59, UC-92: loi dan (BR-107)
         String advice,
+        // UC-59, UC-92: phien ban, chong ghi de (BR-119)
         Long version
 ) {
 
+    // UC-59, UC-92: 1 dong thuoc (BR-107)
     /**
      * One medicine line (prescription_details).
      *

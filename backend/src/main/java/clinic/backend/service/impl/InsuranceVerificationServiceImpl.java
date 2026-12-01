@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-74: xac minh the BHYT (BR-13, BR-50)
 @Service
 @RequiredArgsConstructor
 public class InsuranceVerificationServiceImpl implements InsuranceVerificationService {
@@ -26,6 +27,7 @@ public class InsuranceVerificationServiceImpl implements InsuranceVerificationSe
     private final PatientRepository patientRepository;
     private final Clock clock;
 
+    // UC-74 buoc 2-7: tra cong BHYT, kiem tra the va chu the (BR-13, BR-50, MSG16 -> MSG18)
     @Override
     @Transactional(readOnly = true)
     public InsuranceVerificationResponse verify(InsuranceVerificationRequest request) {
@@ -65,6 +67,7 @@ public class InsuranceVerificationServiceImpl implements InsuranceVerificationSe
                 "DEMOGRAPHIC".equals(verificationMethod));
     }
 
+    // UC-74 buoc 2-3 (EF-01): lay ma so BHXH 10 so tu ma the (BR-50)
     public static String socialInsuranceNumberOf(String insuranceCode) {
         String normalized = insuranceCode == null ? "" : insuranceCode.strip().toUpperCase();
         if (normalized.matches("[0-9]{10}")) {
@@ -76,6 +79,7 @@ public class InsuranceVerificationServiceImpl implements InsuranceVerificationSe
         throw new AppException(ErrorCode.REQUEST_VALIDATION_FAILED);
     }
 
+    // UC-74 buoc 6: so ngay sinh tren the voi ho so (BR-13)
     private static boolean dateOfBirthMatches(HealthInsurancePortal.Result card, LocalDate patientDate) {
         String value = card.dateOfBirth();
         if (patientDate == null || value == null || !value.matches("[0-9]{8}")) {
@@ -90,20 +94,24 @@ public class InsuranceVerificationServiceImpl implements InsuranceVerificationSe
         };
     }
 
+    // UC-74 buoc 6: chuan hoa ho ten de so sanh (BR-13)
     private static String normalizeName(String value) {
         return value == null ? "" : value.strip().replaceAll("\\s+", " ");
     }
 
+    // UC-74: chuoi co noi dung
     private static boolean hasText(String value) {
         return value != null && !value.isBlank();
     }
 
+    // UC-74 (EF-02, EF-04): the khong hop le / cong khong tra loi (BR-13)
     private static InsuranceVerificationResponse invalidResponse(String submittedCode, String socialNumber) {
         return new InsuranceVerificationResponse(
                 "INVALID", submittedCode, socialNumber, "NOT_FOUND", false, null, null,
                 null, false, null, null, null, null, null, null, null, null, null);
     }
 
+    // UC-74 buoc 7: ket qua xac minh tra ve man hinh
     private static InsuranceVerificationResponse toResponse(
             String verificationStatus, String submittedCode, HealthInsurancePortal.Result card,
             String verificationMethod, boolean manualReviewRequired) {
@@ -115,6 +123,7 @@ public class InsuranceVerificationServiceImpl implements InsuranceVerificationSe
                 card.primaryCareFacilityCode(), card.primaryCareFacilityName());
     }
 
+    // UC-74 buoc 4: ngay sinh theo loai cong tra ve
     private static String displayDateOfBirth(String value, short type) {
         if (value == null || !value.matches("[0-9]{8}")) return value;
         return switch (type) {

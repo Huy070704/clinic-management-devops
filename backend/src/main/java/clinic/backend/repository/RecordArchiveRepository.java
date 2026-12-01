@@ -14,12 +14,16 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+// UC-53, UC-58, UC-79, UC-80: truy van ho so luu tru (BR-44)
 public interface RecordArchiveRepository extends JpaRepository<RecordArchive, UUID> {
 
+    // UC-53, UC-80: lay ho so luu tru theo ho so (BR-44)
     Optional<RecordArchive> findByMedicalRecordId(UUID medicalRecordId);
 
+    // UC-58: da co ho so luu tru theo so luu tru (BR-126)
     boolean existsBySoluutru(String soluutru);
 
+    // UC-79: du lieu truy van - 1 ho so luu tru (BR-44)
     interface RecordArchiveRow {
         UUID getArchiveId();
         UUID getMedicalRecordId();
@@ -42,6 +46,7 @@ public interface RecordArchiveRepository extends JpaRepository<RecordArchive, UU
         Instant getArchivedAt();
     }
 
+    // UC-79: tim ho so luu tru (BR-44, BR-110)
     @Query("""
         SELECT 
             ra.id AS archiveId,

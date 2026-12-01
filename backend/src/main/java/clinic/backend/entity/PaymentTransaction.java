@@ -19,6 +19,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-71: giao dich chuyen khoan PayOS
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -74,6 +75,7 @@ public class PaymentTransaction extends VersionedEntity {
     @Column(name = "last_error", length = 1000)
     private String lastError;
 
+    // UC-71: tao giao dich PayOS
     public static PaymentTransaction create(
             Payment payment,
             Long providerOrderCode,
@@ -100,6 +102,7 @@ public class PaymentTransaction extends VersionedEntity {
         return transaction;
     }
 
+    // UC-71: gan thoi diem tao
     @PrePersist
     void onCreate() {
         if (createdAt == null) {
@@ -107,6 +110,7 @@ public class PaymentTransaction extends VersionedEntity {
         }
     }
 
+    // UC-71: giao dich thanh cong (BR-37)
     public void markPaid(String providerReference) {
         if (status == PaymentTransactionStatus.PAID) {
             return;
@@ -124,6 +128,7 @@ public class PaymentTransaction extends VersionedEntity {
         this.lastError = null;
     }
 
+    // UC-71: giao dich loi
     public void markFailed(String reason) {
         if (status != PaymentTransactionStatus.PENDING) {
             return;
@@ -133,6 +138,7 @@ public class PaymentTransaction extends VersionedEntity {
         this.lastError = reason;
     }
 
+    // UC-71: giao dich bi huy
     public void markCancelled() {
         if (status != PaymentTransactionStatus.PENDING) {
             throw new IllegalStateException(
@@ -143,6 +149,7 @@ public class PaymentTransaction extends VersionedEntity {
         this.status = PaymentTransactionStatus.CANCELLED;
     }
 
+    // UC-71: giao dich het han
     public void markExpired() {
         if (status != PaymentTransactionStatus.PENDING) {
             return;

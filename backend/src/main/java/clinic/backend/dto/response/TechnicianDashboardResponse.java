@@ -2,6 +2,7 @@ package clinic.backend.dto.response;
 
 import java.util.List;
 
+// UC-63, UC-64: response dashboard KTV (BR-19)
 /**
  * Technician home dashboard for one paraclinical room: the room, today's figures, the next patients waiting and
  * the services waiting for a result. {@code room} is null when no active paraclinical room exists.
@@ -14,6 +15,7 @@ public record TechnicianDashboardResponse(
         List<TechnicianPendingItemResponse> pendingResults
 ) {
 
+    // UC-63, UC-64: so lieu hom nay
     /**
      * Figures of the room. {@code waiting}, {@code priority} and {@code skipped} count today's queue;
      * {@code pendingResult}, {@code draft} and {@code overdue} count the services performed and waiting for a
@@ -28,6 +30,7 @@ public record TechnicianDashboardResponse(
             long overdue,
             long completedToday
     ) {
+        // UC-63, UC-64: KTV chua co phong
         public static Stats empty() {
             return new Stats(0, 0, 0, 0, 0, 0, 0);
         }

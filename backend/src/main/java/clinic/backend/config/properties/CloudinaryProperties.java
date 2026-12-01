@@ -4,6 +4,7 @@ import java.net.URI;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+// UC-67: cau hinh luu anh ket qua (BR-105)
 /**
  * UC-67 result images on Cloudinary. {@code url} is the CLOUDINARY_URL of the account,
  * {@code cloudinary://<api_key>:<api_secret>@<cloud_name>}; it is a secret and comes only from the environment.
@@ -16,22 +17,27 @@ public record CloudinaryProperties(String url, String folder) {
         folder = folder == null || folder.isBlank() ? "clinic/paraclinical" : folder.strip();
     }
 
+    // UC-67: da cau hinh Cloudinary chua
     public boolean isConfigured() {
         return credentials() != null;
     }
 
+    // UC-67: ten cloud
     public String cloudName() {
         return credentials()[2];
     }
 
+    // UC-67: khoa API
     public String apiKey() {
         return credentials()[0];
     }
 
+    // UC-67: khoa bi mat
     public String apiSecret() {
         return credentials()[1];
     }
 
+    // UC-67: tach thong tin tu CLOUDINARY_URL
     /** api key, api secret, cloud name; null when the url is missing or malformed. */
     private String[] credentials() {
         if (url == null || url.isBlank()) {
@@ -52,6 +58,7 @@ public record CloudinaryProperties(String url, String folder) {
         }
     }
 
+    // UC-67: khong in khoa bi mat ra log
     @Override
     public String toString() {
         return "CloudinaryProperties[url=redacted, folder=" + folder + "]";

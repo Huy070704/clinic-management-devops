@@ -3,6 +3,7 @@ package clinic.backend.dto.response;
 import java.time.LocalDate;
 import java.util.List;
 
+// UC-30: response tong quan CLS (BR-125)
 /**
  * UC-30 summary for the page: totals, the counts by type and group, and the busiest rooms for the chart. The service
  * table comes page by page from {@code /statistics/paraclinical/services}.

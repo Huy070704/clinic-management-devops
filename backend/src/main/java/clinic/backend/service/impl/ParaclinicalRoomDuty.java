@@ -19,6 +19,7 @@ import clinic.backend.service.DutyShiftConfigService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+// UC-49, UC-71: phong CLS co KTV trong ca (BR-10, BR-28, BR-55)
 /**
  * Which rooms are staffed now: an active staff member is scheduled in the room for the current duty shift
  * (configured shift hours). Used to suggest a staffed room when ordering paraclinical services; rooms without staff
@@ -34,6 +35,7 @@ public class ParaclinicalRoomDuty {
     private final StaffAccountRepository staffAccountRepository;
     private final DutyShiftConfigService dutyShiftConfigService;
 
+    // UC-49, UC-71: KTV dang truc theo phong (BR-55)
     public Map<UUID, UUID> techniciansAt(Instant when) {
         LocalDate date = LocalDate.ofInstant(when, CLINIC_ZONE);
         return dutyShiftConfigService.shiftAt(date, LocalTime.ofInstant(when, CLINIC_ZONE))
@@ -43,6 +45,7 @@ public class ParaclinicalRoomDuty {
                 .orElse(Map.of());
     }
 
+    // UC-49 (BR-10), UC-71 (BR-28): cac phong dang co nhan vien truc (BR-55)
     /** Rooms with an active staff member on duty now, in two queries whatever the number of rooms. */
     public Set<UUID> staffedRooms(Instant now) {
         LocalDate today = LocalDate.ofInstant(now, CLINIC_ZONE);

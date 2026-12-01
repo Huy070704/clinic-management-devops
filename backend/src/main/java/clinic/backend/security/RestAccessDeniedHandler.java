@@ -13,12 +13,14 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
+// Nhieu UC: khong du quyen (BR-02, MSG13)
 @Component
 @RequiredArgsConstructor
 public class RestAccessDeniedHandler implements AccessDeniedHandler {
 
     private final ObjectMapper objectMapper;
 
+    // Nhieu UC: tra loi khong du quyen (BR-02, MSG13)
     @Override
     public void handle(
             HttpServletRequest request,

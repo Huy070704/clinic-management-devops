@@ -27,6 +27,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+// UC-67: luu anh ket qua noi soi, sieu am len Cloudinary (BR-105)
 // luu anh ket qua len Cloudinary bang request co chu ky (khong dung SDK)
 // API secret chi o server; anh dung public id ngau nhien de khong doan duoc link
 @Slf4j
@@ -44,23 +45,27 @@ public class CloudinaryResultImageStorage implements ResultImageStorage {
     private final Clock clock;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
+    // UC-67: luu anh ket qua noi soi, sieu am len Cloudinary (BR-105)
     public CloudinaryResultImageStorage(CloudinaryProperties properties, ObjectMapper objectMapper, Clock clock) {
         this.properties = properties;
         this.objectMapper = objectMapper;
         this.clock = clock;
     }
 
+    // UC-67: da cau hinh Cloudinary chua
     @Override
     // da cau hinh Cloudinary chua
     public boolean isConfigured() {
         return properties.isConfigured();
     }
 
+    // UC-67: thu muc luu anh
     @Override
     public String folder() {
         return properties.folder();
     }
 
+    // UC-67: tai anh len (BR-105)
     @Override
     // tai anh len, tra ve link anh
     public String upload(String publicId, byte[] content, String contentType) {
@@ -77,6 +82,7 @@ public class CloudinaryResultImageStorage implements ResultImageStorage {
         return url;
     }
 
+    // UC-67: xoa anh khi chua gui ket qua (BR-105)
     @Override
     // xoa anh tren Cloudinary
     public void delete(String publicId) {
@@ -84,6 +90,7 @@ public class CloudinaryResultImageStorage implements ResultImageStorage {
         post("image/destroy", signed(Map.of("public_id", publicId, "invalidate", "true")));
     }
 
+    // UC-52, UC-67: tai anh ve de xem (BR-105, BR-120)
     @Override
     public byte[] download(String url) {
         requireConfigured();
@@ -111,6 +118,7 @@ public class CloudinaryResultImageStorage implements ResultImageStorage {
         }
     }
 
+    // UC-52, UC-67: chi chap nhan dia chi https cua tai khoan Cloudinary nay (BR-105)
     /**
      * Only an https delivery address of this account (the form {@code upload} returns); anything else is refused,
      * so a stored address can never make the server call another host. The address is not logged: it opens the
@@ -136,12 +144,14 @@ public class CloudinaryResultImageStorage implements ResultImageStorage {
         throw new AppException(ErrorCode.FILE_STORAGE_UNAVAILABLE);
     }
 
+    // UC-67: chua cau hinh thi bao loi
     private void requireConfigured() {
         if (!properties.isConfigured()) {
             throw new AppException(ErrorCode.FILE_STORAGE_NOT_CONFIGURED);
         }
     }
 
+    // UC-67: ky tham so request
     // ky request: sha1(cac tham so sap xep a-z + api secret)
     private Map<String, String> signed(Map<String, String> values) {
         Map<String, String> sorted = new TreeMap<>(values);
@@ -155,6 +165,7 @@ public class CloudinaryResultImageStorage implements ResultImageStorage {
         return params;
     }
 
+    // UC-67: goi API Cloudinary
     // goi API Cloudinary, loi thi bao FILE_STORAGE_UNAVAILABLE
     private JsonNode post(String action, Map<String, String> params) {
         String form = params.entrySet().stream()
@@ -183,6 +194,7 @@ public class CloudinaryResultImageStorage implements ResultImageStorage {
         }
     }
 
+    // UC-67: tinh chu ky SHA-1
     private static String sha1Hex(String text) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(text.getBytes(StandardCharsets.UTF_8)));

@@ -38,6 +38,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+// UC-51 -> UC-53, UC-80: API ho so benh an (BR-35, BR-42, BR-43)
 /**
  * UC-51 Medical Record List, UC-52 Medical Record Detail, UC-53 Export (docs/uc-51-52-medical-record-view.md).
  */
@@ -53,6 +54,7 @@ public class MedicalRecordController {
     private final MedicalRecordExportService medicalRecordExportService;
     private final MedicalRecordDataExportService medicalRecordDataExportService;
 
+    // UC-51 buoc 3-5: tim benh nhan co ho so (BR-35, BR-110)
     @Operation(summary = "UC-51 cấp 1: tìm bệnh nhân theo từ khóa và bộ lọc lượt khám")
     @GetMapping("/patients")
     public ApiResponse<PageResponse<MedicalRecordPatientItemResponse>> searchPatients(
@@ -70,6 +72,7 @@ public class MedicalRecordController {
                 keyword, from, to, roomId, icd10, status, page, size, actor(jwt)));
     }
 
+    // UC-51 buoc 6-7: lich su cac luot kham cua benh nhan (BR-35, BR-42)
     @Operation(summary = "UC-51 cấp 2 / AF-01: bệnh nhân và danh sách lượt khám")
     @GetMapping("/patients/{patientId}/visits")
     public ApiResponse<PatientVisitHistoryResponse> getPatientVisits(
@@ -79,6 +82,7 @@ public class MedicalRecordController {
         return ApiResponse.success(medicalRecordService.getPatientVisits(patientId, actor(jwt)));
     }
 
+    // UC-52 buoc 1: xem ho so theo ma ho so (BR-35, BR-42)
     @Operation(summary = "UC-52: chi tiết hồ sơ bệnh án theo ID hồ sơ")
     @GetMapping("/{id}")
     public ApiResponse<MedicalRecordDetailResponse> getMedicalRecordDetail(
@@ -88,6 +92,7 @@ public class MedicalRecordController {
         return ApiResponse.success(medicalRecordService.getMedicalRecordDetail(id, actor(jwt)));
     }
 
+    // UC-52 buoc 1: xem ho so theo luot kham (BR-35, BR-42)
     @Operation(summary = "UC-52: chi tiết hồ sơ bệnh án theo lượt khám")
     @GetMapping("/by-visit/{visitId}")
     public ApiResponse<MedicalRecordDetailResponse> getMedicalRecordByVisitId(
@@ -97,6 +102,7 @@ public class MedicalRecordController {
         return ApiResponse.success(medicalRecordService.getMedicalRecordByVisitId(visitId, actor(jwt)));
     }
 
+    // UC-53 buoc 4-7: xuat PDF ho so da dong (BR-32, BR-35, BR-42, BR-43, BR-131)
     @Operation(summary = "UC-53: Xuất hồ sơ bệnh án đã đóng ra PDF theo mẫu 15/BV1 (TT 32/2023)")
     @PostMapping("/{id}/commands/export-pdf")
     public ResponseEntity<byte[]> exportPdf(
@@ -113,6 +119,7 @@ public class MedicalRecordController {
                 .body(file.content());
     }
 
+    // UC-52 buoc 5 (EF-02): tai anh ket qua (BR-29, BR-35, BR-42)
     @Operation(summary = "UC-52 bước 4: tải tệp kết quả CLS sau khi kiểm tra quyền (BR-52-06)")
     @GetMapping("/{medicalRecordId}/result-files/{fileId}")
     public ResponseEntity<byte[]> downloadResultFile(
@@ -129,6 +136,7 @@ public class MedicalRecordController {
                 .body(file.content());
     }
 
+    // UC-80 buoc 5-7: xuat ho so da dong ra XML / JSON (BR-42, BR-43, BR-54, BR-131)
     @Operation(summary = "UC-80 / BR-43: Kết xuất dữ liệu hồ sơ bệnh án điện tử (XML / JSON) theo CV 365")
     @PreAuthorize("hasRole('ADMIN') and !hasAuthority('PASSWORD_CHANGE_REQUIRED')")
     @PostMapping("/{id}/export-data")
@@ -152,6 +160,7 @@ public class MedicalRecordController {
                 .body(response.content());
     }
 
+    // UC-51 -> UC-53, UC-80: nguoi dang thao tac (BR-42)
     private static UUID actor(Jwt jwt) {
         return StaffPrincipal.from(jwt).accountId();
     }

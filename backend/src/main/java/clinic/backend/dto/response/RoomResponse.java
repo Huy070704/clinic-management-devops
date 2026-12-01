@@ -6,6 +6,7 @@ import java.util.UUID;
 import clinic.backend.enums.ActivationStatus;
 import clinic.backend.enums.RoomType;
 
+// UC-40: response phong kham de dang ky (BR-96)
 /** A room; doctorName lists the active doctors assigned to it, or is null when none is reported. */
 public record RoomResponse(
         UUID id,

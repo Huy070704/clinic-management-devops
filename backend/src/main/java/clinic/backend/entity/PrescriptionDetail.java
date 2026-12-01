@@ -18,6 +18,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-59: 1 dong thuoc (BR-107)
 /**
  * One medicine line of a prescription (IV.2.6).
  */
@@ -112,6 +113,7 @@ public class PrescriptionDetail extends CreatedOnlyEntity {
     @Column(name = "ylenhthuocvattu_ghichu")
     private String ylenhthuocvattuGhichu;
 
+    // UC-59: 1 dong thuoc (BR-107)
     /** UC-59: one medicine line; the catalog fields are copied so later catalog changes do not alter it. */
     public PrescriptionDetail(
             UUID id, java.time.Instant createdAt, Prescription prescription, String machidinh, MedicineCatalog medicine,

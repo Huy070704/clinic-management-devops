@@ -16,6 +16,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-81 -> UC-84: danh muc thuoc (BR-33, BR-79)
 /**
  * A medicine that can be prescribed. No price and no stock (BR-33).
  */
@@ -76,12 +77,14 @@ public class MedicineCatalog extends VersionedEntity {
     @Column(name = "status", nullable = false, length = 20)
     private ActivationStatus status;
 
+    // UC-82, UC-83: cac truong cua 1 thuoc (BR-79)
     /** The editable fields of a medicine, already validated against BR-79 and normalized. */
     public record CatalogEntry(
             String code, String soDangKy, String maThuocBhyt, String name, String hoatchat, String hamluong,
             String duongdung, String donvitinh, MedicineControlGroup nhomKiemSoat) {
     }
 
+    // UC-81 -> UC-84: danh muc thuoc (BR-33, BR-79)
     /** A new medicine is active (UC-82). */
     public MedicineCatalog(UUID id, Instant now, CatalogEntry entry) {
         super(id, now);
@@ -90,6 +93,7 @@ public class MedicineCatalog extends VersionedEntity {
         apply(entry);
     }
 
+    // UC-83 buoc 5: sua thuoc (BR-79)
     /**
      * Updates the medicine (UC-83, or an import). The code cannot change and the status is kept; prescriptions keep
      * the values copied when they were written. Returns whether anything changed.
@@ -106,6 +110,7 @@ public class MedicineCatalog extends VersionedEntity {
         return true;
     }
 
+    // UC-84 buoc 4: doi trang thai thuoc (BR-33)
     /** Activates or deactivates the medicine (UC-84); a deactivated medicine cannot be prescribed. */
     public boolean changeStatus(ActivationStatus newStatus, Instant now) {
         if (status == Objects.requireNonNull(newStatus, "newStatus")) {
@@ -116,12 +121,14 @@ public class MedicineCatalog extends VersionedEntity {
         return true;
     }
 
+    // UC-82, UC-83: cac truong de so sanh va ghi log (BR-42)
     /** The fields of the medicine as an entry, for comparing and auditing changes. */
     public CatalogEntry toEntry() {
         return new CatalogEntry(mathuocvattuBv, soDangKy, mathuocvattuByt, tenthuocvattu, hoatchat, hamluong,
                 duongdung, donvitinh, nhomKiemSoat);
     }
 
+    // UC-83: khong doi gi
     private boolean matches(CatalogEntry entry) {
         return Objects.equals(soDangKy, entry.soDangKy()) && Objects.equals(mathuocvattuByt, entry.maThuocBhyt())
                 && Objects.equals(tenthuocvattu, entry.name()) && Objects.equals(hoatchat, entry.hoatchat())
@@ -129,6 +136,7 @@ public class MedicineCatalog extends VersionedEntity {
                 && Objects.equals(donvitinh, entry.donvitinh()) && nhomKiemSoat == entry.nhomKiemSoat();
     }
 
+    // UC-82, UC-83: gan cac truong (BR-79)
     private void apply(CatalogEntry entry) {
         soDangKy = Objects.requireNonNull(entry.soDangKy(), "soDangKy");
         mathuocvattuByt = entry.maThuocBhyt();

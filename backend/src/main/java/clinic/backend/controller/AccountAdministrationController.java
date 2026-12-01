@@ -52,6 +52,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import static clinic.backend.config.OpenApiConfig.BEARER_SECURITY_SCHEME;
 
+// UC-05 -> UC-11, UC-15: API quan ly tai khoan (BR-02, BR-112)
 @RestController
 @Validated
 @RequiredArgsConstructor
@@ -63,6 +64,7 @@ public class AccountAdministrationController {
     private final AccountAdministrationService service;
     private final NationalPrescriberService nationalPrescriberService;
 
+    // UC-05 buoc 2: danh sach khoa cho bo loc (BR-05)
     @Operation(summary = "UC-05 List department options",
             description = "Returns departments used by the account filters and create/update forms.")
     @GetMapping("/departments")
@@ -70,6 +72,7 @@ public class AccountAdministrationController {
         return ApiResponse.success(service.listDepartments());
     }
 
+    // UC-05 buoc 2-4: danh sach tai khoan, tim kiem, loc, sap xep, phan trang (BR-02, BR-110)
     @Operation(summary = "UC-05 View and search staff accounts",
             description = "Returns a zero-based page filtered by search text, role, department and status.")
     @GetMapping
@@ -89,6 +92,7 @@ public class AccountAdministrationController {
         return ApiResponse.success(service.listAccounts(search, role, departmentId, status, page, size, field, descending));
     }
 
+    // UC-06 buoc 2: xem chi tiet tai khoan (BR-02, BR-112)
     @Operation(summary = "UC-06 View an account",
             description = "Returns account details together with the actions currently allowed for that account.")
     @GetMapping("/{accountId}")
@@ -97,6 +101,7 @@ public class AccountAdministrationController {
         return ApiResponse.success(service.getAccount(StaffPrincipal.from(jwt), accountId));
     }
 
+    // UC-07 buoc 8-12: tao tai khoan nhan vien (BR-01, BR-02, BR-57 -> BR-64, BR-138)
     @Operation(summary = "UC-07 Create a staff account",
             description = "Creates an account and returns its temporary password exactly once.")
     @PostMapping
@@ -107,6 +112,7 @@ public class AccountAdministrationController {
                 .body(ApiResponse.success(created));
     }
 
+    // UC-08 buoc 8-13: cap nhat thong tin tai khoan (BR-04, BR-49, BR-59 -> BR-65, BR-112, BR-119)
     @Operation(summary = "UC-08 Update a staff account",
             description = "Updates editable account fields and writes one history entry for each changed field.")
     @PutMapping("/{accountId}")
@@ -117,6 +123,7 @@ public class AccountAdministrationController {
         return ApiResponse.success(service.updateAccount(StaffPrincipal.from(jwt), accountId, request));
     }
 
+    // UC-09 buoc 7-9: kiem tra truoc khi doi vai tro (BR-02, BR-112, BR-113)
     @Operation(summary = "UC-09 Check a role change",
             description = "Checks whether unfinished work prevents the requested role change.")
     @PostMapping("/{accountId}/commands/check-role-change")
@@ -125,6 +132,7 @@ public class AccountAdministrationController {
         return ApiResponse.success(service.checkRoleChange(accountId, request));
     }
 
+    // UC-10 buoc 2: dem luot kham, chi dinh dang lam cua nhan vien (BR-113)
     @Operation(summary = "UC-09 View unfinished work",
             description = "Returns active visit and order counts relevant to a role change.")
     @GetMapping("/{accountId}/work-in-progress")
@@ -132,6 +140,7 @@ public class AccountAdministrationController {
         return ApiResponse.success(service.workInProgress(accountId));
     }
 
+    // UC-09 buoc 12-15: doi vai tro, thu hoi phien dang nhap (BR-02, BR-63, BR-113, BR-127)
     @Operation(summary = "UC-09 Change account role",
             description = "Changes the role only when the account has no blocking unfinished work.")
     @PostMapping("/{accountId}/commands/change-role")
@@ -142,6 +151,7 @@ public class AccountAdministrationController {
         return ApiResponse.success(service.changeRole(StaffPrincipal.from(jwt), accountId, request));
     }
 
+    // UC-15 buoc 4-5: phan cong bac si / KTV vao phong (BR-05, BR-19, BR-55)
     @Operation(summary = "UC-15 Assign a staff account to a room")
     @PostMapping("/{accountId}/commands/assign-room")
     public ApiResponse<AccountDetailResponse> assignRoom(
@@ -151,6 +161,7 @@ public class AccountAdministrationController {
         return ApiResponse.success(service.assignRoom(StaffPrincipal.from(jwt), accountId, request));
     }
 
+    // UC-10 buoc 7-11: khoa tai khoan, thu hoi phien (BR-01, BR-97, BR-112, BR-113, BR-119, BR-127)
     @Operation(summary = "UC-10 Lock an account",
             description = "Manually locks an active account and records the supplied reason.")
     @PostMapping("/{accountId}/commands/lock")
@@ -161,6 +172,7 @@ public class AccountAdministrationController {
         return ApiResponse.success(service.lock(StaffPrincipal.from(jwt), accountId, request));
     }
 
+    // UC-10 (AF-01): mo khoa tai khoan (BR-01, BR-119)
     @Operation(summary = "UC-10 Unlock an account",
             description = "Manually unlocks a locked account and records the supplied reason.")
     @PostMapping("/{accountId}/commands/unlock")
@@ -171,6 +183,7 @@ public class AccountAdministrationController {
         return ApiResponse.success(service.unlock(StaffPrincipal.from(jwt), accountId, request));
     }
 
+    // UC-11 buoc 9-17: dat lai mat khau, thu hoi phien (BR-03, BR-58, BR-112, BR-127)
     @Operation(summary = "UC-11 Reset an account password",
             description = "Invalidates existing sessions and returns a new temporary password exactly once.")
     @PostMapping("/{accountId}/commands/reset-password")
@@ -181,6 +194,7 @@ public class AccountAdministrationController {
         return ApiResponse.success(service.resetPassword(StaffPrincipal.from(jwt), accountId, request));
     }
 
+    // UC-06 buoc 2: hoat dong bao mat gan day cua tai khoan (BR-42)
     @Operation(summary = "UC-06 View recent account activity",
             description = "Returns the most recent security events for the selected account.")
     @GetMapping("/{accountId}/activities")
@@ -189,6 +203,7 @@ public class AccountAdministrationController {
         return ApiResponse.success(service.recentActivities(accountId, limit));
     }
 
+    // UC-06 buoc 2: lich su thay doi tai khoan (BR-42)
     @Operation(summary = "UC-06 View account change history",
             description = "Returns a zero-based page of field-level account changes.")
     @GetMapping("/{accountId}/change-history")
@@ -199,6 +214,7 @@ public class AccountAdministrationController {
         return ApiResponse.success(service.changeHistory(accountId, page, size));
     }
 
+    // BR-143: them bac si vao co so
     @Operation(summary = "UC-93 Add the Doctor to the facility on the national prescription system",
             description = "QĐ 808 IV. Signs the facility in (III) when no token is kept; the facility password is "
                     + "sent only when the server asks for it and is never stored.")
@@ -211,6 +227,7 @@ public class AccountAdministrationController {
                 nationalPrescriberService.addToFacility(StaffPrincipal.from(jwt), accountId, request));
     }
 
+    // BR-143: go bac si khoi co so
     @Operation(summary = "UC-93 Remove the Doctor from the facility on the national prescription system",
             description = "QĐ 808 V. Signs the facility in (III) when no token is kept.")
     @PostMapping("/{accountId}/commands/remove-from-national-prescription-system")

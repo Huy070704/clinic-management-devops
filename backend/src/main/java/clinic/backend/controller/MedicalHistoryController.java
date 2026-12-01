@@ -30,6 +30,7 @@ public class MedicalHistoryController {
 
     private final MedicalHistoryService medicalHistoryService;
 
+    // UC-39: xem tien su, di ung cua benh nhan trong luot kham (BR-23)
     // xem tien su + di ung trong luot kham
     @GetMapping
     @PreAuthorize("hasRole('DOCTOR')")
@@ -41,6 +42,7 @@ public class MedicalHistoryController {
         return ApiResponse.success(medicalHistoryService.getForVisit(StaffPrincipal.from(jwt).accountId(), visitId));
     }
 
+    // UC-39: cap nhat tien su, di ung; chi bac si dang kham, benh an chua dong (BR-19, BR-23, BR-93)
     // cap nhat tien su + di ung
     @PutMapping
     @PreAuthorize("hasRole('DOCTOR')")

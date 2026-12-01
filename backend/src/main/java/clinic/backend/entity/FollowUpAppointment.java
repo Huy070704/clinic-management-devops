@@ -15,6 +15,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-61, UC-62: lich hen tai kham (BR-34, BR-121, BR-124)
 /**
  * A follow-up appointment of a visit (BR-34, UC-61), printed as the Phiếu hẹn khám lại of TT 01/2025/TT-BYT
  * Phụ lục V (UC-62).
@@ -70,6 +71,7 @@ public class FollowUpAppointment extends VersionedEntity {
     @Column(name = "created_by_account_id", nullable = false)
     private UUID createdByAccountId;
 
+    // UC-61 buoc 6: tao lich hen (BR-34, BR-53)
     /**
      * UC-61 step 5: the visit's appointment, scheduled by its Doctor (BR-61-01). The slip number never changes
      * (BR-61-03).
@@ -90,10 +92,12 @@ public class FollowUpAppointment extends VersionedEntity {
         return appointment;
     }
 
+    // UC-61, UC-62: lich hen tai kham (BR-34, BR-121, BR-124)
     private FollowUpAppointment(UUID id, Instant createdAt) {
         super(id, createdAt);
     }
 
+    // UC-61 (AF-01): doi lich hen (BR-34, BR-121)
     /** UC-61 AF-01: a change while the appointment is still scheduled (BR-61-04). */
     public void reschedule(LocalDate followUpDate, String loidanbacsi, String maicd, Instant now) {
         if (status != FollowUpAppointmentStatus.SCHEDULED) {
@@ -105,6 +109,7 @@ public class FollowUpAppointment extends VersionedEntity {
         touch(now);
     }
 
+    // UC-62 buoc 4: ghi lan in dau
     /** UC-62 step 3: {@code printed_at} keeps the first print; later prints are only audited. */
     public void markPrinted(Instant now) {
         if (printedAt == null) {
@@ -113,11 +118,13 @@ public class FollowUpAppointment extends VersionedEntity {
         }
     }
 
+    // UC-75: con cho gui nhac
     /** UC-75: the appointment still waits for its one reminder email. */
     public boolean needsReminder() {
         return status == FollowUpAppointmentStatus.SCHEDULED && reminderSentAt == null;
     }
 
+    // UC-75: da gui nhac, khong gui lai
     /** UC-75: the reminder email was sent; it is never sent again. */
     public void markReminderSent(Instant now) {
         if (!needsReminder()) {
@@ -127,10 +134,12 @@ public class FollowUpAppointment extends VersionedEntity {
         touch(now);
     }
 
+    // UC-61, UC-62: con o trang thai Da hen (BR-121)
     public boolean isScheduled() {
         return status == FollowUpAppointmentStatus.SCHEDULED;
     }
 
+    // UC-40 (AF-05): benh nhan da den, gan voi luot kham (BR-34, BR-121)
     public void markArrived(UUID visitId, Instant now) {
         if (status != FollowUpAppointmentStatus.SCHEDULED) {
             throw new IllegalStateException("Follow-up appointment is no longer scheduled");
@@ -140,6 +149,7 @@ public class FollowUpAppointment extends VersionedEntity {
         touch(now);
     }
 
+    // BR-22, BR-124: lich hen qua han sang Lo hen
     /** BR-124: the patient did not come within the validity period; the appointment can no longer be used. */
     public void markMissed(Instant now) {
         if (status != FollowUpAppointmentStatus.SCHEDULED) {
@@ -149,6 +159,7 @@ public class FollowUpAppointment extends VersionedEntity {
         touch(now);
     }
 
+    // BR-97, BR-121: huy lich hen
     public void cancel(String reason, Instant now) {
         if (status != FollowUpAppointmentStatus.SCHEDULED) {
             throw new IllegalStateException("Follow-up appointment is no longer scheduled");

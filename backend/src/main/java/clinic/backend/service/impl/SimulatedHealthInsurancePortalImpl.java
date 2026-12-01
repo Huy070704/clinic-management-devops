@@ -9,12 +9,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-74: cong BHYT mo phong (BR-13, BR-45)
 @Service
 @RequiredArgsConstructor
 public class SimulatedHealthInsurancePortalImpl implements HealthInsurancePortal {
     private final HealthInsuranceRecordRepository repository;
     private final InsuranceSimulatorProperties properties;
 
+    // UC-74 buoc 3-4: tra cuu the BHYT (BR-13, BR-50)
     @Override
     @Transactional(readOnly = true)
     public Optional<Result> lookup(String socialInsuranceNumber) {
@@ -27,6 +29,7 @@ public class SimulatedHealthInsurancePortalImpl implements HealthInsurancePortal
                 record.getPrimaryCareFacilityName(), record.getCoverageRate()));
     }
 
+    // UC-74 (EF-04): gia lap thoi gian tra loi (BR-45)
     private void delayResponse() {
         long delayMillis = properties.responseDelay().toMillis();
         if (delayMillis <= 0) return;

@@ -30,6 +30,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
+// UC-47, UC-39: API kham lam sang (BR-19, BR-98 -> BR-100)
 @RestController
 @Validated
 @RequestMapping("/api/v1/clinical-examinations")
@@ -40,6 +41,7 @@ public class ClinicalExaminationController {
 
     private final ClinicalExaminationService clinicalExaminationService;
 
+    // UC-47 buoc 1-3: mo man kham, lan dau tao ho so benh an (BR-19, BR-32)
     @PostMapping("/visits/{visitId}/open")
     @Operation(summary = "Mở hoặc tải hồ sơ khám lâm sàng hiện tại")
     public ApiResponse<ClinicalExaminationResponse> open(
@@ -48,6 +50,7 @@ public class ClinicalExaminationController {
         return ApiResponse.success(clinicalExaminationService.open(StaffPrincipal.from(jwt), visitId));
     }
 
+    // UC-47 buoc 5-7: luu kham lam sang (BR-31, BR-98 -> BR-100, BR-119, BR-129)
     @PutMapping("/visits/{visitId}")
     @Operation(summary = "Lưu nháp hoặc lưu và tiếp tục hồ sơ khám lâm sàng")
     public ApiResponse<ClinicalExaminationResponse> save(
@@ -57,6 +60,7 @@ public class ClinicalExaminationController {
         return ApiResponse.success(clinicalExaminationService.save(StaffPrincipal.from(jwt), visitId, request));
     }
 
+    // UC-39, UC-47 (AF-01): them tien su / di ung (BR-23, BR-93)
     @PostMapping("/visits/{visitId}/medical-histories")
     @Operation(summary = "Thêm tiền sử hoặc dị ứng thuốc trong lúc khám (UC-39)")
     public ApiResponse<List<MedicalHistoryItemResponse>> addMedicalHistory(
@@ -67,6 +71,7 @@ public class ClinicalExaminationController {
                 clinicalExaminationService.addMedicalHistory(StaffPrincipal.from(jwt), visitId, request));
     }
 
+    // UC-39, UC-47 (AF-01): sua tien su / di ung (BR-23, BR-93, BR-119)
     @PutMapping("/visits/{visitId}/medical-histories/{historyId}")
     @Operation(summary = "Cập nhật tiền sử hoặc dị ứng thuốc trong lúc khám (UC-39)")
     public ApiResponse<List<MedicalHistoryItemResponse>> updateMedicalHistory(
@@ -78,6 +83,7 @@ public class ClinicalExaminationController {
                 StaffPrincipal.from(jwt), visitId, historyId, request));
     }
 
+    // UC-47 buoc 4: tim ma ICD-10 con hieu luc (BR-46, BR-51)
     @GetMapping("/icd10")
     @Operation(summary = "Tìm mã ICD-10 đang hoạt động")
     public ApiResponse<List<Icd10OptionResponse>> searchIcd10(

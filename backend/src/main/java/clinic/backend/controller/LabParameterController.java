@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import static clinic.backend.config.OpenApiConfig.BEARER_SECURITY_SCHEME;
 
+// UC-93: API danh sach chi so xet nghiem (BR-133)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/lab-parameters")
@@ -24,6 +25,7 @@ public class LabParameterController {
 
     private final LabReferenceRangeService service;
 
+    // UC-93 buoc 2: danh sach chi so xet nghiem (BR-46)
     @Operation(summary = "Danh sách chỉ số xét nghiệm kèm lịch sử khoảng tham chiếu")
     @GetMapping
     public ApiResponse<List<LabParameterManagementResponse>> list() {

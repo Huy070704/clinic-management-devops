@@ -18,6 +18,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-40, UC-49: 1 dong dich vu cua khoan thu (BR-09, BR-27)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -70,10 +71,12 @@ public class PaymentItem extends CreatedOnlyEntity {
     @Column(name = "is_cancelled", nullable = false)
     private boolean isCancelled;
 
+    // UC-40, UC-49: 1 dong dich vu cua khoan thu (BR-09, BR-27)
     public PaymentItem(UUID id, Instant createdAt) {
         super(id, createdAt);
     }
 
+    // UC-40: dong phi kham theo gia vien phi (BR-08, BR-27)
     public static PaymentItem createClinicItem(
             UUID id,
             Instant createdAt,
@@ -115,6 +118,7 @@ public class PaymentItem extends CreatedOnlyEntity {
         return item;
     }
 
+    // UC-40: dong phi kham BHYT (BR-27)
     /** UC-40 examination fee of a valid-card insurance visit, priced under BR-27 at the given coverage rate. */
     public static PaymentItem createInsuranceItem(
             UUID id,
@@ -126,6 +130,7 @@ public class PaymentItem extends CreatedOnlyEntity {
         return insuranceLine(id, createdAt, payment, service, coverageRate, null);
     }
 
+    // UC-49: dong CLS theo gia vien phi (BR-27)
     public static PaymentItem createParaclinicalItem(
             UUID id,
             Instant createdAt,
@@ -169,6 +174,7 @@ public class PaymentItem extends CreatedOnlyEntity {
         return item;
     }
 
+    // UC-49: dong CLS BHYT (BR-27)
     /** UC-49 line of a valid-card insurance visit for a service with an insurance price (BR-27). */
     public static PaymentItem createParaclinicalInsuranceItem(
             UUID id,
@@ -181,6 +187,7 @@ public class PaymentItem extends CreatedOnlyEntity {
         return insuranceLine(id, createdAt, payment, service, coverageRate, orderDetailId);
     }
 
+    // UC-40, UC-49: tach phan BHYT va phan benh nhan (BR-27)
     /**
      * BR-27: the line is charged at the clinic price; insurance pays the cost within scope,
      * min(insurance price, clinic price), times the applied coverage rate, and the patient pays the rest
@@ -214,6 +221,7 @@ public class PaymentItem extends CreatedOnlyEntity {
         return item;
     }
 
+    // UC-40, UC-49: chi phi trong pham vi BHYT (BR-27)
     /** BR-27: cost of a service within insurance scope, or 0 when it has no insurance price. */
     public static BigDecimal insuranceScope(MedicalService service) {
         if (service.getInsurancePrice() == null) {
@@ -222,12 +230,14 @@ public class PaymentItem extends CreatedOnlyEntity {
         return service.getInsurancePrice().min(service.getClinicPrice());
     }
 
+    // UC-40, UC-49, UC-31: phan BHYT chi tra (BR-27)
     /** BR-27: insurance-covered amount of a cost within scope, rounded half up to whole VND. */
     public static BigDecimal insuranceAmount(BigDecimal scopeAmount, short coverageRate) {
         return scopeAmount.multiply(BigDecimal.valueOf(coverageRate))
                 .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
     }
 
+    // UC-49, UC-58, UC-76: tinh lai theo muc huong moi (BR-27)
     /**
      * BR-27: reprices an insurance line at the visit's new applied coverage rate. Only the owning receipt calls
      * this, while it is unpaid; a clinic-price line never changes.
@@ -242,17 +252,20 @@ public class PaymentItem extends CreatedOnlyEntity {
         applyCoverage(appliedCoverageRate);
     }
 
+    // UC-76: huy dong, khong tinh vao tong (BR-25, BR-122)
     /** BR-25: the line of a cancelled service no longer counts in the receipt. Only the owning receipt calls this. */
     void cancel() {
         this.isCancelled = true;
     }
 
+    // BR-27: ap muc huong
     private void applyCoverage(short rate) {
         this.coverageRate = rate;
         this.bhytChitra = insuranceAmount(insuranceScopeAmount, rate);
         this.benhnhanphaitra = thanhtien.subtract(bhytChitra);
     }
 
+    // BR-27: muc huong hop le
     private static boolean isValidRate(short rate) {
         return rate >= 1 && rate <= 100;
     }

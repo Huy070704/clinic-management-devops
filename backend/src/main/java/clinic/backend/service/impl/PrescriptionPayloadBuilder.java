@@ -23,6 +23,7 @@ import clinic.backend.entity.Visit;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+// UC-90 buoc 5: du lieu gui don thuoc (BR-54, BR-144)
 /**
  * The prescription as sent to the national prescription system (BR-59-11, QĐ 808/QĐ-BYT VII.3): UTF-8 JSON, keys in
  * the order of VII.3, absent optional values left out. It carries no {@code signature}: the digital signature is out
@@ -44,9 +45,11 @@ final class PrescriptionPayloadBuilder {
     private static final Pattern PHONE = Pattern.compile("[0-9]{1,12}");
     private static final ObjectMapper JSON = new ObjectMapper();
 
+    // UC-90 buoc 5: du lieu gui don thuoc (BR-54, BR-144)
     private PrescriptionPayloadBuilder() {
     }
 
+    // UC-90 buoc 5: noi dung don theo QD 808 (BR-144)
     /**
      * @param weightKg           latest weight of the visit, if any
      * @param accompanyingPerson BR-59-07: for a child under 72 months, the relative's name, phone and address
@@ -98,6 +101,7 @@ final class PrescriptionPayloadBuilder {
         }
     }
 
+    // UC-90 buoc 5: chuoi cach dung, toi da 500 ky tu (BR-107, BR-144)
     /**
      * BR-59-11: cach_dung = "{route}: {dose} × {times}/ngày × {days} ngày, {usage}" — QĐ 808 VII.3 row 22 asks for the
      * route, the dose and the duration (order ASSUMPTION). The sender checks the 500-character limit; it is never cut.
@@ -109,6 +113,7 @@ final class PrescriptionPayloadBuilder {
         return route == null ? dosing : route + ": " + dosing;
     }
 
+    // UC-90 buoc 5: ten thuong mai kem ham luong (BR-144)
     /**
      * BR-59-11: ten_thuoc = the trade name followed by the strength unless the name already contains it (TT 26/2025
      * Điều 6 khoản 5–6 require the strength; QĐ 808 has no field for it, ASSUMPTION).
@@ -122,10 +127,12 @@ final class PrescriptionPayloadBuilder {
         return name + " " + strength;
     }
 
+    // UC-90: bo khoang trang de so sanh
     private static String squeezed(String value) {
         return value.replaceAll("\\s+", "").toLowerCase(java.util.Locale.ROOT);
     }
 
+    // UC-90 buoc 5: nguoi dua tre di kham (BR-141)
     /** BR-59-07: the relative's name, phone and address (QĐ 808 VII.3 row 10). */
     static String accompanyingPerson(Patient patient) {
         String joined = Stream.of(patient.getHotennguoithan(), patient.getSodienthoainguoithan(),
@@ -136,6 +143,7 @@ final class PrescriptionPayloadBuilder {
         return joined.isEmpty() ? null : joined;
     }
 
+    // UC-90 buoc 5: 1 dong thuoc gui di (BR-79, BR-144)
     private static Map<String, Object> medicine(PrescriptionDetail detail) {
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("ma_thuoc", detail.getSoDangKy());
@@ -148,6 +156,7 @@ final class PrescriptionPayloadBuilder {
         return item;
     }
 
+    // UC-90 buoc 5: doi ma gioi tinh theo QD 808 (BR-54)
     /** BR-54: the patient's 1 male / 2 female / 3 undetermined becomes QĐ 808's 2 male / 3 female / 1 unknown. */
     static int nationalSex(short gioitinh) {
         return switch (gioitinh) {
@@ -157,11 +166,13 @@ final class PrescriptionPayloadBuilder {
         };
     }
 
+    // UC-90 buoc 5: so dinh danh 12 so neu co (BR-144)
     private static String citizenId(String value) {
         String text = text(value);
         return text != null && text.matches("[0-9]{12}") ? text : null;
     }
 
+    // UC-60, UC-90: dia chi nguoi benh ghep xa, tinh (BR-144)
     /**
      * BR-59-07: the patient's address, ward and province (also printed, BR-59-13). Sending refuses one longer than
      * {@link #TEXT_MAX}; it is never cut.
@@ -174,6 +185,7 @@ final class PrescriptionPayloadBuilder {
         return String.join(", ", parts);
     }
 
+    // UC-90 buoc 5: SDT chi gom chu so, toi da 12 (BR-144)
     /** QĐ 808 VII.3 row 24: sent only as digits, at most 12 (spaces, dots and dashes removed); otherwise left out. */
     static String phone(String value) {
         String text = text(value);
@@ -184,12 +196,14 @@ final class PrescriptionPayloadBuilder {
         return PHONE.matcher(digits).matches() ? digits : null;
     }
 
+    // UC-90: chi gui truong co gia tri (BR-144)
     private static void putIfPresent(Map<String, Object> target, String key, Object value) {
         if (value != null) {
             target.put(key, value);
         }
     }
 
+    // UC-90: rong thanh null
     private static String text(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }

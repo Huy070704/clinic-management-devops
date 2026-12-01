@@ -3,6 +3,7 @@ package clinic.backend.dto.response;
 import java.util.List;
 import java.util.UUID;
 
+// UC-42: response tinh trang hang cho 1 phong (BR-18)
 /**
  * UC-42 queue counts of one active examination room. Skipped visits are counted only in {@code skippedCount}.
  * A room without an active assigned doctor has {@code hasDoctor = false} and cannot receive patients (AF-01).

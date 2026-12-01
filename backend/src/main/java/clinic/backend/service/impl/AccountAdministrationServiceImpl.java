@@ -76,6 +76,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-05 -> UC-11, UC-15: quan ly tai khoan nhan vien (BR-01, BR-02, BR-05, BR-112, BR-113)
 @Service
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN') and !hasAuthority('PASSWORD_CHANGE_REQUIRED')")
@@ -119,6 +120,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // UC-05 buoc 2: danh sach khoa cho bo loc (BR-05)
     @Override
     @Transactional(readOnly = true)
     public List<DepartmentOptionResponse> listDepartments() {
@@ -129,6 +131,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
                 .toList();
     }
 
+    // UC-05 buoc 2-4: danh sach tai khoan, tim kiem, loc, sap xep, phan trang (BR-02, BR-110)
     @Override
     @Transactional(readOnly = true)
     public PageResponse<AccountSummaryResponse> listAccounts(
@@ -152,12 +155,14 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return page(content, result);
     }
 
+    // UC-06 buoc 2: xem chi tiet tai khoan (BR-02, BR-112)
     @Override
     @Transactional(readOnly = true)
     public AccountDetailResponse getAccount(StaffPrincipal principal, UUID accountId) {
         return detail(requiredAccount(accountId), principal.accountId());
     }
 
+    // UC-07 buoc 8-12: tao tai khoan nhan vien (BR-01, BR-02, BR-57 -> BR-64, BR-138)
     @Override
     @Transactional
     public CreatedAccountResponse createAccount(StaffPrincipal principal, CreateAccountRequest request) {
@@ -195,6 +200,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return new CreatedAccountResponse(account.getId(), username, temporaryPassword, false, needsRoom(request.role()));
     }
 
+    // UC-08 buoc 8-13: cap nhat thong tin tai khoan (BR-04, BR-49, BR-59 -> BR-65, BR-112, BR-119)
     @Override
     @Transactional
     public AccountDetailResponse updateAccount(
@@ -241,6 +247,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return detail(account, principal.accountId());
     }
 
+    // UC-15 buoc 4-5: phan cong bac si / KTV vao phong (BR-05, BR-19, BR-55)
     @Override
     @Transactional
     public AccountDetailResponse assignRoom(
@@ -292,6 +299,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return detail(account, principal.accountId());
     }
 
+    // UC-09 buoc 7-9: kiem tra truoc khi doi vai tro (BR-02, BR-112, BR-113)
     @Override
     @Transactional(readOnly = true)
     public RoleChangeCheckResponse checkRoleChange(UUID accountId, RoleChangeRequest request) {
@@ -301,6 +309,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return roleCheck(account, request.newRole());
     }
 
+    // UC-10 buoc 2: dem luot kham, chi dinh dang lam cua nhan vien (BR-113)
     @Override
     @Transactional(readOnly = true)
     public WorkInProgressResponse workInProgress(UUID accountId) {
@@ -308,6 +317,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return new WorkInProgressResponse(visitsInProgress(account), ordersInProgress(account));
     }
 
+    // UC-09 buoc 12-15: doi vai tro, thu hoi phien dang nhap (BR-02, BR-63, BR-113, BR-127)
     @Override
     @Transactional
     public AccountDetailResponse changeRole(
@@ -358,6 +368,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return detail(account, principal.accountId());
     }
 
+    // UC-10 buoc 7-11: khoa tai khoan, thu hoi phien (BR-01, BR-97, BR-112, BR-113, BR-119, BR-127)
     @Override
     @Transactional
     public AccountDetailResponse lock(StaffPrincipal principal, UUID accountId, LockAccountRequest request) {
@@ -395,6 +406,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return detail(account, principal.accountId());
     }
 
+    // UC-10 (AF-01): mo khoa tai khoan (BR-01, BR-119)
     @Override
     @Transactional
     public AccountDetailResponse unlock(StaffPrincipal principal, UUID accountId, UnlockAccountRequest request) {
@@ -421,6 +433,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return detail(account, principal.accountId());
     }
 
+    // UC-11 buoc 9-17: dat lai mat khau, thu hoi phien (BR-03, BR-58, BR-112, BR-127)
     @Override
     @Transactional
     public TemporaryPasswordResponse resetPassword(
@@ -443,6 +456,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return new TemporaryPasswordResponse(temporaryPassword);
     }
 
+    // UC-06 buoc 2: hoat dong bao mat gan day cua tai khoan (BR-42)
     @Override
     @Transactional(readOnly = true)
     public List<AccountActivityResponse> recentActivities(UUID accountId, int limit) {
@@ -459,6 +473,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
                 .toList();
     }
 
+    // UC-06 buoc 2: lich su thay doi tai khoan (BR-42)
     @Override
     @Transactional(readOnly = true)
     public PageResponse<AccountHistoryResponse> changeHistory(UUID accountId, int page, int size) {
@@ -473,6 +488,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return page(content, result);
     }
 
+    // UC-05 (AF-01): cot duoc phep sap xep
     private String sortProperty(String requested) {
         return switch (requested == null ? "createdAt" : requested) {
             case "username" -> "username";
@@ -485,11 +501,13 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         };
     }
 
+    // UC-06 (EF-01), UC-08 -> UC-11, UC-15: tai khoan khong ton tai thi bao loi (MSG39)
     private StaffAccount requiredAccount(UUID accountId) {
         return accountRepository.findById(accountId)
                 .orElseThrow(() -> new AppException(ErrorCode.ACCOUNT_NOT_FOUND));
     }
 
+    // UC-06 buoc 2-5: chi tiet tai khoan + thao tac duoc phep (BR-112)
     private AccountDetailResponse detail(StaffAccount account, UUID requesterId) {
         Location location = location(account.getId());
         boolean protectedAccount = account.getRole() == Role.ADMIN || account.getId().equals(requesterId);
@@ -500,6 +518,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return accountMapper.toDetail(account, location.roomName(), location.departmentName(), actions);
     }
 
+    // UC-05 buoc 2: 1 dong tai khoan trong danh sach
     private AccountSummaryResponse toSummary(AccountSummaryView account) {
         return new AccountSummaryResponse(
                 account.getId(), account.getUsername(), account.getFullName(), account.getPhoneNumber(),
@@ -509,6 +528,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
                 account.getVersion(), account.getHasUpcomingDutySchedule());
     }
 
+    // UC-05, UC-06: khoa / phong cua nhan vien lay theo phong dang phan cong (BR-05)
     private Location location(UUID accountId) {
         return assignmentRepository.findByStaffAccountIdAndRemovedAtIsNull(accountId)
                 .flatMap(assignment -> roomRepository.findById(assignment.getRoomId()))
@@ -517,6 +537,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
                 .orElse(Location.NONE);
     }
 
+    // UC-08 -> UC-11, UC-15: khong thao tac tren tai khoan Admin hoac cua chinh minh (BR-112, MSG45, MSG46)
     private void rejectAdminOrSelf(StaffPrincipal principal, StaffAccount account) {
         if (account.getRole() == Role.ADMIN) {
             throw new AppException(ErrorCode.ADMIN_ACCOUNT_PROTECTED);
@@ -526,6 +547,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         }
     }
 
+    // UC-09 buoc 8: vai tro moi hop le va khac vai tro hien tai (BR-63, BR-112, MSG97)
     private void validateRoleChange(StaffAccount account, RoleChangeRequest request) {
         if (account.getRole() == Role.ADMIN || request.newRole() == Role.ADMIN) {
             throw new AppException(ErrorCode.ADMIN_ACCOUNT_PROTECTED);
@@ -538,6 +560,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         }
     }
 
+    // UC-09 buoc 5, 8 (EF-03): Bac si / KTV phai co hoc ham va giay phep hanh nghe (BR-49, BR-62, BR-64)
     /** I1-D47: a change to Doctor or Technician carries a valid academic title and unique practice license. */
     private void validateProfessionalInformation(StaffAccount account, RoleChangeRequest request) {
         if (!needsRoom(request.newRole())) {
@@ -551,6 +574,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         }
     }
 
+    // UC-09 buoc 14: chi ghi truong da doi vao lich su (BR-42)
     private static void putIfChanged(
             Map<String, Object> oldValues, Map<String, Object> newValues, String field, String oldValue, String newValue) {
         if (!newValue.equals(oldValue)) {
@@ -559,6 +583,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         }
     }
 
+    // UC-09 buoc 9: ket qua kiem tra cong viec dang do (BR-113)
     private RoleChangeCheckResponse roleCheck(StaffAccount account, Role newRole) {
         long visits = visitsInProgress(account);
         long orders = ordersInProgress(account);
@@ -566,15 +591,18 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
                 account.getRole(), newRole, visits, orders, needsRoom(account.getRole()), needsRoom(newRole));
     }
 
+    // UC-09, UC-10: so luot dang kham cua bac si (BR-113)
     private long visitsInProgress(StaffAccount account) {
         return visitRepository.countByDoctorAccountIdAndStatus(account.getId(), VisitStatus.IN_EXAMINATION);
     }
 
+    // UC-09, UC-10: so chi dinh CLS dang lam cua KTV (BR-113)
     private long ordersInProgress(StaffAccount account) {
         return orderDetailRepository.countByPerformerAccountIdAndStatus(
                 account.getId(), ParaclinicalOrderDetailStatus.IN_PROGRESS);
     }
 
+    // UC-07 buoc 8 (EF-02): ten dang nhap, SDT, email, giay phep khong trung (BR-57, BR-60, BR-64, MSG07)
     private void checkUniqueForCreate(
             String username, String phone, String email, String practiceLicenseNo) {
         Map<String, String> conflicts = new LinkedHashMap<>();
@@ -587,6 +615,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         if (!conflicts.isEmpty()) throw new AppException(ErrorCode.CONCURRENT_MODIFICATION, conflicts);
     }
 
+    // UC-08 buoc 12: ghi lich su tung truong da doi (BR-42)
     private void recordChangedFields(
             UUID actorAccountId,
             UUID targetAccountId,
@@ -605,6 +634,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         });
     }
 
+    // UC-08 buoc 10 (EF-02): SDT, email, giay phep, ma lien thong khong trung (BR-60, BR-64, BR-65)
     private void checkUniqueForUpdate(
             StaffAccount account, String phone, String email, String practiceLicenseNo, String maLienthongBacsi,
             String citizenId) {
@@ -629,6 +659,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         if (!conflicts.isEmpty()) throw new AppException(ErrorCode.CONCURRENT_MODIFICATION, conflicts);
     }
 
+    // UC-08 buoc 9 (EF-06): ma lien thong chi cua Bac si, dung dinh dang (BR-49, BR-65)
     /** BR-49, BR-65: only a Doctor prescribes, so only a Doctor account holds a prescriber link code. */
     private void requireValidMaLienthongBacsi(Role role, String maLienthongBacsi) {
         if (maLienthongBacsi == null) return;
@@ -642,6 +673,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         }
     }
 
+    // UC-08 buoc 9: CCCD chi luu cho Bac si (BR-49)
     /** UC-08: the number is kept for Doctor accounts only (staff information); 12 digits. */
     private void requireValidCitizenId(Role role, String citizenId) {
         if (citizenId == null) return;
@@ -653,10 +685,12 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         }
     }
 
+    // UC-07 (EF-03), UC-08 (EF-02): trung du lieu do 2 nguoi luu cung luc (BR-119)
     private AppException uniquenessConflict() {
         return new AppException(ErrorCode.CONCURRENT_MODIFICATION, Map.of("fields", "UNIQUENESS_CONFLICT"));
     }
 
+    // UC-07 buoc 4, 9, UC-11 buoc 11: mat khau tu sinh hoac Admin nhap (BR-58, BR-138)
     private String temporaryPassword(TemporaryPasswordMode mode, String manualPassword) {
         String value = mode == TemporaryPasswordMode.GENERATE ? passwordGenerator.generate() : manualPassword;
         PasswordViolation violation = StaffAccount.checkPasswordPolicy(value).orElse(null);
@@ -666,6 +700,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return value;
     }
 
+    // UC-07, UC-08: chuan hoa va kiem tra ho ten nhan vien (BR-59)
     /** BR-59: trims the full name, collapses repeated spaces and checks the 2–120 character length. */
     static String normalizeFullName(String fullName) {
         String normalized = fullName == null ? "" : fullName.strip().replaceAll("\\s+", " ");
@@ -679,6 +714,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return normalized;
     }
 
+    // UC-07 (EF-05), UC-08, UC-09: Bac si / KTV bat buoc hoc ham, so giay phep (BR-49, BR-62, BR-64)
     private void requireProfessionalInformation(Role role, String title, String practiceLicenseNo) {
         if (needsRoom(role) && (title == null || title.isBlank())) {
             throw new AppException(ErrorCode.REQUEST_VALIDATION_FAILED, Map.of("academicTitle", "REQUIRED"));
@@ -689,6 +725,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         }
     }
 
+    // UC-07, UC-08, UC-09: nhan vien du 18 tuoi, hoc ham dung dinh dang (BR-62)
     private void requireValidStaffInformation(LocalDate dateOfBirth, String practiceLicenseNo) {
         if (dateOfBirth != null) {
             LocalDate today = LocalDate.now(clock);
@@ -704,21 +741,25 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         }
     }
 
+    // UC-07 buoc 4: khong tao tai khoan vai tro Admin (BR-112)
     private void requireNonAdminRole(Role role) {
         if (role == Role.ADMIN) throw new AppException(ErrorCode.ADMIN_ACCOUNT_PROTECTED);
     }
 
+    // UC-10 buoc 7 (EF-04): trang thai tai khoan dung nhu man hinh (BR-119)
     private void requireState(StaffAccount account, AccountStatus expectedStatus, Long expectedVersion) {
         requireVersion(account, expectedVersion);
         if (account.getStatus() != expectedStatus) throw new AppException(ErrorCode.ACCOUNT_STATE_CONFLICT);
     }
 
+    // UC-08, UC-10, UC-11 (EF-05): chong ghi de khi sua dong thoi (BR-119, MSG75)
     private void requireVersion(StaffAccount account, Long expectedVersion) {
         if (!Objects.equals(account.getVersion(), expectedVersion)) {
             throw new AppException(ErrorCode.CONCURRENT_MODIFICATION);
         }
     }
 
+    // UC-08 buoc 11-12: gia tri cu cua cac truong duoc sua (BR-42)
     private Map<String, Object> editableValues(StaffAccount account) {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("fullName", account.getFullName());
@@ -734,6 +775,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return values;
     }
 
+    // UC-08 buoc 11-12: gia tri moi tu request (BR-42)
     private Map<String, Object> editableValues(UpdateAccountRequest request, String email) {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("fullName", normalizeFullName(request.fullName()));
@@ -749,6 +791,7 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         return values;
     }
 
+    // UC-08 (AF-03): bo cac truong khong doi
     private void removeUnchanged(Map<String, Object> oldValues, Map<String, Object> newValues) {
         List<String> unchanged = oldValues.keySet().stream()
                 .filter(key -> Objects.equals(oldValues.get(key), newValues.get(key))).toList();
@@ -758,23 +801,28 @@ public class AccountAdministrationServiceImpl implements AccountAdministrationSe
         });
     }
 
+    // UC-07, UC-08: email chu thuong, bo khoang trang (BR-60)
     private String normalizeEmail(String value) {
         return value == null || value.isBlank() ? null : value.strip().toLowerCase(Locale.ROOT);
     }
 
+    // UC-07, UC-08: chuoi rong thanh null
     private String normalizeOptional(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
+    // UC-07, UC-09, UC-15: chi Bac si / KTV moi co phong (BR-05)
     private boolean needsRoom(Role role) {
         return role == Role.DOCTOR || role == Role.TECHNICIAN;
     }
 
+    // UC-05, UC-06: dong goi ket qua phan trang
     private <T> PageResponse<T> page(List<T> content, Page<?> source) {
         return new PageResponse<>(content, new PageResponse.PageMetadata(
                 source.getNumber(), source.getSize(), source.getTotalElements(), source.getTotalPages()));
     }
 
+    // UC-05, UC-06: khoa / phong cua 1 nhan vien (BR-05)
     private record Location(String roomName, String departmentName) {
         private static final Location NONE = new Location(null, null);
     }

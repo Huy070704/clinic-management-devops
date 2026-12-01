@@ -17,6 +17,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+// UC-67, UC-68: ket qua CDHA, TDCN (BR-29, BR-102)
 /**
  * The result of one imaging or functional service (export group VI).
  */
@@ -91,16 +92,19 @@ public class ImagingResult extends VersionedEntity {
     @Column(name = "instrument_name_snapshot", length = 255)
     private String instrumentNameSnapshot;
 
+    // UC-67: noi dung KTV nhap (BR-102)
     /** The descriptive content entered by the technician (UC-67 step 3). */
     public record Content(
             String technique, String description, String detailsJson, String conclusion, String recommendation,
             String imageLink, String readingDoctorName, UUID instrumentId, String instrumentName) {
     }
 
+    // UC-67, UC-68: ket qua CDHA, TDCN (BR-29, BR-102)
     private ImagingResult(UUID id, Instant now) {
         super(id, now);
     }
 
+    // UC-67: tao phieu ket qua o lan luu dau (BR-53)
     /** UC-67: the result is created on the first save, by the technician who performed the service. */
     public static ImagingResult start(
             UUID id, Instant now, UUID orderDetailId, UUID performerAccountId, String sophieu, String chandoan) {
@@ -115,10 +119,12 @@ public class ImagingResult extends VersionedEntity {
         return result;
     }
 
+    // UC-67: da gui ket qua (BR-29)
     public boolean isSubmitted() {
         return status == ImagingResultStatus.SUBMITTED;
     }
 
+    // UC-67 buoc 3: luu noi dung nhap (BR-102)
     /** UC-67 step 3 and AF-01: replaces the content while the result is a draft. */
     public void record(Content content, Instant now) {
         requireDraft();
@@ -134,6 +140,7 @@ public class ImagingResult extends VersionedEntity {
         touch(now);
     }
 
+    // UC-67 buoc 9: gui va khoa ket qua (BR-29)
     /** UC-67 step 9: locks the result (BR-29). */
     public void submit(Instant now) {
         requireDraft();
@@ -142,6 +149,7 @@ public class ImagingResult extends VersionedEntity {
         touch(now);
     }
 
+    // UC-68: dem so lan in
     /** UC-68: counts prints so that the second and later ones are marked as a copy. */
     public void recordPrint(Instant now) {
         if (!isSubmitted()) {
@@ -151,6 +159,7 @@ public class ImagingResult extends VersionedEntity {
         touch(now);
     }
 
+    // UC-67: da gui thi khong sua (BR-29, MSG57)
     private void requireDraft() {
         if (isSubmitted()) {
             throw new IllegalStateException("A submitted result cannot be edited");

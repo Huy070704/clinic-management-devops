@@ -14,12 +14,14 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 
+// Nhieu UC: chua dang nhap / het phien (BR-01, MSG12)
 @Component
 @RequiredArgsConstructor
 public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
     private final ObjectMapper objectMapper;
 
+    // Nhieu UC: tra loi chua dang nhap (BR-01, MSG12)
     @Override
     public void commence(
             HttpServletRequest request,

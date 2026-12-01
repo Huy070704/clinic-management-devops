@@ -18,6 +18,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-40 -> UC-48, UC-58: luot kham (BR-11, BR-15, BR-17, BR-18)
 /**
  * One visit of a patient, from registration to completion (I.2 sovaovien joins every export group).
  */
@@ -140,6 +141,7 @@ public class Visit extends VersionedEntity {
     private Instant completedAt;
 
 
+    // UC-40 -> UC-48, UC-58: luot kham (BR-11, BR-15, BR-17, BR-18)
     public Visit(
             UUID id,
             Instant createdAt,
@@ -167,6 +169,7 @@ public class Visit extends VersionedEntity {
                 status, insuranceVerifyStatus);
     }
 
+    // UC-40 -> UC-48, UC-58: luot kham (BR-11, BR-15, BR-17, BR-18)
     public Visit(
             UUID id,
             Instant createdAt,
@@ -223,6 +226,7 @@ public class Visit extends VersionedEntity {
         this.isSkipped = false;
     }
 
+    // UC-40 (AF-05): gan lich hen tai kham (BR-34, BR-124)
     public void linkFollowUpAppointment(UUID appointmentId) {
         this.followupAppointmentId = appointmentId;
     }
@@ -230,21 +234,25 @@ public class Visit extends VersionedEntity {
     /** BR-94: the referral source "Y tế" (TT 32/2023/TT-BYT mẫu 15/BV1 mục I.13). */
     public static final String REFERRAL_HEALTH_FACILITY = "CO_SO_Y_TE";
 
+    // UC-47: luot duoc gioi thieu (BR-129)
     public boolean isReferredByHealthFacility() {
         return REFERRAL_HEALTH_FACILITY.equals(noigioithieuLoai);
     }
 
+    // UC-47 buoc 5: chan doan noi gioi thieu (BR-129)
     /** BR-129: kept only when the visit was referred by a health facility; cleared otherwise. */
     public void updateReferralDiagnosis(String diagnosis, Instant now) {
         this.chandoancuanoigioithieu = isReferredByHealthFacility() ? diagnosis : null;
         touch(now);
     }
 
+    // UC-47 buoc 5: sua ly do kham (BR-95)
     public void updateReasonForVisit(String reasonForVisit, Instant now) {
         this.lydovaovien = reasonForVisit;
         touch(now);
     }
 
+    // UC-71: da thu phi kham, vao hang cho (BR-15, BR-18)
     /** BR-15, I1-D48: the examination fee is paid; the visit joins the waiting list with its new queue number. */
     public void markAsWaiting(int queueNumber) {
         if (this.status != VisitStatus.WAITING_FEE_PAYMENT) {
@@ -257,6 +265,7 @@ public class Visit extends VersionedEntity {
         this.status = VisitStatus.WAITING;
     }
 
+    // UC-47, UC-49, UC-59: luot BHYT co the hop le (BR-13, BR-27)
     /** A valid-card insurance visit: billed with the BR-27 split. */
     public boolean isInsuranceCovered() {
         return doituongbnLoai == VisitDoituongbnLoai.BHYT
@@ -264,6 +273,7 @@ public class Visit extends VersionedEntity {
                 && insuranceCoverageRate != null;
     }
 
+    // UC-49, UC-58, UC-76: con tinh lai muc huong duoc (BR-27)
     /**
      * BR-27: the applied coverage rate is recalculated while the visit is open and fixed once the doctor confirms
      * the conclusion (Completed), or when the visit ends otherwise.
@@ -275,6 +285,7 @@ public class Visit extends VersionedEntity {
                 && status != VisitStatus.ABANDONED;
     }
 
+    // UC-69 -> UC-72: luot BHYT thu sau ket luan (BR-15, BR-26)
     /**
      * BR-15, BR-26: an insurance visit pays its examination and paraclinical fees only after the conclusion, when
      * the applied coverage rate is fixed (decision I1-D43).
@@ -283,10 +294,12 @@ public class Visit extends VersionedEntity {
         return doituongbnLoai == VisitDoituongbnLoai.BHYT && status != VisitStatus.COMPLETED;
     }
 
+    // UC-49: chuyen sang cho CLS (BR-25)
     public void markAsWaitingParaclinical() {
         this.status = VisitStatus.WAITING_PARACLINICAL;
     }
 
+    // UC-44 buoc 4: bat dau kham, gan bac si (BR-20)
     public void startExamination(UUID doctorAccountId, Instant startedAt) {
         if (this.status != VisitStatus.WAITING) {
             throw new IllegalStateException("Visit is not waiting for examination");
@@ -297,6 +310,7 @@ public class Visit extends VersionedEntity {
         touch(startedAt);
     }
 
+    // UC-48 buoc 9: chuyen phong, so moi (BR-18, BR-24)
     /**
      * UC-48 / V11: the Doctor sends the called-in patient to another examination room. The visit is reused and
      * waits there with the new room's queue number; the next Doctor who calls it takes it over.
@@ -316,6 +330,7 @@ public class Visit extends VersionedEntity {
         touch(transferredAt);
     }
 
+    // UC-67, UC-76: chuyen sang cho ket luan (BR-28, BR-41)
     /**
      * UC-67, BR-41 (V14, S5): the last paraclinical service of the visit has finished, so the visit joins the
      * conclusion waiting list of its room.
@@ -328,6 +343,7 @@ public class Visit extends VersionedEntity {
         touch(now);
     }
 
+    // UC-44 buoc 4: goi vao ket luan (BR-20)
     public void continueConclusion(UUID doctorAccountId, Instant continuedAt) {
         if (this.status != VisitStatus.WAITING_CONCLUSION) {
             throw new IllegalStateException("Visit is not waiting for conclusion");
@@ -336,6 +352,7 @@ public class Visit extends VersionedEntity {
         touch(continuedAt);
     }
 
+    // UC-44 (AF-01): bo qua vi vang mat (BR-21)
     public void markSkipped(Instant skippedAt) {
         if (this.status != VisitStatus.WAITING && this.status != VisitStatus.WAITING_CONCLUSION) {
             throw new IllegalStateException("Visit is not waiting for a Doctor call");
@@ -348,6 +365,7 @@ public class Visit extends VersionedEntity {
         touch(skippedAt);
     }
 
+    // UC-46 buoc 4: tiep nhan lai (BR-21)
     /**
      * Accepts a patient who returned after being skipped and resumes the interrupted stage.
      */
@@ -371,6 +389,7 @@ public class Visit extends VersionedEntity {
         skippedAt = null;
     }
 
+    // UC-58 buoc 5: hoan thanh luot kham (BR-32)
     /** UC-58 BR-58-04: the Doctor confirmed the conclusion and closed the record (BR-32, V19). */
     public void complete(Instant now) {
         if (isSkipped
@@ -382,6 +401,7 @@ public class Visit extends VersionedEntity {
         touch(now);
     }
 
+    // BR-22: luot chua thu phi kham sang Da huy
     /** End-of-day job: the patient left before paying the examination fee (BR-22, V04). */
     public void cancelAtEndOfDay(Instant now) {
         if (status != VisitStatus.WAITING_FEE_PAYMENT) {
@@ -391,6 +411,7 @@ public class Visit extends VersionedEntity {
         touch(now);
     }
 
+    // BR-22: luot chua xong sang Bo kham
     /**
      * End-of-day job: an unfinished visit ends without a conclusion (BR-22, V09, V20). The skip flag is kept as
      * history.

@@ -14,6 +14,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+// Nhieu UC: gan ma yeu cau cho log (BR-42)
 /**
  * Gives every request an identifier for logs, audit events and error responses.
  */
@@ -26,6 +27,7 @@ public class RequestCorrelationFilter extends OncePerRequestFilter {
 
     private static final Pattern SAFE_REQUEST_ID = Pattern.compile("[A-Za-z0-9._-]{1,64}");
 
+    // Nhieu UC: gan ma yeu cau vao moi request (BR-42)
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,

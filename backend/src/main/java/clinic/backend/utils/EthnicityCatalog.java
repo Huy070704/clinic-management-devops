@@ -26,6 +26,7 @@ public final class EthnicityCatalog {
             // name saved before the official spelling was used
             .alias("Khmer", "05");
 
+    // UC-37, UC-38: danh muc dan toc (BR-46, BR-86)
     // lop tien ich, khong tao doi tuong
     private EthnicityCatalog() {
     }

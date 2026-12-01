@@ -25,6 +25,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+// UC-47, UC-51 -> UC-58: truy van ho so benh an (BR-35)
 public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, UUID> {
 
     /**
@@ -53,8 +54,10 @@ public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, UU
                            OR LOWER(unaccent(c.tenicd)) LIKE unaccent(CAST(:icdPattern AS VARCHAR))))
             """;
 
+    // UC-39, UC-47 -> UC-49, UC-54, UC-56, UC-57, UC-59 -> UC-62, UC-67, UC-76: lay ho so benh an theo luot kham (BR-35)
     Optional<MedicalRecord> findByVisitId(UUID visitId);
 
+    // UC-52: du lieu truy van - phan dau ho so (BR-35)
     /** UC-52: the record with its visit, patient, room and doctor, read in one query. */
     interface DetailHeader {
         MedicalRecord getRecord();
@@ -73,12 +76,15 @@ public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, UU
             left join StaffAccount s on s.id = v.doctorAccountId
             """;
 
+    // UC-52: phan dau ho so theo ma ho so (BR-35)
     @Query(DETAIL_HEADER_SELECT + " where m.id = :id")
     Optional<DetailHeader> findDetailHeaderById(@Param("id") UUID id);
 
+    // UC-52: phan dau ho so theo luot kham (BR-35)
     @Query(DETAIL_HEADER_SELECT + " where m.visitId = :visitId")
     Optional<DetailHeader> findDetailHeaderByVisitId(@Param("visitId") UUID visitId);
 
+    // UC-52: du lieu truy van - cac phan cua ho so (BR-35)
     /**
      * UC-52: the one-per-record parts of the detail, read in one query; each is empty when not recorded yet. The
      * initial vital signs are unique per record (index {@code uq_vital_signs_initial}).
@@ -91,6 +97,7 @@ public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, UU
         FollowUpAppointment getFollowUp();
     }
 
+    // UC-52: cac phan cua ho so (BR-35)
     @Query("""
             select vs as vitalSign, ce as examination, c as conclusion, pr as prescription, f as followUp
             from MedicalRecord m
@@ -103,8 +110,10 @@ public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, UU
             """)
     Optional<DetailParts> findDetailParts(@Param("id") UUID id);
 
+    // BR-35: da co ho so benh an theo so benh an
     boolean existsBySoba(String soba);
 
+    // UC-51: du lieu truy van - 1 benh nhan co ho so (BR-35)
     /** UC-51 level 1 (BR-51-05). No citizen ID or phone number: they are search keys, not shown. */
     interface PatientMedicalRecordSummaryRow {
         UUID getPatientId();
@@ -118,6 +127,7 @@ public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, UU
         String getLastDiagnosisName();
     }
 
+    // UC-51, UC-52: du lieu truy van - 1 luot kham (BR-35)
     /** UC-51 level 2 (BR-51-06) and the UC-52 timeline (BR-52-08). */
     interface PatientVisitRow {
         UUID getVisitId();
@@ -135,6 +145,7 @@ public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, UU
         Boolean getSkipped();
     }
 
+    // UC-51: tim benh nhan co ho so (BR-35, BR-110)
     /**
      * Last visit date: the newest visit. Last diagnosis: the newest visit that has a conclusion. The visit count
      * covers every visit of the patient, whatever the filters.
@@ -181,6 +192,7 @@ public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, UU
             Pageable pageable
     );
 
+    // UC-51, UC-52: cac luot kham cua benh nhan (BR-35)
     @Query("""
             select v.id as visitId,
                    m.id as medicalRecordId,

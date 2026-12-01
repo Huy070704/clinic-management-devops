@@ -17,6 +17,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-20 -> UC-25: dich vu va gia (BR-08, BR-76 -> BR-78)
 /**
  * A billable service. Named MedicalService to avoid confusion with Spring's {@code @Service}.
  */
@@ -63,6 +64,7 @@ public class MedicalService extends VersionedEntity {
     @Column(name = "status", nullable = false, length = 20)
     private ActivationStatus status;
 
+    // UC-20 -> UC-25: dich vu va gia (BR-08, BR-76 -> BR-78)
     private MedicalService(
             UUID id,
             Instant now,
@@ -90,6 +92,7 @@ public class MedicalService extends VersionedEntity {
         this.status = ActivationStatus.ACTIVE;
     }
 
+    // UC-22 buoc 8: tao dich vu (BR-76 -> BR-78)
     public static MedicalService create(
             UUID id,
             Instant now,
@@ -106,12 +109,14 @@ public class MedicalService extends VersionedEntity {
                 clinicPrice, insurancePrice, description);
     }
 
+    // UC-23 buoc 6: sua ten, mo ta (BR-77)
     public void updateInformation(String name, String description, Instant now) {
         this.tenchidinh = requiredText(name, 2, 255, "name");
         this.description = optionalText(description, 500, "description");
         touch(now);
     }
 
+    // UC-24 buoc 8: sua gia (BR-09, BR-78)
     public void updatePrices(BigDecimal clinicPrice, BigDecimal insurancePrice, Instant now) {
         requirePrice(clinicPrice, false, "clinicPrice");
         requirePrice(insurancePrice, true, "insurancePrice");
@@ -120,11 +125,13 @@ public class MedicalService extends VersionedEntity {
         touch(now);
     }
 
+    // UC-25 buoc 6: doi trang thai (BR-10)
     public void changeStatus(ActivationStatus status, Instant now) {
         this.status = Objects.requireNonNull(status, "status");
         touch(now);
     }
 
+    // UC-22: dich vu CLS phai co nhom va khoa (BR-137)
     private static void requireOwnership(MedicalServiceType type, UUID departmentId, UUID serviceGroupId) {
         boolean valid = type == MedicalServiceType.EXAMINATION
                 ? departmentId == null && serviceGroupId == null
@@ -134,6 +141,7 @@ public class MedicalService extends VersionedEntity {
         }
     }
 
+    // UC-22, UC-24: gia hop le (BR-78)
     private static void requirePrice(BigDecimal price, boolean nullable, String field) {
         if (price == null) {
             if (nullable) {
@@ -149,6 +157,7 @@ public class MedicalService extends VersionedEntity {
         }
     }
 
+    // UC-22, UC-23: chuoi bat buoc (BR-76, BR-77)
     private static String requiredText(String value, int minimumLength, int maximumLength, String field) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(field + " is required");
@@ -159,6 +168,7 @@ public class MedicalService extends VersionedEntity {
         return value;
     }
 
+    // UC-22, UC-23: chuoi khong bat buoc (BR-77)
     private static String optionalText(String value, int maximumLength, String field) {
         if (value != null && value.length() > maximumLength) {
             throw new IllegalArgumentException(field + " is too long");

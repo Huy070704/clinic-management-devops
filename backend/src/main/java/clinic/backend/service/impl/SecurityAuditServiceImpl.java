@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+// UC-01 -> UC-03, UC-10, UC-11: nhat ky bao mat (BR-42)
 @Service
 @RequiredArgsConstructor
 public class SecurityAuditServiceImpl implements SecurityAuditService {
@@ -23,6 +24,7 @@ public class SecurityAuditServiceImpl implements SecurityAuditService {
     private final SecurityAuditEventRepository securityAuditEventRepository;
     private final UuidV7Generator ids;
 
+    // UC-01 -> UC-03, UC-10, UC-11: ghi su kien bao mat (BR-42)
     @Override
     public void record(
             SecurityAuditEventType type,
@@ -43,6 +45,7 @@ public class SecurityAuditServiceImpl implements SecurityAuditService {
                 .build());
     }
 
+    // BR-42: dia chi IP cua nguoi thao tac
     private String currentIpAddress() {
         if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes)) {
             return null;
