@@ -22,6 +22,7 @@ import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
+// UC-01: ky va kiem tra access token (BR-01)
 /**
  * JWT signing and verification. Kept apart from the web-only {@link SecurityConfig} because the token
  * services are also created when the application runs without a web server (Admin recovery).
@@ -31,6 +32,7 @@ public class JwtConfig {
 
     private static final int MINIMUM_SIGNING_KEY_BYTES = 32;
 
+    // UC-01: khoa ky token (BR-01)
     @Bean
     SecretKey jwtSigningKey(ClinicSecurityProperties properties) {
         byte[] keyBytes;
@@ -45,11 +47,13 @@ public class JwtConfig {
         return new SecretKeySpec(keyBytes, "HmacSHA256");
     }
 
+    // UC-01 buoc 9: tao token (BR-01)
     @Bean
     JwtEncoder jwtEncoder(SecretKey jwtSigningKey) {
         return new NimbusJwtEncoder(new ImmutableSecret<>(jwtSigningKey));
     }
 
+    // Nhieu UC: kiem tra token cua moi request (BR-01)
     @Bean
     JwtDecoder jwtDecoder(SecretKey jwtSigningKey, ClinicSecurityProperties properties) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtSigningKey)

@@ -8,6 +8,7 @@ import clinic.backend.enums.Gender;
 import clinic.backend.enums.Role;
 import io.swagger.v3.oas.annotations.media.Schema;
 
+// UC-04: response ho so ca nhan (BR-04)
 /** The caller's own staff profile. Password and other technical account fields are intentionally absent. */
 public record ProfileResponse(
         @Schema(example = "bs.tranvanan")

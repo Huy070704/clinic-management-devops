@@ -17,6 +17,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
+// UC-47, UC-56: danh muc ICD-10 trong bo nho de tim nhanh (BR-46, BR-51)
 /**
  * The selectable ICD-10 codes kept in memory, so a search reads no database. The list changes only when an
  * operator runs the icd10-import profile in another process, so it is reloaded after a TTL (default 1 hour);
@@ -31,15 +32,18 @@ public class Icd10SearchCache {
     /** When loading failed or found no codes (before the first import), try again soon instead of after the TTL. */
     private static final Duration RETRY_AFTER = Duration.ofMinutes(1);
 
+    // UC-47, UC-56: 1 ma ICD-10 de tim (BR-46)
     /** One selectable code with its search keys folded once at load time. */
     record Entry(String code, String name, String foldedCode, String compactCode, String foldedName,
                  LocalDate effectiveFrom, LocalDate effectiveUntil) {
 
+        // UC-47, UC-56: ma con hieu luc vao ngay nay (BR-46, BR-100, BR-106)
         boolean usableOn(LocalDate day) {
             return !effectiveFrom.isAfter(day) && (effectiveUntil == null || !effectiveUntil.isBefore(day));
         }
     }
 
+    // BR-46: ban sao danh muc tai 1 thoi diem
     /** Replaced as a whole, so a reader never sees a half-loaded list. */
     private record Snapshot(List<Entry> entries, Instant expiresAt) {
     }
@@ -50,6 +54,7 @@ public class Icd10SearchCache {
     private final boolean preload;
     private volatile Snapshot snapshot;
 
+    // UC-47, UC-56: danh muc ICD-10 trong bo nho de tim nhanh (BR-46, BR-51)
     public Icd10SearchCache(
             Icd10Repository repository,
             Clock clock,
@@ -61,6 +66,7 @@ public class Icd10SearchCache {
         this.preload = preload;
     }
 
+    // BR-46: nap danh muc khi khoi dong
     /** Loads the list at startup so the first search is fast; a failure only delays loading to the first search. */
     @EventListener(ApplicationReadyEvent.class)
     public void preloadOnStartup() {
@@ -72,6 +78,7 @@ public class Icd10SearchCache {
         }
     }
 
+    // UC-47 buoc 4, UC-56 buoc 4: tim ma ICD-10 theo ma hoac ten (BR-46, BR-51, BR-110)
     /**
      * Codes usable on {@code day} that match {@code keyword} without accents or case, best first: the exact code,
      * a code starting with the keyword (with or without its dot), a name starting with it, a word of the name
@@ -99,6 +106,7 @@ public class Icd10SearchCache {
         return List.copyOf(result);
     }
 
+    // UC-47 buoc 7: chan doan ghi dung ten / ma ICD-10 (BR-100)
     /**
      * Whether {@code text} names one ICD-10 disease usable on {@code day}: its code ("J02.9", "j029"), its name
      * ("Viêm họng cấp, không đặc hiệu") or both ("J02.9 Viêm họng cấp, không đặc hiệu", "J02.9 - ..."), without
@@ -116,6 +124,7 @@ public class Icd10SearchCache {
         return parts.stream().allMatch(part -> usable.stream().anyMatch(entry -> names(entry, part)));
     }
 
+    // UC-47: chuoi trung ma hoac ten benh (BR-100)
     private static boolean names(Entry entry, String part) {
         if (part.equals(entry.foldedName()) || part.equals(entry.foldedCode())
                 || part.replace(".", "").equals(entry.compactCode())) {
@@ -127,6 +136,7 @@ public class Icd10SearchCache {
         return rest.equals(entry.foldedName());
     }
 
+    // UC-47, UC-56: thu tu uu tien ket qua tim
     static int rank(Entry entry, String query, String compactQuery) {
         boolean codeQuery = !compactQuery.isEmpty();
         if (entry.foldedCode().equals(query) || (codeQuery && entry.compactCode().equals(compactQuery))) return 0;
@@ -139,6 +149,7 @@ public class Icd10SearchCache {
         return NO_MATCH;
     }
 
+    // BR-46: danh muc dang dung
     List<Entry> entries() {
         Snapshot current = snapshot;
         if (current == null || isExpired(current)) {
@@ -147,6 +158,7 @@ public class Icd10SearchCache {
         return current.entries();
     }
 
+    // BR-46: nap lai danh muc
     /** One caller reloads; others that waited reuse its result. */
     private synchronized Snapshot reload() {
         Snapshot current = snapshot;
@@ -169,10 +181,12 @@ public class Icd10SearchCache {
         }
     }
 
+    // BR-46: ban sao da cu
     private boolean isExpired(Snapshot current) {
         return !clock.instant().isBefore(current.expiresAt());
     }
 
+    // BR-46: doi 1 dong danh muc sang muc tim kiem
     private static Entry toEntry(Icd10Repository.SearchableCode code) {
         String foldedCode = code.getCode().toLowerCase(Locale.ROOT);
         return new Entry(code.getCode(), code.getName(), foldedCode, foldedCode.replace(".", ""),

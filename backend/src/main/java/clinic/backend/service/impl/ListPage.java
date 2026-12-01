@@ -7,6 +7,7 @@ import clinic.backend.dto.response.PageResponse;
 import clinic.backend.enums.ErrorCode;
 import clinic.backend.exceptions.AppException;
 
+// UC-27 -> UC-32: cat trang danh sach thong ke
 /**
  * Cuts one page out of a list built on the server (for example statistics rows aggregated in memory), so the client
  * only receives the rows it shows.
@@ -17,9 +18,11 @@ public final class ListPage {
     public static final int DEFAULT_SIZE = 20;
     public static final int MAX_SIZE = 100;
 
+    // UC-27 -> UC-32: cat trang danh sach thong ke
     private ListPage() {
     }
 
+    // UC-27 -> UC-32: lay 1 trang cua danh sach
     // trang dem tu 0; trang qua cuoi tra danh sach rong (van kem tong so dong)
     public static <T> PageResponse<T> of(List<T> rows, Integer page, Integer size) {
         int number = page == null ? 0 : page;

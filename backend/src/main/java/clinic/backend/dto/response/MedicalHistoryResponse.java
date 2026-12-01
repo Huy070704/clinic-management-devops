@@ -7,6 +7,7 @@ import java.util.UUID;
 import clinic.backend.enums.AllergySeverity;
 import clinic.backend.enums.MedicalHistoryCategory;
 
+// UC-39: response tien su, di ung (BR-23)
 /**
  * UC-39 step 2: the medical history and drug allergies of the patient of a visit.
  *
@@ -27,9 +28,11 @@ public record MedicalHistoryResponse(
         String updatedByName
 ) {
 
+    // UC-39: 1 tien su (BR-23)
     public record HistoryEntry(MedicalHistoryCategory category, String content) {
     }
 
+    // UC-39: 1 di ung thuoc (BR-93)
     public record AllergyEntry(String drug, String reaction, AllergySeverity severity) {
     }
 }

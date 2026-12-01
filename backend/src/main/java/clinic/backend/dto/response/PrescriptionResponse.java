@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+// UC-59, UC-90 -> UC-92: response don thuoc (BR-107, BR-142)
 /**
  * UC-59: the prescription form of a visit with the saved prescription, if any ({@code prescriptionId} null until
  * the first save).
@@ -54,6 +55,7 @@ public record PrescriptionResponse(
         Submission lastSubmission
 ) {
 
+    // UC-59, UC-90 -> UC-92: 1 lan gui don (BR-47)
     /**
      * One send to the national prescription system (UC-91).
      *
@@ -71,6 +73,7 @@ public record PrescriptionResponse(
             String submittedBy) {
     }
 
+    // UC-59, UC-90 -> UC-92: du lieu tre duoi 72 thang (BR-141)
     /**
      * Data a prescription for a child under 72 months must carry (TT 26/2025 Điều 6 khoản 4); a null value is
      * missing and must be recorded before sending.
@@ -82,6 +85,7 @@ public record PrescriptionResponse(
     public record Child(int ageMonths, BigDecimal weightKg, String accompanyingPerson) {
     }
 
+    // UC-59, UC-90 -> UC-92: 1 dong thuoc (BR-107)
     public record Line(
             UUID medicineId,
             String code,

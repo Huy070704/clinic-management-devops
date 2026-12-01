@@ -4,6 +4,7 @@ package clinic.backend.dto.response;
 import java.time.Instant;
 import java.util.UUID;
 
+// UC-71: response ma QR PayOS
 public record PaymentQrResponse(
         UUID paymentId,
         String paymentCode,

@@ -12,6 +12,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-59: ma ICD-10 duoc ke don tren 30 ngay (BR-107)
 /**
  * One ICD-10 code covered by a disease of the long-term prescription list; ranges and child codes are stored
  * code by code, so prescribing looks up a diagnosis code directly.
@@ -30,6 +31,7 @@ public class LongTermPrescriptionDiseaseCode extends CreatedOnlyEntity {
     @Column(name = "maicd", nullable = false, updatable = false, length = 10)
     private String maicd;
 
+    // UC-59: ma ICD-10 duoc ke don tren 30 ngay (BR-107)
     public LongTermPrescriptionDiseaseCode(UUID id, Instant createdAt, UUID diseaseId, String maicd) {
         super(id, createdAt);
         this.diseaseId = Objects.requireNonNull(diseaseId, "diseaseId");

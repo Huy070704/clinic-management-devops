@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+// UC-75: tac vu gui email nhac tai kham
 /**
  * UC-75: sends the reminder emails of the follow-up appointments due in {@code daysBefore} days. It runs several
  * times a day (clinic time) so a send that failed is retried the same day; an appointment is reminded only once.
@@ -19,6 +20,7 @@ public class FollowUpReminderJob {
 
     private final FollowUpReminderService reminderService;
 
+    // UC-75: gui nhac cho cac lich hen sap den (BR-34)
     @Scheduled(cron = "${clinic.mail.follow-up-reminder.cron:0 0 8,14,20 * * *}", zone = "Asia/Ho_Chi_Minh")
     public void sendReminders() {
         try {

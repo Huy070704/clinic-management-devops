@@ -10,6 +10,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-48 buoc 10: lich su chuyen phong (BR-24)
 /**
  * One room transfer of a visit (BR-24); the current room is on the visit.
  */
@@ -46,6 +47,7 @@ public class VisitTransfer extends UuidEntity {
     @Column(name = "notes", length = 500)
     private String notes;
 
+    // UC-48 buoc 10: lich su chuyen phong (BR-24)
     public VisitTransfer(UUID id, UUID visitId, UUID fromRoomId, UUID toRoomId, String reason, String notes,
                          int oldQueueNumber, int newQueueNumber, UUID transferredByAccountId, Instant transferredAt) {
         super(id);

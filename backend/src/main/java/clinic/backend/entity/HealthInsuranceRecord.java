@@ -13,6 +13,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Immutable;
 
+// UC-74: du lieu the cua cong BHYT mo phong (BR-13, BR-45, BR-50)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity

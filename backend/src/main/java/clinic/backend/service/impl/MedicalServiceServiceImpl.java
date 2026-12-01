@@ -69,6 +69,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-20 -> UC-25: quan ly dich vu va gia (BR-08 -> BR-10, BR-76 -> BR-78, BR-116, BR-117, BR-132, BR-137)
 @Service
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN') and !hasAuthority('PASSWORD_CHANGE_REQUIRED')")
@@ -96,6 +97,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // UC-21 buoc 2-3: chi tiet dich vu (BR-132)
     @Override
     @Transactional(readOnly = true)
     public MedicalServiceDetailResponse getService(UUID serviceId) {
@@ -104,6 +106,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         return toDetail(medicalService);
     }
 
+    // UC-21 buoc 2-3: du lieu chi tiet dich vu (BR-08, BR-132)
     private MedicalServiceDetailResponse toDetail(MedicalService medicalService) {
         Department department = medicalService.getDepartmentId() == null
                 ? null
@@ -123,6 +126,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
                 labParametersOf(medicalService));
     }
 
+    // UC-22 buoc 2-4: nhom dich vu, khoa, chi so de chon (BR-46, BR-135)
     @Override
     @Transactional(readOnly = true)
     public MedicalServiceFormOptionsResponse getFormOptions() {
@@ -148,6 +152,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
                         .toList());
     }
 
+    // UC-22 buoc 7-8: tao dich vu CLS (BR-08, BR-76 -> BR-78, BR-117, BR-132, BR-135, BR-137)
     @Override
     @Transactional
     public CreatedMedicalServiceResponse createService(
@@ -193,6 +198,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         return new CreatedMedicalServiceResponse(medicalService.getId());
     }
 
+    // UC-23 buoc 5-6: sua ten, mo ta dich vu (BR-77, BR-119)
     @Override
     @Transactional
     public MedicalServiceDetailResponse updateService(
@@ -230,6 +236,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         return toDetail(medicalService);
     }
 
+    // UC-24 buoc 5-8: cap nhat gia (BR-08, BR-09, BR-78, BR-119)
     @Override
     @Transactional
     public MedicalServiceDetailResponse updatePrices(UUID serviceId, UpdateMedicalServicePriceRequest request) {
@@ -250,6 +257,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         return toDetail(medicalService);
     }
 
+    // UC-25 buoc 2-3: kiem tra truoc khi ngung dich vu (BR-10, BR-116)
     @Override
     @Transactional(readOnly = true)
     public MedicalServiceStatusCheckResponse checkDeactivation(UUID serviceId) {
@@ -259,6 +267,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         return new MedicalServiceStatusCheckResponse(medicalService.getStatus(), ActivationStatus.INACTIVE, 0);
     }
 
+    // UC-25 (AF-01): kiem tra truoc khi kich hoat (BR-117)
     @Override
     @Transactional(readOnly = true)
     public MedicalServiceStatusCheckResponse checkActivation(UUID serviceId) {
@@ -268,6 +277,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
                 medicalService.getStatus(), ActivationStatus.ACTIVE, 0);
     }
 
+    // UC-25 buoc 5-6 (AF-01): ngung / kich hoat dich vu (BR-10, BR-116, BR-117, BR-119)
     @Override
     @Transactional
     public MedicalServiceDetailResponse updateStatus(UUID serviceId, UpdateMedicalServiceStatusRequest request) {
@@ -298,6 +308,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         return toDetail(medicalService);
     }
 
+    // UC-20 buoc 2-4: danh sach dich vu va gia (BR-02, BR-08, BR-110)
     @Override
     @Transactional(readOnly = true)
     public PageResponse<MedicalServiceSummaryResponse> listServices(
@@ -334,15 +345,18 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
                 result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages()));
     }
 
+    // UC-20 buoc 3: tim khong phan biet hoa thuong, dau (BR-110)
     private static Expression<String> searchable(CriteriaBuilder cb, Expression<String> value) {
         return cb.lower(cb.function("unaccent", String.class, value));
     }
 
+    // UC-20 buoc 3: % va _ la ky tu thuong (BR-110)
     // The keyword is matched literally: % and _ typed by the Admin are not wildcards.
     private static String escapeLike(String keyword) {
         return keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
+    // UC-20 buoc 3-4: dieu kien loc (BR-110)
     private Specification<MedicalService> specification(
             String keyword, MedicalServiceType type, UUID serviceGroupId, UUID departmentId,
             ActivationStatus status) {
@@ -371,6 +385,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         };
     }
 
+    // UC-22 buoc 3-4: loai, nhom dich vu, khoa khop nhau (BR-137)
     private void validateAssignment(CreateMedicalServiceRequest request) {
         if (request.type() == MedicalServiceType.EXAMINATION) {
             if (request.departmentId() != null || request.serviceGroupId() != null) {
@@ -399,11 +414,13 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         }
     }
 
+    // UC-21 (EF-02), UC-25: dich vu khong ton tai thi bao loi (MSG39)
     private MedicalService findService(UUID serviceId) {
         return serviceRepository.findById(serviceId)
                 .orElseThrow(() -> new AppException(ErrorCode.SERVICE_NOT_FOUND));
     }
 
+    // UC-25 buoc 2-3 (EF-01, EF-02): khong ngung dich vu kham / con chi dinh chua xong (BR-10, BR-116, MSG52, MSG55)
     /** UC-25 steps 2-3: the examination service is never deactivated, nor a service with unfinished orders. */
     private void validateDeactivation(MedicalService medicalService) {
         if (medicalService.getType() == MedicalServiceType.EXAMINATION) {
@@ -417,6 +434,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         }
     }
 
+    // UC-25 (AF-01, EF-03): nhom dich vu phai co phong hoat dong (BR-117, MSG73)
     private void validateActivation(MedicalService medicalService) {
         if (medicalService.getType() == MedicalServiceType.EXAMINATION) {
             if (serviceRepository.existsByTypeAndStatusAndIdNot(
@@ -431,10 +449,12 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         }
     }
 
+    // UC-22: loi loai / nhom / khoa
     private AppException invalidAssignment(String reason) {
         return new AppException(ErrorCode.SERVICE_ASSIGNMENT_INVALID, Map.of("assignment", reason));
     }
 
+    // UC-22 buoc 7: chi so xet nghiem bat buoc, khong trung (BR-132, BR-135)
     private List<LabParameterSelectionRequest> validateLabParameters(CreateMedicalServiceRequest request) {
         List<LabParameterSelectionRequest> selections = request.labParameters() == null
                 ? List.of()
@@ -469,6 +489,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
                 .toList();
     }
 
+    // UC-22 buoc 8: luu chi so theo thu tu hien thi (BR-132, BR-135)
     private void saveLabParameterMappings(
             MedicalService medicalService,
             List<LabParameterSelectionRequest> selections,
@@ -484,6 +505,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         serviceLabParameterRepository.saveAllAndFlush(mappings);
     }
 
+    // UC-21 buoc 3: chi so cua dich vu xet nghiem (BR-132, BR-133)
     private List<ServiceLabParameterResponse> labParametersOf(MedicalService medicalService) {
         if (medicalService.getType() != MedicalServiceType.LAB) {
             return List.of();
@@ -512,6 +534,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
                 .toList();
     }
 
+    // UC-21 buoc 3: 1 chi so cua dich vu (BR-132)
     private ServiceLabParameterResponse toServiceLabParameter(
             ServiceLabParameter mapping, LabParameter parameter, List<LabReferenceRange> ranges) {
         if (parameter == null) {
@@ -523,6 +546,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
                 ranges.stream().map(this::toReferenceRangeResponse).toList());
     }
 
+    // UC-22 buoc 5: 1 chi so de chon (BR-135)
     private LabParameterOptionResponse toLabParameterOption(
             LabParameter parameter, List<LabReferenceRange> ranges) {
         return new LabParameterOptionResponse(
@@ -531,11 +555,13 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
                 ranges.stream().map(this::toReferenceRangeResponse).toList());
     }
 
+    // UC-21, UC-22: khoang tham chieu con hieu luc hom nay (BR-133, BR-136)
     // A revised range ends yesterday and its replacement starts today; only the one in force is shown.
     private boolean isCurrentToday(LabReferenceRange range) {
         return range.isCurrentOn(clock.instant().atZone(CLINIC_ZONE).toLocalDate());
     }
 
+    // UC-21 buoc 3: khoang tham chieu (BR-133, BR-136)
     private LabReferenceRangeResponse toReferenceRangeResponse(LabReferenceRange range) {
         String displayText = range.getReferenceText();
         if (displayText == null) {
@@ -556,6 +582,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
                 range.getEffectiveTo(), range.getSource(), range.isActive(), range.getVersion(), displayText);
     }
 
+    // UC-22: gia tri de ghi log (BR-42)
     private Map<String, Object> serviceValues(
             MedicalService service, List<LabParameterSelectionRequest> selections) {
         Map<String, Object> values = new LinkedHashMap<>();
@@ -572,6 +599,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         return values;
     }
 
+    // UC-23: cac truong da doi de ghi log (BR-42)
     private Map<String, Object> changedInformation(
             MedicalService service, String name, String description, boolean oldValues) {
         Map<String, Object> values = new LinkedHashMap<>();
@@ -584,14 +612,17 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         return values;
     }
 
+    // UC-22, UC-23: rong thanh null (BR-77)
     private String normalizeOptional(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
+    // UC-24 (AF-02): gia khong doi
     private boolean pricesEqual(BigDecimal first, BigDecimal second) {
         return first == null ? second == null : second != null && first.compareTo(second) == 0;
     }
 
+    // UC-20 (AF-02): kiem tra so trang
     private void validatePage(int page, int size) {
         if (page < 0 || (size != 10 && size != 20 && size != 50)) {
             throw new AppException(ErrorCode.REQUEST_PARAMETER_INVALID,
@@ -599,6 +630,7 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         }
     }
 
+    // UC-20: cot duoc phep sap xep
     private String sortProperty(String requested) {
         return switch (requested == null ? "code" : requested) {
             case "code" -> "code";
@@ -611,10 +643,12 @@ public class MedicalServiceServiceImpl implements MedicalServiceService {
         };
     }
 
+    // UC-20, UC-21: ten khoa
     private String nameOf(Department department) {
         return department == null ? null : department.getDepartmentName();
     }
 
+    // UC-20, UC-21: ten nhom dich vu
     private String nameOf(ServiceGroup group) {
         return group == null ? null : group.getServiceGroupName();
     }

@@ -86,6 +86,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-63 -> UC-68: hang cho va ket qua CLS cua KTV (BR-14, BR-18 -> BR-21, BR-26, BR-29)
 @Service
 @RequiredArgsConstructor
 public class TechnicianQueueServiceImpl implements TechnicianQueueService {
@@ -95,6 +96,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
     static final Set<String> PENDING_RESULT_STATUSES = Set.of("ALL", "PENDING", "DRAFT");
     static final int MAX_SEARCH_LENGTH = 100;
 
+    // UC-63 (AF-01), UC-64 (AF-01): kiem tra bo loc (BR-110)
     static void validateFilters(String search, String status, Set<String> allowedStatuses) {
         Map<String, String> errors = new java.util.LinkedHashMap<>();
         if (search != null && search.strip().length() > MAX_SEARCH_LENGTH) {
@@ -131,6 +133,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
     private final AuditLogService auditLogService;
     private final Clock clock;
 
+    // UC-63 buoc 1, UC-64 buoc 1: phong CLS cua KTV va quyen thao tac (BR-05, BR-19, BR-55)
     // Lấy danh sách phòng cận lâm sàng kèm thông tin KTV trực ca và quyền thao tác (canManage)
     /**
      * Lấy danh sách các phòng cận lâm sàng (XN, CĐHA, TDCN...) mà KTV phụ trách hoặc có quyền trực.
@@ -304,6 +307,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                 .toList();
     }
 
+    // UC-63 buoc 2-6: hang cho CLS cua phong (BR-14, BR-18, BR-26)
     /**
      * Tải danh sách hàng đợi chỉ định CLS theo phòng máy (kèm chi tiết lâm sàng đầy đủ).
      * Phục vụ màn hình Danh sách chờ & Phân loại của KTV.
@@ -314,6 +318,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return getQueue(roomId, search, status, doctorRoom, currentUserId, true);
     }
 
+    // UC-63 buoc 2-6: hang cho rut gon (BR-14, BR-18)
     /**
      * Tải tóm tắt danh sách hàng đợi (rút gọn chi tiết lâm sàng) để tối ưu hiệu năng cho dashboard tổng quan.
      */
@@ -324,6 +329,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return getQueue(roomId, search, status, doctorRoom, currentUserId, false);
     }
 
+    // UC-63, UC-64: hang cho + cho nhap ket qua cho dashboard (BR-19)
     /**
      * Tải đồng thời cả 2 danh sách: Hàng đợi chờ tiếp nhận (WAITING) và Danh sách chờ nhập kết quả (PENDING_RESULT)
      * trong một lần gọi API duy nhất để phục vụ trang Dashboard của KTV, tránh gọi nhiều API rời rạc.
@@ -353,6 +359,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                 pendingResponse(pending, data, access, roomId, null, null, null, true));
     }
 
+    // UC-63, UC-64: du lieu hien thi nap truoc theo lo
     /**
      * DTO nội bộ chứa dữ liệu hiển thị nạp trước theo lô (batch loading)
      * giúp loại bỏ hoàn toàn vấn đề N+1 query khi hiển thị danh sách hàng đợi.
@@ -360,6 +367,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
     private record DisplayData(Map<UUID, MedicalService> services, Map<UUID, MedicalRecord> records,
                                Map<UUID, Visit> visits, Map<UUID, Patient> patients, Map<UUID, StaffAccount> doctors) {}
 
+    // UC-63, UC-64: nap truoc dich vu, luot kham, benh nhan
     /**
      * Nạp trước toàn bộ Service, MedicalRecord, Visit, Patient, Bác sĩ chỉ định cho danh sách chi tiết y lệnh.
      * Gom tất cả các ID liên quan và chỉ thực hiện 5 câu truy vấn findAllById duy nhất.
@@ -391,6 +399,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return new DisplayData(serviceMap, recordMap, visitMap, patientMap, doctorMap);
     }
 
+    // UC-63 buoc 2-6: tai hang cho theo bo loc (BR-18, BR-19)
     /**
      * Hàm điều phối xử lý truy vấn hàng đợi nội bộ:
      * - Kiểm tra tính hợp lệ của tham số tìm kiếm, lọc trạng thái.
@@ -428,6 +437,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                 false, includeClinicalDetails, hasWorkOutsideQueue);
     }
 
+    // UC-63 buoc 2-6: so lieu va danh sach da sap xep (BR-14, BR-18, BR-21)
     /**
      * Chuyển đổi danh sách thực thể ParaclinicalOrderDetail thành TechnicianQueueResponse:
      * - Tính toán 4 chỉ số thống kê (Stats): Tổng BN, Đang chờ vào phòng, Ưu tiên, Đã bỏ qua
@@ -601,6 +611,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                 hasWorkOutsideQueue || details.stream().anyMatch(access::hasOwnWork));
     }
 
+    // UC-64 buoc 2-3: dich vu cho nhap ket qua (BR-19, BR-29)
     /**
      * Tải danh sách các ca CLS đã thực hiện xong kỹ thuật, đang chờ KTV nhập kết quả hoặc kết luận (PENDING_RESULT)
      * Phục vụ màn hình "Nhập kết quả & Quản lý kết luận CLS" (tab Chờ nhập kết quả).
@@ -629,6 +640,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return pendingResponse(details, loadDisplayData(details), access, targetRoomId, search, status, doctorRoom, false);
     }
 
+    // UC-64 buoc 2-3: so lieu va danh sach cho nhap ket qua (BR-14)
     /**
      * Chuyển đổi và tính toán số liệu thống kê cho danh sách chờ nhập kết quả:
      * - Thống kê 4 thẻ: Tổng chờ nhập, Chưa nhập, Đang lưu nháp, Quá hạn chờ (> 30 phút).
@@ -796,6 +808,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
 
     static final int MAX_COMPLETED_PAGE_SIZE = 100;
 
+    // UC-67, UC-68: ket qua da gui cua phong (BR-29, BR-110)
     /**
      * Tải danh sách kết quả CLS đã hoàn thành (COMPLETED) của phòng máy (UC-67, UC-68).
      * Phục vụ tab "Đã hoàn thành" trên màn hình Nhập kết quả.
@@ -934,6 +947,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return new TechnicianCompletedResultResponse(results, performers, doctorRooms);
     }
 
+    // UC-67, UC-68: KTV thuoc phong nay (BR-19)
     /**
      * Kiểm tra xem nhân viên có thuộc phòng máy cận lâm sàng này hay không:
      * - Phải có Role TECHNICIAN.
@@ -949,6 +963,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return access.isTechnician() && (access.canManageRoom(roomId) || access.canObserveRoom(roomId));
     }
 
+    // UC-67, UC-68: kiem tra bo loc (BR-110, BR-111)
     private static void validateCompletedFilters(String search, LocalDate from, LocalDate to, int page, int size) {
         Map<String, String> errors = new LinkedHashMap<>();
         if (search != null && search.strip().length() > MAX_SEARCH_LENGTH) {
@@ -968,6 +983,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         }
     }
 
+    // UC-67, UC-68: tim trong ket qua da gui (BR-110)
     private static boolean matchesCompletedSearch(TechnicianCompletedItemResponse item, String query) {
         return java.util.stream.Stream.of(item.patientId(), item.orderCode(), item.patientName(), item.cccd(),
                         item.insuranceNumber(), item.serviceName())
@@ -975,12 +991,14 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                 .anyMatch(value -> foldSearch(value).contains(query));
     }
 
+    // UC-63 -> UC-68: bo dau, chu thuong de tim (BR-110)
     // chu thuong + bo dau tieng Viet: "Nguyễn Đức" -> "nguyen duc"
     static String foldSearch(String text) {
         String lower = text.toLowerCase(Locale.ROOT).replace('đ', 'd');
         return Normalizer.normalize(lower, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
     }
 
+    // UC-63, UC-64 buoc 4: chi tiet 1 chi dinh (BR-19, BR-120)
     /**
      * Lấy thông tin chi tiết đầy đủ của một y lệnh CLS (UC-64 / BR-64):
      * Kèm theo chẩn đoán sơ bộ của bác sĩ khám, tiền sử bệnh án, các dịch vụ cùng đợt chỉ định,
@@ -998,6 +1016,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return queueDetail(detail, access);
     }
 
+    // UC-63 -> UC-66: du lieu chi tiet chi dinh
     private TechnicianQueueItemResponse queueDetail(ParaclinicalOrderDetail detail, QueueAccess access) {
         LocalDate today = LocalDate.now(clock.withZone(CLINIC_ZONE));
         MedicalService service = medicalServiceRepository.findById(detail.getServiceId()).orElse(null);
@@ -1038,6 +1057,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         );
     }
 
+    // UC-65 buoc 1-3: xac nhan co mat, cap so thu tu (BR-18, BR-26)
     /**
      * Xác nhận bệnh nhân có mặt tại phòng thực hiện CLS (Check-in) (UC-65 / BR-65-01):
      * - Kiểm tra y lệnh đã thanh toán (không ở trạng thái PENDING_PAYMENT) và đang ở trạng thái WAITING.
@@ -1108,6 +1128,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return queueDetail(detail, access);
     }
 
+    // UC-65 buoc 5-6: tiep nhan benh nhan (BR-19, BR-20)
     /**
      * KTV bấm Tiếp nhận bệnh nhân vào thực hiện kỹ thuật (UC-65 / BR-65-02):
      * - Bắt buộc bệnh nhân phải đã check-in (có STT).
@@ -1164,6 +1185,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return queueDetail(detail, access);
     }
 
+    // UC-65 (AF-01): vang mat, chuyen danh sach bo qua (BR-20, BR-21)
     /**
      * Đánh dấu tạm bỏ qua bệnh nhân khi gọi tên nhưng vắng mặt (UC-65 / BR-65-03):
      * - Chuyển cờ isSkipped = true để tách bệnh nhân sang tab "Đã bỏ qua", không làm nghẽn hàng đợi chính.
@@ -1205,6 +1227,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return queueDetail(detail, access);
     }
 
+    // UC-46, UC-65: tiep nhan lai benh nhan da bo qua (BR-21)
     /**
      * Khôi phục bệnh nhân đã bị bỏ qua quay lại hàng đợi (UC-65 / BR-65-04):
      * - Khi bệnh nhân quay lại phòng máy, KTV bấm "Có mặt lại".
@@ -1384,16 +1407,19 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         }
     }
 
+    // UC-65 (EF-02): chi dinh phai dang cho
     private static void requireWaiting(ParaclinicalOrderDetail detail) {
         if (detail.getStatus() != ParaclinicalOrderDetailStatus.WAITING) {
             throw new AppException(ErrorCode.PARACLINICAL_ORDER_NOT_WAITING);
         }
     }
 
+    // UC-63 -> UC-66: quyen cua KTV dang dang nhap (BR-19)
     private QueueAccess queueAccess(UUID staffId) {
         return new QueueAccess(staffId, staffId == null ? null : staffAccountRepository.findById(staffId).orElse(null));
     }
 
+    // UC-63 -> UC-66: kiem tra quyen KTV tren phong va chi dinh (BR-19, BR-20, BR-55)
     /**
      * Lớp nội bộ chuyên trách kiểm tra ma trận phân quyền và phạm vi thao tác của KTV trên phòng máy (QueueAccess).
      * Đảm bảo chỉ KTV đúng ca trực hôm nay mới được phép tiếp nhận, đổi trạng thái hay sửa kết quả.
@@ -1409,15 +1435,18 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         private Set<UUID> assignedRoomIds;
         private Optional<UUID> fixedRoomId;
 
+        // UC-63 -> UC-66: kiem tra quyen KTV tren phong va chi dinh (BR-19, BR-20, BR-55)
         private QueueAccess(UUID staffId, StaffAccount staff) {
             this.staffId = staffId;
             this.role = staff == null ? null : staff.getRole();
         }
 
+        // UC-63 -> UC-66: dung vai tro KTV va dang hoat dong (BR-02)
         private boolean isTechnician() {
             return role == Role.TECHNICIAN;
         }
 
+        // UC-63 (AF-04), UC-65 (EF-04): KTV dang truc phong trong ca (BR-19, BR-55)
         private boolean canManageRoom(UUID roomId) {
             if (roomId == null || !isTechnician()) {
                 return false;
@@ -1436,6 +1465,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
             });
         }
 
+        // UC-63 (AF-04): ngoai ca van xem duoc phong minh (BR-19)
         private boolean canObserveRoom(UUID roomId) {
             if (!isTechnician() || roomId == null || canManageRoom(roomId)) {
                 return false;
@@ -1451,6 +1481,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
             return assignedRoomIds.contains(roomId);
         }
 
+        // UC-63 buoc 1: phong KTV duoc phan cong (BR-05)
         private Optional<UUID> fixedRoomId() {
             if (fixedRoomId == null) {
                 fixedRoomId = staffRoomAssignmentRepository.findByStaffAccountIdAndRemovedAtIsNull(staffId)
@@ -1459,11 +1490,13 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
             return fixedRoomId;
         }
 
+        // BR-55: gio ca cua ngay
         private DutyShiftConfigResponse shiftConfig(LocalDate date) {
             LocalDate monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
             return weeklyConfigs.computeIfAbsent(monday, dutyShiftConfigService::getConfigForDate);
         }
 
+        // BR-55: ca tai thoi diem
         private Optional<DutyShift> shiftAt(Instant time) {
             if (dutyShiftConfigService == null) {
                 return Optional.empty();
@@ -1472,12 +1505,14 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
             return DutyShiftConfigServiceImpl.shiftAt(shiftConfig(date), LocalTime.ofInstant(time, CLINIC_ZONE));
         }
 
+        // BR-55: lich truc cua phong trong ngay
         private List<DutySchedule> roomSchedules(UUID roomId, LocalDate date) {
             return schedules.computeIfAbsent(roomId, ignored -> new HashMap<>())
                     .computeIfAbsent(date, day -> dutyScheduleRepository
                             .findByRoomIdAndWorkDateBetweenOrderByWorkDateAscShiftAsc(roomId, day, day));
         }
 
+        // UC-65: quyen theo ca cua chi dinh (BR-19, BR-55)
         private Optional<Boolean> orderShiftPermission(ParaclinicalOrderDetail detail) {
             UUID assigned = detail.getAssignedTechnicianAccountId();
             if (assigned != null) {
@@ -1507,6 +1542,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                     .anyMatch(assignment -> staffId.equals(assignment.getStaffAccountId())));
         }
 
+        // UC-64, UC-66: viec KTV dang lam do (BR-19, BR-20)
         private boolean hasOwnWork(ParaclinicalOrderDetail detail) {
             return isTechnician() && (detail.awaitsResultFrom(staffId)
                     || ((detail.getStatus() == ParaclinicalOrderDetailStatus.WAITING
@@ -1514,6 +1550,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
                         && canReceive(detail)));
         }
 
+        // UC-65: KTV duoc nhan chi dinh nay (BR-19)
         private boolean canReceive(ParaclinicalOrderDetail detail) {
             if (detail.getNgaychidinh().isAfter(now) || !canManageRoom(detail.getRoomId())) {
                 return false;
@@ -1521,6 +1558,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
             return isFromEarlierShift(detail.getNgaychidinh()) || orderShiftPermission(detail).orElse(true);
         }
 
+        // UC-65: chi dinh tu ca truoc (BR-55)
         private boolean isFromEarlierShift(Instant orderedAt) {
             LocalDate today = LocalDate.ofInstant(now, CLINIC_ZONE);
             LocalDate orderedDate = LocalDate.ofInstant(orderedAt, CLINIC_ZONE);
@@ -1540,6 +1578,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
             return orderTime.isBefore(afternoonStart);
         }
 
+        // UC-63, UC-64: KTV duoc xem chi dinh nay (BR-19, BR-120)
         private boolean canView(ParaclinicalOrderDetail detail) {
             if (!isTechnician()) {
                 return false;
@@ -1555,15 +1594,18 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
             return canManageRoom(detail.getRoomId()) || canObserveRoom(detail.getRoomId());
         }
 
+        // UC-63: hien o hang cho dashboard
         private boolean canShowWaitingOnDashboard(ParaclinicalOrderDetail detail) {
             return detail.getStatus() == ParaclinicalOrderDetailStatus.WAITING
                     && (canManage(detail) || canObserveRoom(detail.getRoomId()));
         }
 
+        // UC-64: hien o danh sach cho nhap ket qua
         private boolean canShowPendingResultOnDashboard(ParaclinicalOrderDetail detail) {
             return isTechnician() && (detail.awaitsResultFrom(staffId) || canObserveRoom(detail.getRoomId()));
         }
 
+        // UC-65, UC-66: KTV duoc thao tac chi dinh nay (BR-19, BR-20)
         private boolean canManage(ParaclinicalOrderDetail detail) {
             if (!isTechnician()) {
                 return false;
@@ -1580,6 +1622,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
             };
         }
 
+        // UC-65 (EF-04), UC-66: khong co quyen thi bao loi (BR-19)
         private void verify(ParaclinicalOrderDetail detail) {
             if (!canManage(detail)) {
                 String message = canManageRoom(detail.getRoomId())
@@ -1590,6 +1633,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         }
     }
 
+    // UC-63 buoc 5: 1 dong hang cho CLS
     /**
      * Ánh xạ thực thể chỉ định CLS và các bảng liên quan trong bộ nhớ (RAM) thành DTO TechnicianQueueItemResponse:
      * - Ghép thông tin bệnh nhân (tuổi, giới tính, CCCD, BHYT).
@@ -1768,6 +1812,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         );
     }
 
+    // UC-63, UC-64: gom dich vu theo benh nhan + phieu
     // Gom nhóm theo bệnh nhân + mã phiếu gốc để thống kê đúng số lượt/bệnh nhân
     private static String groupKeyOf(String patientId, String orderCode, UUID fallbackId) {
         String baseOrderCode = orderCode == null ? "" : orderCode.replaceFirst("-\\d+$", "");
@@ -1777,6 +1822,7 @@ public class TechnicianQueueServiceImpl implements TechnicianQueueService {
         return fallbackId != null ? fallbackId.toString() : baseOrderCode;
     }
 
+    // UC-63 -> UC-66: ten nhan vien kem hoc ham
     // Ghép học hàm/học vị với họ tên nhân viên để hiển thị chuẩn định dạng
     private static String staffDisplayName(String academicTitle, String fullName) {
         return academicTitle == null || academicTitle.isBlank()

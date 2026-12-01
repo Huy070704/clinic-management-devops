@@ -62,6 +62,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-56: ket luan kham (BR-30, BR-31, BR-51, BR-106)
 /**
  * UC-56 Conclude Examination, stored in {@code conclusions} and {@code conclusion_secondary_diagnoses}.
  *
@@ -92,6 +93,7 @@ public class ConclusionServiceImpl implements ConclusionService {
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // UC-56 buoc 2-3: mo tab ket luan (BR-19, BR-32)
     @Override
     @Transactional
     public ConclusionResponse get(StaffPrincipal principal, UUID visitId) {
@@ -105,6 +107,7 @@ public class ConclusionServiceImpl implements ConclusionService {
         return toResponse(context, conclusion);
     }
 
+    // UC-56 buoc 5-8: luu ket luan (BR-31, BR-47, BR-51, BR-106, BR-119)
     @Override
     @Transactional
     public ConclusionResponse save(StaffPrincipal principal, UUID visitId, SaveConclusionRequest request) {
@@ -154,6 +157,7 @@ public class ConclusionServiceImpl implements ConclusionService {
         return toResponse(context, saved);
     }
 
+    // UC-56 buoc 6: dung 1 ma benh chinh duoc phep (BR-31, BR-46, BR-51, MSG64, MSG65)
     /** BR-31, BR-46, BR-51: one main code, usable today, detailed, fit for the patient and allowed as main. */
     private Icd10 mainDiagnosis(SaveConclusionRequest request, Patient patient, LocalDate day) {
         String code = normalize(request.mainIcd10Code());
@@ -172,6 +176,7 @@ public class ConclusionServiceImpl implements ConclusionService {
         return main;
     }
 
+    // UC-56 buoc 6 (EF-06): toi da 12 benh kem, khac benh chinh, bo trung (BR-31, BR-106, MSG112)
     private List<Icd10> secondaryDiagnoses(List<String> codes, Icd10 main, Patient patient, LocalDate day) {
         if (codes == null || codes.isEmpty()) {
             return List.of();
@@ -195,6 +200,7 @@ public class ConclusionServiceImpl implements ConclusionService {
         return result;
     }
 
+    // UC-56 (EF-04): ma con hieu luc, chi tiet nhat, dung gioi tinh (BR-51, BR-106)
     /** Same checks as the preliminary diagnosis (UC-47): usable today, most detailed level, fits the sex. */
     private Icd10 resolveIcd10(String code, Patient patient, LocalDate day) {
         Icd10 icd10 = icd10Repository.findById(code.toUpperCase(Locale.ROOT))
@@ -209,10 +215,12 @@ public class ConclusionServiceImpl implements ConclusionService {
         return icd10;
     }
 
+    // UC-56: don thuoc da duoc chap nhan thi khoa chan doan (BR-47, MSG109)
     private boolean diagnosesLocked(MedicalRecord record) {
         return prescriptionRepository.existsByMedicalRecordIdAndLienthongStatusIn(record.getId(), DIAGNOSES_LOCKED);
     }
 
+    // UC-56: chan doan co bi doi khong (BR-47)
     private static boolean diagnosesChanged(Conclusion conclusion, Icd10 main, List<Icd10> secondary) {
         List<String> saved = conclusion.getSecondaryDiagnoses().stream()
                 .sorted(Comparator.comparingInt(ConclusionSecondaryDiagnosis::getThuTu))
@@ -222,6 +230,7 @@ public class ConclusionServiceImpl implements ConclusionService {
                 || !saved.equals(secondary.stream().map(Icd10::getMaicd).toList());
     }
 
+    // UC-56 buoc 3: du lieu tab ket luan
     private ConclusionResponse toResponse(Context context, Conclusion conclusion) {
         ClinicalExamination examination = examinationRepository.findByMedicalRecordId(context.record().getId())
                 .orElse(null);
@@ -250,6 +259,7 @@ public class ConclusionServiceImpl implements ConclusionService {
                 conclusion.getTomtat(), conclusion.getGhichu(), locked, doctorName, conclusion.getConcludedAt());
     }
 
+    // UC-56 buoc 7: gia tri de ghi log (BR-42)
     private static Map<String, Object> auditValues(Conclusion conclusion) {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("diagnosis", conclusion.getChandoan());
@@ -266,6 +276,7 @@ public class ConclusionServiceImpl implements ConclusionService {
         return values;
     }
 
+    // UC-56 buoc 6 (EF-05): truong bat buoc khong duoc trong (BR-106, MSG02)
     /** Trimmed text with no length limit (the columns are TEXT); MSG02 when a required one is empty. */
     private static String text(String value, String field, boolean required) {
         String normalized = normalize(value);
@@ -275,10 +286,12 @@ public class ConclusionServiceImpl implements ConclusionService {
         return normalized;
     }
 
+    // UC-56 (EF-05): loi du lieu ket luan (BR-106)
     private static AppException invalid(String field, String reason) {
         return new AppException(ErrorCode.CONCLUSION_INVALID, Map.of("field", field, "reason", reason));
     }
 
+    // UC-56: bo khoang trang, rong thanh null (BR-106)
     private static String normalize(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }

@@ -12,6 +12,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-85 (AF-01): gio ca theo tuan (BR-55)
 /**
  * Cấu hình khung giờ ca trực (Ca Sáng & Ca Chiều) theo từng tuần, lưu bền vững trong PostgreSQL.
  */
@@ -39,6 +40,7 @@ public class DutyShiftConfig extends VersionedEntity {
     @Column(name = "updated_by_account_id")
     private UUID updatedByAccountId;
 
+    // UC-85 (AF-01): gio ca theo tuan (BR-55)
     public DutyShiftConfig(
             UUID id,
             Instant createdAt,
@@ -58,6 +60,7 @@ public class DutyShiftConfig extends VersionedEntity {
         this.updatedByAccountId = updatedByAccountId;
     }
 
+    // UC-85 (AF-01): doi gio ca (BR-55)
     public void update(
             String morningStartTime,
             String morningEndTime,

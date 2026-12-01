@@ -5,6 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
+// UC-40, UC-61: so ngay lam viec con dung lich hen (BR-124)
 /**
  * BR-124: a follow-up appointment can be linked to a visit from its date up to {@code validityWorkingDays} working
  * days after it (Saturday and Sunday are not counted; public holidays are not excluded automatically).

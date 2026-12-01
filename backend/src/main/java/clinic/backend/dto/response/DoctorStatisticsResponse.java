@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+// UC-28, UC-33: response thong ke bac si (BR-125)
 /**
  * UC-28 View Doctor Statistics. A visit counts for the Doctor who examined it (the Doctor who started the
  * examination; after a room transfer, the Doctor of the new room). Visits are counted by queue date. Visits no Doctor
@@ -16,6 +17,7 @@ public record DoctorStatisticsResponse(
         long visitsWithoutDoctor,
         List<DoctorRow> doctors) {
 
+    // UC-28, UC-33: 1 bac si (BR-125)
     /**
      * One Doctor; every Active Doctor is listed, with zeros when they examined nobody in the period.
      * {@code completed + inProgress + abandoned + cancelled = visits}.

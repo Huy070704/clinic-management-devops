@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+// BR-01: tac vu xoa phien dang nhap da ket thuc
 /**
  * Daily cleanup of ended login sessions (docs/security.md, Cleanup).
  */
@@ -16,6 +17,7 @@ public class RefreshTokenCleanupJob {
 
     private final RefreshTokenService refreshTokenService;
 
+    // BR-01: chay hang ngay
     @Scheduled(cron = "${clinic.security.session.cleanup-cron:0 30 3 * * *}")
     public void deleteEndedSessions() {
         int deleted = refreshTokenService.deleteEndedSessions();

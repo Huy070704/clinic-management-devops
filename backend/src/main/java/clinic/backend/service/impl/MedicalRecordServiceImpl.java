@@ -41,6 +41,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-51, UC-52: xem ho so benh an (BR-35, BR-42, BR-120)
 /**
  * UC-51 View List Medical Record, UC-52 View Medical Record Detail (docs/uc-51-52-medical-record-view.md). Every
  * read writes one {@code VIEW_RECORD} audit row in the same transaction (BR-51-07); the reads are not
@@ -71,6 +72,7 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
     private final AuditLogService auditLogService;
     private final Clock clock;
 
+    // UC-51 buoc 3-5: tim benh nhan co ho so (BR-35, BR-110)
     @Override
     @Transactional
     public PageResponse<MedicalRecordPatientItemResponse> searchPatients(
@@ -134,6 +136,7 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
                 new PageResponse.PageMetadata(page, size, rows.getTotalElements(), rows.getTotalPages()));
     }
 
+    // UC-51 buoc 6-7: lich su cac luot kham cua benh nhan (BR-35, BR-42)
     @Override
     @Transactional
     public PatientVisitHistoryResponse getPatientVisits(UUID patientId, UUID actorAccountId) {
@@ -170,6 +173,7 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
                 visits);
     }
 
+    // UC-52 buoc 1: xem ho so theo ma ho so (BR-35, BR-42)
     @Override
     @Transactional
     public MedicalRecordDetailResponse getMedicalRecordDetail(UUID id, UUID actorAccountId) {
@@ -178,6 +182,7 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
         return openDetail(header, actorAccountId, "RECORD_ID");
     }
 
+    // UC-52 buoc 1: xem ho so theo luot kham (BR-35, BR-42)
     @Override
     @Transactional
     public MedicalRecordDetailResponse getMedicalRecordByVisitId(UUID visitId, UUID actorAccountId) {
@@ -186,6 +191,7 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
         return openDetail(header, actorAccountId, "VISIT_ID");
     }
 
+    // UC-52 buoc 5 (EF-02): tai anh ket qua (BR-29, BR-35, BR-42)
     @Override
     @Transactional
     public ResultFileResponse downloadResultFile(UUID medicalRecordId, UUID fileId, UUID actorAccountId) {
@@ -210,6 +216,7 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
         return new ResultFileResponse(resultFileName(imaging, image), image.getMimeType(), content);
     }
 
+    // UC-52 buoc 1: ghi log moi lan mo ho so (BR-42)
     /** BR-52-01 and BR-51-07: one audit row per opening, written before the record is returned. */
     private MedicalRecordDetailResponse openDetail(
             MedicalRecordRepository.DetailHeader header, UUID actorAccountId, String openedBy) {
@@ -220,6 +227,7 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
         return detailAssembler.assemble(header, actorAccountId);
     }
 
+    // UC-52 buoc 5: ten tep khong chua thong tin ca nhan (BR-120)
     /** BR-52-06: KQ-{số phiếu}-{thứ tự}.{đuôi}; the uploaded name may carry personal data, so it is never used. */
     private static String resultFileName(ImagingResult imaging, ImagingResultImage image) {
         String slip = imaging.getSophieu().replaceAll("[^A-Za-z0-9_-]", "_");
@@ -232,6 +240,7 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
         return "KQ-" + slip + "-" + order + "." + extension;
     }
 
+    // UC-51 buoc 4 (EF-01): tu khoa 2-100 ky tu (BR-110)
     /** BR-51-04: trimmed; empty means no keyword filter. */
     private static String normalizeKeyword(String keyword) {
         String search = trimToNull(keyword);
@@ -247,10 +256,12 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
         return search;
     }
 
+    // UC-51: rong thanh null
     private static String trimToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
+    // UC-51: tim khop 1 phan, % va _ la ky tu thuong (BR-110)
     /** Contains-match, lower-case; % and _ typed by the user are matched literally. */
     private static String likePattern(String value) {
         if (value == null) {
@@ -261,6 +272,7 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
         return "%" + escaped + "%";
     }
 
+    // UC-51 (EF-01): dieu kien tim khong hop le
     private static AppException invalid(String field, String reason) {
         return new AppException(ErrorCode.REQUEST_PARAMETER_INVALID, Map.of(field, reason));
     }

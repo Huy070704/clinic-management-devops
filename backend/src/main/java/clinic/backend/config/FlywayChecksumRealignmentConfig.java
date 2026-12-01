@@ -16,6 +16,7 @@ import org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+// Nhieu UC: cau hinh migration co so du lieu
 /**
  * Realigns the stored checksum of migrations that were edited after some databases had applied them, then migrates.
  *
@@ -31,6 +32,7 @@ public class FlywayChecksumRealignmentConfig {
 
     private static final Logger log = LoggerFactory.getLogger(FlywayChecksumRealignmentConfig.class);
 
+    // Nhieu UC: 1 migration can sua checksum
     /** A migration whose file changed after it was applied; {@code oldChecksum} is what the history still holds. */
     record ChecksumCorrection(String version, int oldChecksum, int newChecksum) {
     }
@@ -38,6 +40,7 @@ public class FlywayChecksumRealignmentConfig {
     static final List<ChecksumCorrection> CORRECTIONS = List.of(
             new ChecksumCorrection("57", 604395903, -1266406265));
 
+    // Nhieu UC: cach chay migration
     @Bean
     FlywayMigrationStrategy flywayMigrationStrategy() {
         return flyway -> {
@@ -46,6 +49,7 @@ public class FlywayChecksumRealignmentConfig {
         };
     }
 
+    // Nhieu UC: sua checksum da luu
     static void realignChecksums(Flyway flyway, List<ChecksumCorrection> corrections) {
         String table = historyTable(flyway);
         DataSource dataSource = flyway.getConfiguration().getDataSource();
@@ -69,16 +73,19 @@ public class FlywayChecksumRealignmentConfig {
         }
     }
 
+    // Nhieu UC: ten bang lich su migration
     private static String historyTable(Flyway flyway) {
         String table = quote(flyway.getConfiguration().getTable());
         String schema = flyway.getConfiguration().getDefaultSchema();
         return schema == null || schema.isBlank() ? table : quote(schema) + "." + table;
     }
 
+    // Nhieu UC: dat ten trong dau nhay
     private static String quote(String identifier) {
         return '"' + identifier.replace("\"", "\"\"") + '"';
     }
 
+    // Nhieu UC: bang da ton tai chua
     private static boolean tableExists(Connection connection, String table) throws SQLException {
         try (PreparedStatement query = connection.prepareStatement("SELECT to_regclass(?) IS NOT NULL")) {
             query.setString(1, table);

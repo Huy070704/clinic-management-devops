@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+// UC-01: response phien dang nhap (BR-01)
 /**
  * Body returned by login and refresh. The refresh token is sent only as an HttpOnly cookie.
  */
@@ -20,9 +21,11 @@ public record SessionResponse(
         boolean passwordChangeRequired,
         AccountSummaryResponse account) {
 
+    // UC-01: 1 dong tai khoan (BR-02)
     public record AccountSummaryResponse(UUID id, String username, String fullName, String role) {
     }
 
+    // BR-01: khong in token ra log
     /**
      * Prevents MVC debug/trace logging from exposing the bearer token.
      */

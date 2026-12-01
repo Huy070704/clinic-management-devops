@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
+// UC-40, UC-43, UC-44, UC-46: response luot kham (BR-17, BR-18)
 public record VisitResponse(
         UUID id,
         String sovaovien,

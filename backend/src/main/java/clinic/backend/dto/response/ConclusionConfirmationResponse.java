@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
+// UC-58: response ket qua dong ho so (BR-32)
 /**
  * UC-58 result: the visit is completed and its record closed and archived (MSG130).
  *

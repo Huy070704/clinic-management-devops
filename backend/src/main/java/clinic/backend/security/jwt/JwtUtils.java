@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Component;
 
+// UC-01: cap access token (BR-01)
 /**
  * Issues HS256 access tokens with the claims listed in docs/security.md. Incoming tokens are validated by
  * the OAuth2 resource server configured in {@code SecurityConfig}.
@@ -23,11 +24,13 @@ public class JwtUtils {
     private final JwtEncoder encoder;
     private final ClinicSecurityProperties.Jwt settings;
 
+    // UC-01: cap access token (BR-01)
     public JwtUtils(JwtEncoder encoder, ClinicSecurityProperties properties) {
         this.encoder = encoder;
         this.settings = properties.jwt();
     }
 
+    // UC-01 buoc 9: tao access token (BR-01, BR-02)
     public IssuedAccessToken generateAccessToken(StaffAccount account, UUID sessionId, Instant now) {
         Instant expiresAt = now.plus(settings.accessTokenTtl());
 
@@ -49,8 +52,10 @@ public class JwtUtils {
         return new IssuedAccessToken(value, expiresAt);
     }
 
+    // UC-01 buoc 9: token vua cap (BR-01)
     public record IssuedAccessToken(String value, Instant expiresAt) {
 
+        // BR-01: khong in token ra log
         @Override
         public String toString() {
             return "IssuedAccessToken[value=redacted, expiresAt=" + expiresAt + "]";

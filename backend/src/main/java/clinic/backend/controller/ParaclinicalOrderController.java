@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+// UC-49, UC-50, UC-54, UC-76: API chi dinh CLS (BR-10, BR-25, BR-41, BR-101)
 @RestController
 @RequestMapping("/api/v1/paraclinical-orders")
 @RequiredArgsConstructor
@@ -37,6 +38,7 @@ public class ParaclinicalOrderController {
     private final ParaclinicalOrderService paraclinicalOrderService;
     private final ParaclinicalOrderPrintService paraclinicalOrderPrintService;
 
+    // UC-49 buoc 5-8: xac nhan chi dinh, tao phieu chi dinh + phieu thu CLS (BR-09, BR-10, BR-19, BR-26, BR-27, BR-28)
     @PostMapping
     @PreAuthorize("hasRole('DOCTOR')")
     @Operation(summary = "UC-49 Tạo chỉ định cận lâm sàng")
@@ -48,6 +50,7 @@ public class ParaclinicalOrderController {
                 paraclinicalOrderService.createOrder(StaffPrincipal.from(jwt).accountId(), request));
     }
 
+    // UC-49, UC-54: cac phieu chi dinh cua luot kham
     @GetMapping
     @PreAuthorize("hasRole('DOCTOR')")
     @Operation(summary = "Danh sách chỉ định cận lâm sàng của một lượt khám")
@@ -59,6 +62,7 @@ public class ParaclinicalOrderController {
                 paraclinicalOrderService.listOrdersByVisit(StaffPrincipal.from(jwt).accountId(), visitId));
     }
 
+    // UC-49, UC-50: xem 1 phieu chi dinh
     @GetMapping("/{orderId}")
     @PreAuthorize("hasAnyRole('DOCTOR', 'CASHIER')")
     @Operation(summary = "Xem chi tiết chỉ định cận lâm sàng")
@@ -68,6 +72,7 @@ public class ParaclinicalOrderController {
         return ApiResponse.success(paraclinicalOrderService.getOrderById(orderId));
     }
 
+    // UC-50 buoc 2-5: kiem tra quyen va tao phieu in (BR-26, BR-28, BR-120)
     @PostMapping("/{orderId}/commands/prepare-print")
     @PreAuthorize("hasRole('DOCTOR')")
     @Operation(summary = "UC-50 In phiếu chỉ định cận lâm sàng")
@@ -79,6 +84,7 @@ public class ParaclinicalOrderController {
                 paraclinicalOrderPrintService.preparePrint(StaffPrincipal.from(jwt).accountId(), orderId));
     }
 
+    // UC-49 (huy dich vu benh nhan tu choi): chi huy khi chua thu tien / KTV chua tiep nhan (BR-25, BR-27, BR-41)
     @PostMapping("/details/{orderDetailId}/commands/cancel")
     @PreAuthorize("hasRole('DOCTOR')")
     @Operation(summary = "BR-25, BR-41 Hủy dịch vụ cận lâm sàng bệnh nhân từ chối")
@@ -91,6 +97,7 @@ public class ParaclinicalOrderController {
                 StaffPrincipal.from(jwt).accountId(), orderDetailId, request));
     }
 
+    // UC-49 buoc 2: dich vu CLS dang hoat dong kem gia va phong (BR-08, BR-10)
     @GetMapping("/services")
     @PreAuthorize("hasRole('DOCTOR')")
     @Operation(summary = "UC-49 Danh sách dịch vụ cận lâm sàng đang hoạt động")

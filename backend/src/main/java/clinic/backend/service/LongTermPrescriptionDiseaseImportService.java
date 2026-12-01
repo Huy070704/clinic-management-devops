@@ -4,6 +4,7 @@ import java.io.Reader;
 import java.time.LocalDate;
 import java.util.List;
 
+// BR-107: nap danh muc benh ke don tren 30 ngay
 /**
  * Loads the list of diseases whose medicines may be prescribed for more than 30 days (TT 26/2025/TT-BYT Phụ lục
  * VII) and expands each row's ICD-10 codes against the icd10 catalog, which must be loaded first. Run only by the
@@ -12,6 +13,7 @@ import java.util.List;
  */
 public interface LongTermPrescriptionDiseaseImportService {
 
+    // BR-107: nap Phu luc VII TT 26/2025
     /**
      * Adds new rows, updates changed ones and retires rows of the same document no longer in the list. Running the
      * same file again changes nothing.
@@ -23,6 +25,7 @@ public interface LongTermPrescriptionDiseaseImportService {
      */
     Result importList(Reader csv, LocalDate effectiveFrom, String source);
 
+    // BR-107: ket qua nap danh muc benh ke don tren 30 ngay
     /**
      * @param codes    ICD-10 codes linked to the rows after the import
      * @param warnings codes of the list that are not in the icd10 catalog; they are skipped
@@ -34,16 +37,19 @@ public interface LongTermPrescriptionDiseaseImportService {
         }
     }
 
+    // BR-107: tep danh muc khong hop le
     /** The file was rejected; {@link #errors()} lists the problems with their line numbers. */
     final class InvalidListException extends RuntimeException {
 
         private final List<String> errors;
 
+        // BR-107: tep danh muc khong hop le
         public InvalidListException(List<String> errors) {
             super("Invalid long-term prescription disease list: " + errors.size() + " error(s)");
             this.errors = List.copyOf(errors);
         }
 
+        // BR-107: danh sach dong sai
         public List<String> errors() {
             return errors;
         }

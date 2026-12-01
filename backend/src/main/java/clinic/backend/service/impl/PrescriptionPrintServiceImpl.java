@@ -31,6 +31,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-60: in don thuoc (BR-33, BR-52, BR-145)
 /**
  * UC-60 Print Prescription: the form of TT 26/2025 Phụ lục I (BR-59-13) for an accepted prescription, printed by the
  * Doctor of the visit once the record is closed (PO 23/11/2026), right after closing or later from the record (UC-52).
@@ -50,6 +51,7 @@ public class PrescriptionPrintServiceImpl implements PrescriptionPrintService {
     private final AuditLogService auditLogService;
     private final Clock clock;
 
+    // UC-60 buoc 2: xem truoc don thuoc (BR-145)
     @Override
     @Transactional(readOnly = true)
     public PrescriptionPrintResponse printPreview(StaffPrincipal principal, UUID prescriptionId) {
@@ -59,6 +61,7 @@ public class PrescriptionPrintServiceImpl implements PrescriptionPrintService {
         return form(context, prescription, prescription.getPrintedAt() != null, null, null);
     }
 
+    // UC-60 buoc 3-4: in don, lan sau la ban sao, ghi log (BR-42, BR-145)
     @Override
     @Transactional
     public PrescriptionPrintResponse preparePrint(StaffPrincipal principal, UUID prescriptionId) {
@@ -81,11 +84,13 @@ public class PrescriptionPrintServiceImpl implements PrescriptionPrintService {
         return form(context, prescription, reprint, now, displayName(context.doctor()));
     }
 
+    // UC-60: don thuoc phai ton tai
     private Prescription printablePrescription(UUID prescriptionId) {
         return prescriptionRepository.findById(prescriptionId)
                 .orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND));
     }
 
+    // UC-60 (EF-01): chi in don da duoc chap nhan (BR-47, BR-145, MSG90)
     /** UC-60 AF-01 (MSG135): only an accepted prescription is printed. */
     private static void requireAccepted(Prescription prescription) {
         if (!prescription.isPrintable()) {
@@ -94,6 +99,7 @@ public class PrescriptionPrintServiceImpl implements PrescriptionPrintService {
         }
     }
 
+    // UC-60 buoc 2: noi dung phieu in (BR-145)
     /**
      * BR-59-13: the data sent to the national system (diagnoses and follow-up date copied at send time, BR-59-08).
      * The form has no digital signature (out of scope, BR-47); the Doctor signs the paper by hand (TT 26 Phụ lục I).
@@ -120,6 +126,7 @@ public class PrescriptionPrintServiceImpl implements PrescriptionPrintService {
                         .orElse(null));
     }
 
+    // UC-60 (EF-02): thong tin co so tren phieu (BR-48)
     private PrescriptionPrintResponse.Facility facility() {
         ClinicFacility facility = clinicFacilityRepository.findCurrent()
                 .orElseThrow(() -> new AppException(ErrorCode.CLINIC_FACILITY_NOT_CONFIGURED));
@@ -127,6 +134,7 @@ public class PrescriptionPrintServiceImpl implements PrescriptionPrintService {
                 facility.getTenCskcb(), facility.getDiachi(), facility.getSodienthoai());
     }
 
+    // UC-60 buoc 2: thong tin nguoi benh (BR-141, BR-145)
     /** BR-59-07 and TT 26 Phụ lục I: the administrative data, read from the patient and visit. */
     private static PrescriptionPrintResponse.PatientInfo patient(Patient patient, Visit visit) {
         // Chú thích 8: the patient's phone, or the accompanying person's.
@@ -143,6 +151,7 @@ public class PrescriptionPrintServiceImpl implements PrescriptionPrintService {
                 visit.isInsuranceCovered() ? text(visit.getInsuranceSocialNumber()) : null);
     }
 
+    // UC-60 buoc 2: o gioi tinh (BR-85)
     /** The form has boxes for Nam and Nữ only; any other value leaves both empty. */
     private static String gender(short code) {
         return switch (code) {
@@ -152,6 +161,7 @@ public class PrescriptionPrintServiceImpl implements PrescriptionPrintService {
         };
     }
 
+    // UC-60 buoc 2: chan doan tren don (BR-31)
     private static List<Icd10OptionResponse> diagnoses(Prescription prescription) {
         return prescription.getDiagnoses().stream()
                 .sorted(Comparator.comparingInt(PrescriptionDiagnosis::getThuTu))
@@ -159,6 +169,7 @@ public class PrescriptionPrintServiceImpl implements PrescriptionPrintService {
                 .toList();
     }
 
+    // UC-60 buoc 2: cac dong thuoc (BR-145)
     private static List<PrescriptionPrintResponse.Line> lines(Prescription prescription) {
         return prescription.getDetails().stream()
                 .sorted(Comparator.comparing(PrescriptionDetail::getMachidinh))
@@ -170,12 +181,14 @@ public class PrescriptionPrintServiceImpl implements PrescriptionPrintService {
                 .toList();
     }
 
+    // UC-60 buoc 2: ten bac si kem hoc ham (BR-145)
     /** BR-59-13: the Doctor's academic title and name. */
     private static String displayName(StaffAccount account) {
         String title = text(account.getAcademicTitle());
         return title == null ? account.getFullName() : title + " " + account.getFullName();
     }
 
+    // UC-60: rong thanh null
     private static String text(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }

@@ -11,6 +11,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-22: chi so cua dich vu xet nghiem (BR-132, BR-135)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -40,6 +41,7 @@ public class ServiceLabParameter extends VersionedEntity {
     @Column(name = "is_active", nullable = false)
     private boolean active;
 
+    // UC-22: chi so cua dich vu xet nghiem (BR-132, BR-135)
     private ServiceLabParameter(
             UUID id, Instant now, UUID serviceId, UUID parameterId, int displayOrder) {
         super(id, now);
@@ -53,6 +55,7 @@ public class ServiceLabParameter extends VersionedEntity {
         this.active = true;
     }
 
+    // UC-22 buoc 8: gan chi so vao dich vu (BR-132, BR-135)
     public static ServiceLabParameter create(
             UUID id, Instant now, UUID serviceId, UUID parameterId, int displayOrder) {
         return new ServiceLabParameter(id, now, serviceId, parameterId, displayOrder);

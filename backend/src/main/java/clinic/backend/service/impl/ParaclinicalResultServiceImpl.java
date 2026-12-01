@@ -399,10 +399,12 @@ public class ParaclinicalResultServiceImpl implements ParaclinicalResultService 
     private record Context(ParaclinicalOrderDetail detail, ParaclinicalOrder order, MedicalService service,
                            ResultForm form, Optional<Visit> visit, Optional<Patient> patient) {
 
+        // UC-67: phieu xet nghiem hay CDHA / TDCN (BR-102, BR-103)
         boolean isLab() {
             return form == ResultForm.LAB;
         }
 
+        // UC-67: loai may theo phieu ket qua
         InstrumentResultType instrumentType() {
             return isLab() ? InstrumentResultType.LAB : InstrumentResultType.IMAGING;
         }

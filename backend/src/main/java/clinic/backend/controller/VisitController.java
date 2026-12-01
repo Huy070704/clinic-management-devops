@@ -45,6 +45,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import java.net.URI;
 
+// UC-40 -> UC-46, UC-48: API luot kham va hang cho (BR-14 -> BR-21, BR-24)
 @RestController
 @Validated
 @RequestMapping("/api/v1/visits")
@@ -56,6 +57,7 @@ public class VisitController {
     private final VisitTransferService visitTransferService;
     private final RoomQueueListService roomQueueListService;
 
+    // UC-40 buoc 11-14: dang ky luot kham (BR-11, BR-13 -> BR-18, BR-34, BR-53, BR-94 -> BR-96, BR-124)
     @PreAuthorize("hasRole('RECEPTIONIST')")
     @PostMapping
     @Operation(summary = "UC-40 Đăng ký lượt khám")
@@ -68,6 +70,7 @@ public class VisitController {
                 .body(ApiResponse.success(created));
     }
 
+    // UC-40 buoc 2: luot kham dang mo cua benh nhan (BR-17)
     @PreAuthorize("hasRole('RECEPTIONIST')")
     @GetMapping("/active")
     public ResponseEntity<ApiResponse<VisitResponse>> getActiveVisit(@RequestParam UUID patientId) {
@@ -77,6 +80,7 @@ public class VisitController {
                 : ResponseEntity.ok(ApiResponse.success(activeVisit));
     }
 
+    // UC-40 buoc 10: xem truoc phi kham (BR-08, BR-15, BR-27)
     @PreAuthorize("hasRole('RECEPTIONIST')")
     @GetMapping("/fee-preview")
     public ApiResponse<VisitFeePreviewResponse> previewFee(
@@ -87,6 +91,7 @@ public class VisitController {
                 visitService.previewFee(patientId, doituongbnLoai, mabhyt));
     }
 
+    // UC-42, UC-43: hang cho cua 1 phong (BR-18, BR-19)
     @PreAuthorize("hasAnyRole('DOCTOR', 'RECEPTIONIST')")
     @GetMapping("/queue")
     @Operation(summary = "UC-42, UC-43 Xem hàng đợi lượt khám")
@@ -97,6 +102,7 @@ public class VisitController {
         return ApiResponse.success(visitService.getRoomQueue(roomId, date));
     }
 
+    // UC-43 buoc 2-8, UC-45 buoc 2-5: hang cho cua bac si (BR-14, BR-15, BR-18, BR-19, BR-21, BR-55, BR-110)
     @PreAuthorize("hasRole('DOCTOR') and !hasAuthority('PASSWORD_CHANGE_REQUIRED')")
     @GetMapping("/doctor-queue")
     @Operation(summary = "UC-43 Xem danh sách bệnh nhân của phòng khám được phân công")
@@ -113,6 +119,7 @@ public class VisitController {
                 StaffPrincipal.from(jwt), tab, keyword, priority, visitType, interruptedStage, page, size));
     }
 
+    // UC-44 buoc 2-4: goi benh nhan vao kham (BR-19, BR-20, BR-42, BR-119)
     @PreAuthorize("hasRole('DOCTOR') and !hasAuthority('PASSWORD_CHANGE_REQUIRED')")
     @PostMapping("/{visitId}/start-examination")
     @Operation(summary = "UC-44 Gọi bệnh nhân vào khám")
@@ -123,6 +130,7 @@ public class VisitController {
         return ApiResponse.success(visitService.startExamination(StaffPrincipal.from(jwt), visitId));
     }
 
+    // UC-44 (AF-01): vang mat, chuyen danh sach bo qua (BR-20, BR-21, MSG54)
     @PreAuthorize("hasRole('DOCTOR') and !hasAuthority('PASSWORD_CHANGE_REQUIRED')")
     @PostMapping("/{visitId}/skip")
     @Operation(summary = "UC-44 Đánh dấu bệnh nhân vắng")
@@ -132,6 +140,7 @@ public class VisitController {
         return ApiResponse.success(visitService.skipVisit(StaffPrincipal.from(jwt), visitId));
     }
 
+    // UC-46 buoc 2-4: tiep nhan lai benh nhan da bo qua (BR-20, BR-21, BR-119)
     @PreAuthorize("hasRole('DOCTOR') and !hasAuthority('PASSWORD_CHANGE_REQUIRED')")
     @PostMapping("/{visitId}/accept-skipped")
     @Operation(summary = "UC-46 Tiếp nhận lại bệnh nhân vắng")
@@ -141,6 +150,7 @@ public class VisitController {
         return ApiResponse.success(visitService.acceptSkippedVisit(StaffPrincipal.from(jwt), visitId));
     }
 
+    // UC-48 buoc 3-5: phong co the chuyen den (BR-24, BR-55, BR-96)
     @PreAuthorize("hasRole('DOCTOR') and !hasAuthority('PASSWORD_CHANGE_REQUIRED')")
     @GetMapping("/{visitId}/transfer-rooms")
     @Operation(summary = "UC-48 Danh sách phòng khám có thể nhận bệnh nhân chuyển đến")
@@ -150,6 +160,7 @@ public class VisitController {
         return ApiResponse.success(visitTransferService.getTransferRooms(StaffPrincipal.from(jwt), visitId));
     }
 
+    // UC-48 buoc 8-11: chuyen phong, cap so moi (BR-18, BR-24, BR-97)
     @PreAuthorize("hasRole('DOCTOR') and !hasAuthority('PASSWORD_CHANGE_REQUIRED')")
     @PostMapping("/{visitId}/transfer")
     @Operation(summary = "UC-48 Chuyển bệnh nhân sang phòng khám khác")
@@ -196,6 +207,7 @@ public class VisitController {
         return ApiResponse.success(roomQueueListService.getRoomQueuePage(roomId, date, page, size));
     }
 
+    // UC-41 buoc 1-3: xem truoc phieu kham / phieu huong dan thanh toan (BR-16)
     // I1-D48: the Cashier prints the ticket with the queue number once the examination fee is paid.
     @PreAuthorize("hasAnyRole('RECEPTIONIST', 'DOCTOR', 'CASHIER')")
     @GetMapping("/{visitId}/ticket")
@@ -204,6 +216,7 @@ public class VisitController {
         return ApiResponse.success(visitService.getTicket(visitId));
     }
 
+    // UC-41 buoc 4-5: in phieu (BR-16)
     @PreAuthorize("hasAnyRole('RECEPTIONIST', 'DOCTOR', 'CASHIER')")
     @PostMapping("/{visitId}/commands/prepare-ticket-print")
     @Operation(summary = "UC-41 Chuẩn bị in hoặc in lại phiếu khám và ghi audit (bác sĩ: UC-48 AF-02; thu ngân: phiếu số thứ tự, I1-D48)")

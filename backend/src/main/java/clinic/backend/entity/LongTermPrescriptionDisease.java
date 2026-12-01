@@ -13,6 +13,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-59: benh duoc ke don tren 30 ngay (BR-107)
 /**
  * A disease whose medicines may be prescribed for more than 30 days (TT 26/2025/TT-BYT Phụ lục VII). Loaded by
  * the long-term-disease-import profile, never edited by users.
@@ -49,10 +50,12 @@ public class LongTermPrescriptionDisease extends VersionedEntity {
     @Column(name = "hieu_luc_den")
     private LocalDate hieuLucDen;
 
+    // BR-107: 1 dong cua Phu luc VII
     /** One row of the appendix, already validated by the importer. */
     public record ListEntry(int stt, String maTt, String tenBenh, String maIcdGoc) {
     }
 
+    // UC-59: benh duoc ke don tren 30 ngay (BR-107)
     public LongTermPrescriptionDisease(
             UUID id, Instant now, ListEntry entry, String vanBan, LocalDate effectiveFrom) {
         super(id, now);
@@ -62,6 +65,7 @@ public class LongTermPrescriptionDisease extends VersionedEntity {
         apply(entry);
     }
 
+    // BR-107: cap nhat tu danh muc
     /**
      * Updates the row from the same document's list. A row that comes back after being retired is in effect
      * again. Returns whether anything changed.
@@ -76,6 +80,7 @@ public class LongTermPrescriptionDisease extends VersionedEntity {
         return true;
     }
 
+    // BR-107: dong het hieu luc
     /** The row is no longer in the list: in effect until the day before the new list takes effect. */
     public boolean retire(LocalDate newListEffectiveFrom, Instant now) {
         if (hieuLucDen != null) {
@@ -87,16 +92,19 @@ public class LongTermPrescriptionDisease extends VersionedEntity {
         return true;
     }
 
+    // UC-59: dong con hieu luc vao ngay nay (BR-107)
     /** Whether the row allows a prescription of more than 30 days on that day. */
     public boolean isInEffectOn(LocalDate day) {
         return !hieuLucTu.isAfter(day) && (hieuLucDen == null || !hieuLucDen.isBefore(day));
     }
 
+    // BR-107: khong doi so voi danh muc
     private boolean matches(ListEntry entry) {
         return maTt.equals(entry.maTt()) && tenBenh.equals(entry.tenBenh())
                 && Objects.equals(maIcdGoc, entry.maIcdGoc());
     }
 
+    // BR-107: gan du lieu
     private void apply(ListEntry entry) {
         maTt = Objects.requireNonNull(entry.maTt(), "maTt");
         tenBenh = Objects.requireNonNull(entry.tenBenh(), "tenBenh");

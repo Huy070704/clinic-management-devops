@@ -19,6 +19,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-49, UC-63 -> UC-67, UC-76: 1 dich vu duoc chi dinh (BR-25, BR-26, BR-28)
 /**
  * One ordered service on a paraclinical order (V.2.6).
  */
@@ -127,6 +128,7 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
     @Column(name = "prior_results")
     private String priorResults;
 
+    // UC-49: sang loc truoc chup MRI
     /** UC-49: the Doctor records the MRI pre-scan screening when ordering an MRI (printed on the MRI slip). */
     public void recordMriScreening(Boolean hasMetalImplant, String priorResults) {
         this.hasMetalImplant = hasMetalImplant;
@@ -141,6 +143,7 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
     @Column(name = "checked_in_by_account_id")
     private UUID checkedInByAccountId;
 
+    // UC-49, UC-63 -> UC-67, UC-76: 1 dich vu duoc chi dinh (BR-25, BR-26, BR-28)
     public ParaclinicalOrderDetail(
             UUID id,
             Instant createdAt,
@@ -177,6 +180,7 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
         this.isSkipped = false;
     }
 
+    // UC-50: so tien theo khoan thu (BR-27)
     /** BR-27: keeps the order line's split equal to its receipt line after the visit's coverage rate changes. */
     public void syncAmounts(PaymentItem item) {
         if (item == null || !getId().equals(item.getOrderDetailId())) {
@@ -186,6 +190,7 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
         this.benhnhanphaitra = item.getBenhnhanphaitra();
     }
 
+    // UC-76 buoc 1: chua duoc KTV tiep nhan thi con huy duoc (BR-25)
     /**
      * BR-25: a service can be cancelled while no Technician has accepted it, i.e. it is still pending payment or
      * waiting (including skipped). Whether its receipt allows it is checked by the receipt.
@@ -195,6 +200,7 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
                 || status == ParaclinicalOrderDetailStatus.WAITING;
     }
 
+    // UC-76 buoc 5: bac si huy dich vu bi tu choi (BR-25, BR-41)
     /** BR-25, BR-41: the Doctor cancels a service the patient refused, with a mandatory reason. */
     public void cancelByDoctor(UUID doctorAccountId, String reason, Instant now) {
         if (!isCancellableBeforeAcceptance()) {
@@ -210,6 +216,7 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
         touch(now);
     }
 
+    // UC-67, UC-76: da xong, da huy hoac bo kham (BR-28, BR-30)
     /** True once the service is performed, cancelled or abandoned. */
     public boolean isFinished() {
         return status == ParaclinicalOrderDetailStatus.COMPLETED
@@ -217,6 +224,7 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
                 || status == ParaclinicalOrderDetailStatus.ABANDONED;
     }
 
+    // BR-22: dich vu chua lam sang Bo kham
     /**
      * End-of-day job: an unperformed service of an abandoned visit is abandoned, paid or not (BR-22, O11); paid
      * services are not refunded (Q-10). No staff account cancels it, so the cancelling account and time stay empty.
@@ -230,6 +238,7 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
         touch(now);
     }
 
+    // UC-49, UC-71: giai phong dich vu (BR-26)
     public void release(Instant when) {
         if (this.status == ParaclinicalOrderDetailStatus.PENDING_PAYMENT) {
             this.status = ParaclinicalOrderDetailStatus.WAITING;
@@ -237,6 +246,7 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
         }
     }
 
+    // UC-49, UC-71 buoc 8: giai phong den phong da xep (BR-26, BR-28)
     /**
      * UC-71 step 8: sends the paid service to its performing room (BR-28). A null room means no Active room
      * performs the service yet; the order still becomes Waiting (UC-71 AF-02).
@@ -253,12 +263,14 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
         }
     }
 
+    // UC-49, UC-71: ghi ca cua chi dinh (BR-55)
     public void assignToOrderShift(UUID technicianAccountId) {
         if (roomId != null && assignedTechnicianAccountId == null) {
             assignedTechnicianAccountId = technicianAccountId;
         }
     }
 
+    // UC-65 buoc 3: xac nhan co mat, cap so (BR-18)
     /**
      * Case 1: patient physically arrives at the paraclinical room; technician confirms check-in and issues queue number.
      */
@@ -269,10 +281,12 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
         touch(when);
     }
 
+    // UC-63, UC-65: da xac nhan co mat
     public boolean isCheckedIn() {
         return this.checkedInAt != null || (this.queueNumber != null && this.queueNumber > 0);
     }
 
+    // UC-65 buoc 6: KTV tiep nhan (BR-20)
     public void accept(UUID performerAccountId, Instant when) {
         this.status = ParaclinicalOrderDetailStatus.IN_PROGRESS;
         this.acceptedAt = when;
@@ -281,18 +295,21 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
         touch(when);
     }
 
+    // UC-65 (AF-01): bo qua vi vang mat (BR-21)
     public void skip(Instant when) {
         this.isSkipped = true;
         this.skippedAt = when;
         touch(when);
     }
 
+    // UC-46, UC-65: tiep nhan lai (BR-21)
     public void unskip(Instant when) {
         this.isSkipped = false;
         this.skippedAt = null;
         touch(when);
     }
 
+    // UC-66: dang do KTV nay thuc hien (BR-29)
     /** UC-66: true when the service is In Progress and was accepted by this technician (EF-01). */
     public boolean isPerformedBy(UUID technicianAccountId) {
         return status == ParaclinicalOrderDetailStatus.IN_PROGRESS
@@ -300,6 +317,7 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
                 && performerAccountId.equals(technicianAccountId);
     }
 
+    // UC-66 buoc 3: da thuc hien, cho nhap ket qua
     /**
      * UC-66 step 3: the technician who accepted the service confirms it was performed; it waits for its result
      * (UC-64, UC-67).
@@ -311,6 +329,7 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
         touch(when);
     }
 
+    // UC-66 (AF-02): tra ve hang cho
     /**
      * UC-66 AF-02: the service cannot be performed now, so it goes back to Waiting at its original place. The
      * queue number is kept, so the order is not moved to the end of the list; the reason is kept in the audit log.
@@ -326,6 +345,7 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
         touch(when);
     }
 
+    // UC-67: KTV thuc hien duoc nhap ket qua (BR-29)
     /**
      * UC-67: true while the technician who performed the service may record its result: Performed (UC-66), or
      * still In Progress when the result is entered right away (UC-66 AF-01).
@@ -336,6 +356,7 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
                 && performerAccountId.equals(technicianAccountId);
     }
 
+    // UC-67 buoc 9: hoan thanh dich vu (BR-29)
     /** UC-67 step 9: the result was submitted, so the service is Completed (O10). */
     public void completeWithResult(UUID technicianAccountId, Instant when) {
         if (!awaitsResultFrom(technicianAccountId)) {
@@ -348,12 +369,14 @@ public class ParaclinicalOrderDetail extends VersionedEntity {
         touch(when);
     }
 
+    // UC-66, UC-67: dung KTV thuc hien (BR-29)
     private void requirePerformedBy(UUID technicianAccountId) {
         if (!isPerformedBy(technicianAccountId)) {
             throw new IllegalStateException("Paraclinical service is not in progress for this technician");
         }
     }
 
+    // BR-22, UC-76: huy dich vu
     public void cancel(String reason, UUID cancelledByAccountId, Instant when) {
         if (isFinished()) {
             throw new IllegalStateException("Paraclinical service is already finished");

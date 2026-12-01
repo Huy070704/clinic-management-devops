@@ -37,6 +37,7 @@ public class VisitSettlement {
         return companionsOf(payment, paymentRepository.findByVisitId(payment.getVisitId()));
     }
 
+    // UC-71: cac khoan thu khac cung luot BHYT thu 1 lan (BR-15)
     /** Cac phieu cho thu khac cua cung luot trong {@code visitPayments}, cu truoc moi sau. */
     static List<Payment> companionsOf(Payment payment, List<Payment> visitPayments) {
         return visitPayments.stream()
@@ -53,6 +54,7 @@ public class VisitSettlement {
         return total(payment, companions(payment));
     }
 
+    // UC-71: tong tien thu 1 lan (BR-15, BR-122)
     static BigDecimal total(Payment payment, List<Payment> companions) {
         BigDecimal amount = Objects.requireNonNullElse(payment.getPatientTotalAmount(), BigDecimal.ZERO);
         for (Payment other : companions) {

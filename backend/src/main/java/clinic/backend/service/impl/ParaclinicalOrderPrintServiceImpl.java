@@ -39,6 +39,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-50: in phieu chi dinh CLS (BR-26, BR-28, BR-120)
 /**
  * UC-50: one sheet per performing room with the room and its location (BR-50-04), printed by the Doctor of the order.
  */
@@ -58,6 +59,7 @@ public class ParaclinicalOrderPrintServiceImpl implements ParaclinicalOrderPrint
     private final ClinicFacilityRepository clinicFacilityRepository;
     private final Clock clock;
 
+    // UC-50 buoc 2-5: kiem tra quyen va tao phieu in (BR-26, BR-28, BR-120)
     @Override
     @Transactional(readOnly = true)
     public ParaclinicalOrderPrintResponse preparePrint(UUID doctorAccountId, UUID orderId) {
@@ -102,6 +104,7 @@ public class ParaclinicalOrderPrintServiceImpl implements ParaclinicalOrderPrint
                 order.getCreatedAt(), doctorName, sheets);
     }
 
+    // UC-50 buoc 3: gom dich vu theo phong, bo dich vu da huy (BR-28)
     /**
      * BR-50-04: one sheet per chosen room, ordered by room code. A line without a room (AF-03) is grouped by its
      * service group and printed last.
@@ -139,16 +142,19 @@ public class ParaclinicalOrderPrintServiceImpl implements ParaclinicalOrderPrint
         return sheets;
     }
 
+    // UC-50 buoc 3: 1 to phieu theo phong
     private record SheetDraft(
             Room room, String serviceGroupName, List<ParaclinicalOrderPrintResponse.Service> services) {
     }
 
+    // UC-50 buoc 3: ten nhom dich vu khi chua co phong (BR-26)
     private String groupName(UUID groupId) {
         return groupId == null ? null : serviceGroupRepository.findById(groupId)
                 .map(group -> group.getServiceGroupName())
                 .orElse(null);
     }
 
+    // UC-50 buoc 4 (EF-04): thong tin co so in tren phieu (BR-48)
     private ParaclinicalOrderPrintResponse.Facility facility() {
         ClinicFacility facility = clinicFacilityRepository.findCurrent()
                 .orElseThrow(() -> new AppException(ErrorCode.CLINIC_FACILITY_NOT_CONFIGURED));
@@ -156,6 +162,7 @@ public class ParaclinicalOrderPrintServiceImpl implements ParaclinicalOrderPrint
                 facility.getTenCskcb(), facility.getDiachi(), facility.getSodienthoai());
     }
 
+    // UC-50 buoc 4: thong tin benh nhan tren phieu
     private ParaclinicalOrderPrintResponse.PatientInfo patient(Visit visit) {
         Patient patient = patientRepository.findById(visit.getPatientId())
                 .orElseThrow(() -> new AppException(ErrorCode.PATIENT_NOT_FOUND));
@@ -175,6 +182,7 @@ public class ParaclinicalOrderPrintServiceImpl implements ParaclinicalOrderPrint
                 birthDate);
     }
 
+    // UC-50 buoc 4: nhan gioi tinh (BR-85)
     private static String gender(short code) {
         return switch (code) {
             case 1 -> "Nam";
@@ -183,6 +191,7 @@ public class ParaclinicalOrderPrintServiceImpl implements ParaclinicalOrderPrint
         };
     }
 
+    // UC-50 buoc 4: ten bac si kem hoc ham
     private static String displayName(String academicTitle, String fullName) {
         return academicTitle == null || academicTitle.isBlank() ? fullName : academicTitle.strip() + " " + fullName;
     }

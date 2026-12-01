@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import static clinic.backend.config.OpenApiConfig.BEARER_SECURITY_SCHEME;
 
+// UC-93: API khoang tham chieu (BR-133, BR-136)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/lab-parameters/{parameterId}/reference-ranges")
@@ -36,12 +37,14 @@ public class LabReferenceRangeController {
 
     private final LabReferenceRangeService service;
 
+    // UC-93 buoc 5: khoang tham chieu cua 1 chi so (BR-133)
     @Operation(summary = "Danh sách khoảng tham chiếu của một chỉ số")
     @GetMapping
     public ApiResponse<List<LabReferenceRangeResponse>> list(@PathVariable UUID parameterId) {
         return ApiResponse.success(service.list(parameterId));
     }
 
+    // BR-136: them khoang tham chieu
     @Operation(summary = "Tạo và tùy chọn kích hoạt trực tiếp một khoảng tham chiếu")
     @PostMapping
     public ResponseEntity<ApiResponse<LabReferenceRangeResponse>> create(
@@ -54,6 +57,7 @@ public class LabReferenceRangeController {
                 .body(ApiResponse.success(created));
     }
 
+    // BR-133, BR-136: thay khoang tham chieu tu hom nay, giu khoang cu
     @Operation(summary = "Cập nhật giá trị bằng một khoảng mới có hiệu lực từ hôm nay; khoảng cũ hết hiệu lực từ hôm qua")
     @PostMapping("/{rangeId}/revisions")
     public ResponseEntity<ApiResponse<LabReferenceRangeResponse>> revise(
@@ -67,6 +71,7 @@ public class LabReferenceRangeController {
                 .body(ApiResponse.success(revised));
     }
 
+    // BR-119, BR-136: sua khoang tham chieu
     @Operation(summary = "Cập nhật hoặc bật/tắt trực tiếp một khoảng tham chiếu")
     @PutMapping("/{rangeId}")
     public ApiResponse<LabReferenceRangeResponse> update(

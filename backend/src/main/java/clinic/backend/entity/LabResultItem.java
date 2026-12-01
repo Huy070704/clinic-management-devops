@@ -17,6 +17,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+// UC-67: 1 chi so cua ket qua xet nghiem (BR-103, BR-133)
 /**
  * One measured lab value (VII.2.13).
  */
@@ -97,6 +98,7 @@ public class LabResultItem extends UuidEntity {
     @Column(name = "group_name_snapshot", length = 100)
     private String groupNameSnapshot;
 
+    // UC-67: gia tri KTV nhap cho 1 chi so (BR-103)
     /**
      * One entered value as the service writes it: the parameter snapshot, the value as typed, its parsed form and
      * its interpretation against the reference range in force.
@@ -108,10 +110,12 @@ public class LabResultItem extends UuidEntity {
             UUID instrumentId, String instrumentName) {
     }
 
+    // UC-67: 1 chi so cua ket qua xet nghiem (BR-103, BR-133)
     private LabResultItem(UUID id) {
         super(id);
     }
 
+    // UC-67: tao dong gia tri chi so (BR-103)
     static LabResultItem of(LabResult labResult, Value value) {
         LabResultItem item = new LabResultItem(value.id());
         item.labResult = Objects.requireNonNull(labResult, "labResult");
@@ -136,6 +140,7 @@ public class LabResultItem extends UuidEntity {
         return item;
     }
 
+    // UC-67 buoc 9: thoi diem co ket qua (BR-29)
     void markResultedAt(Instant when) {
         this.ngayketqua = when;
     }

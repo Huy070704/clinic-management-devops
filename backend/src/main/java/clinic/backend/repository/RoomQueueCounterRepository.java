@@ -9,9 +9,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+// UC-40, UC-48, UC-65, UC-71: truy van bo dem so thu tu (BR-18)
 public interface RoomQueueCounterRepository
         extends JpaRepository<RoomQueueCounter, RoomQueueCounter.Key> {
 
+    // UC-40, UC-48, UC-71: cap so thu tu phong kham (BR-18)
     @Query(value = """
             INSERT INTO room_queue_counters (room_id, queue_date, last_queue_number)
             SELECT :roomId, :queueDate, COALESCE(MAX(visit.queue_number), 0) + 1
@@ -30,6 +32,7 @@ public interface RoomQueueCounterRepository
             """, nativeQuery = true)
     int takeNext(@Param("roomId") UUID roomId, @Param("queueDate") LocalDate queueDate);
 
+    // UC-65: cap so thu tu phong CLS (BR-18)
     @Query(value = """
             INSERT INTO room_queue_counters (room_id, queue_date, last_queue_number)
             SELECT :roomId, :queueDate, COALESCE(MAX(d.queue_number), 0) + 1

@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.springframework.data.domain.Persistable;
 
+// UC-47, UC-56: danh muc benh ICD-10 (BR-31, BR-46, BR-51)
 /**
  * An ICD-10 code from the TT 06/2026/TT-BYT list. Loaded from the published list by the icd10-import profile,
  * never edited by users. A code that leaves the list is retired, never deleted, because records refer to it.
@@ -87,6 +88,7 @@ public class Icd10 implements Persistable<String> {
     @Getter(AccessLevel.NONE)
     private boolean isNew = true;
 
+    // BR-46, BR-81: 1 dong cua danh muc
     /** One row of a published ICD-10 list, already validated by the importer. */
     public record CatalogEntry(
             String code, String name, String parentCode, boolean notMainDiagnosis,
@@ -94,6 +96,7 @@ public class Icd10 implements Persistable<String> {
             Short sex, String mark, String note) {
     }
 
+    // BR-46: tao ma tu danh muc
     public static Icd10 fromCatalog(CatalogEntry entry, LocalDate effectiveFrom, String source) {
         Icd10 code = new Icd10();
         code.maicd = Objects.requireNonNull(entry.code(), "code");
@@ -102,6 +105,7 @@ public class Icd10 implements Persistable<String> {
         return code;
     }
 
+    // BR-46: cap nhat ma tu danh muc moi
     /**
      * Updates the row from a newer list. The original effective date and the clinic's chronic flag are kept; a
      * code that comes back after being retired is active again. Returns whether anything changed.
@@ -114,6 +118,7 @@ public class Icd10 implements Persistable<String> {
         return true;
     }
 
+    // BR-46: ma het hieu luc, khong xoa
     /** The code is no longer in the list: usable until the day before the new list takes effect. */
     public boolean retire(LocalDate newListEffectiveFrom) {
         if (!isActive) {
@@ -125,11 +130,13 @@ public class Icd10 implements Persistable<String> {
         return true;
     }
 
+    // UC-47, UC-56: ma con hieu luc vao ngay nay (BR-46, BR-100, BR-106)
     /** Whether the code may be selected for a visit on that day. */
     public boolean isUsableOn(LocalDate day) {
         return isActive && !hieuLucTu.isAfter(day) && (hieuLucDen == null || !hieuLucDen.isBefore(day));
     }
 
+    // UC-47, UC-56: ma phu hop gioi tinh (BR-100, BR-106, MSG111)
     /**
      * Whether a sex-specific code applies to a patient of that sex (1 male, 2 female, 3 undetermined).
      * ASSUMPTION: an undetermined sex is not rejected, since there is nothing to check it against.
@@ -138,6 +145,7 @@ public class Icd10 implements Persistable<String> {
         return gioiTinhApDung == null || (patientSex != 1 && patientSex != 2) || gioiTinhApDung == patientSex;
     }
 
+    // BR-46: gan du lieu danh muc
     private void apply(CatalogEntry entry, String source) {
         tenicd = Objects.requireNonNull(entry.name(), "name");
         maCha = entry.parentCode();
@@ -153,6 +161,7 @@ public class Icd10 implements Persistable<String> {
         hieuLucDen = null;
     }
 
+    // BR-46: du lieu khong doi so voi danh muc
     private boolean matches(CatalogEntry entry, String source) {
         return Objects.equals(tenicd, entry.name()) && Objects.equals(maCha, entry.parentCode())
                 && khongLaBenhChinh == entry.notMainDiagnosis()
@@ -163,16 +172,19 @@ public class Icd10 implements Persistable<String> {
                 && Objects.equals(ghiChu, entry.note()) && Objects.equals(vanBan, source);
     }
 
+    // BR-46: khoa la ma ICD-10
     @Override
     public String getId() {
         return maicd;
     }
 
+    // BR-46: ban ghi moi (dung cho JPA)
     @Override
     public boolean isNew() {
         return isNew;
     }
 
+    // BR-46: ban ghi da luu (dung cho JPA)
     @PostLoad
     @PostPersist
     void markNotNew() {

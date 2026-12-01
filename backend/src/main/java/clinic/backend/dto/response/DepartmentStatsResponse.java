@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+// UC-12, UC-16: response so lieu khoa / phong
 @Getter
 @Setter
 @Builder

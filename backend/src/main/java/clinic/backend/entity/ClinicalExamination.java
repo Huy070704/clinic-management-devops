@@ -15,6 +15,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-47: phieu kham lam sang (BR-99, BR-100)
 /**
  * The clinical examination of a medical record (export group II).
  */
@@ -71,19 +72,23 @@ public class ClinicalExamination extends VersionedEntity {
     @OneToMany(mappedBy = "examination", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ClinicalExaminationDiagnosis> diagnoses = new ArrayList<>();
 
+    // UC-47: kham bo phan (BR-99)
     public List<ExaminationFinding> getFindings() {
         return Collections.unmodifiableList(findings);
     }
 
+    // UC-47: chan doan ban dau (BR-100)
     public List<ClinicalExaminationDiagnosis> getDiagnoses() {
         return Collections.unmodifiableList(diagnoses);
     }
 
+    // UC-47 buoc 5: thay chan doan ban dau (BR-100)
     public void replaceDiagnoses(List<ClinicalExaminationDiagnosis> values) {
         diagnoses.clear();
         diagnoses.addAll(values);
     }
 
+    // UC-47: phieu kham lam sang (BR-99, BR-100)
     public ClinicalExamination(
             UUID id,
             java.time.Instant createdAt,
@@ -96,6 +101,7 @@ public class ClinicalExamination extends VersionedEntity {
         this.examinedByAccountId = examinedByAccountId;
     }
 
+    // UC-47 buoc 5: cap nhat noi dung kham (BR-99)
     public void updateClinicalData(
             UUID doctorAccountId,
             String presentIllness,

@@ -21,6 +21,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-49: phieu chi dinh CLS (BR-25, BR-26, BR-101)
 /**
  * A paraclinical order form (export group V).
  */
@@ -74,6 +75,7 @@ public class ParaclinicalOrder extends VersionedEntity {
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ParaclinicalOrderDetail> details = new ArrayList<>();
 
+    // UC-49: phieu chi dinh CLS (BR-25, BR-26, BR-101)
     public ParaclinicalOrder(
             UUID id,
             Instant createdAt,
@@ -101,16 +103,19 @@ public class ParaclinicalOrder extends VersionedEntity {
         this.status = status;
     }
 
+    // UC-49: cac dich vu cua phieu (BR-101)
     public List<ParaclinicalOrderDetail> getDetails() {
         return Collections.unmodifiableList(details);
     }
 
+    // UC-49: them dich vu vao phieu (BR-101)
     public void addDetail(ParaclinicalOrderDetail detail) {
         if (detail != null) {
             this.details.add(detail);
         }
     }
 
+    // BR-22: huy phieu cua luot bo kham
     /** End-of-day job: an order of an abandoned visit that never finished is cancelled (BR-22, O11). */
     public void cancelAtEndOfDay(Instant now) {
         if (status != ParaclinicalOrderStatus.PENDING_PAYMENT && status != ParaclinicalOrderStatus.RELEASED) {
@@ -120,6 +125,7 @@ public class ParaclinicalOrder extends VersionedEntity {
         touch(now);
     }
 
+    // UC-76 (AF-02): moi dich vu bi huy thi huy phieu (BR-41)
     /** BR-41: an order whose services were all cancelled by the Doctor is cancelled too. */
     public void cancelIfAllServicesCancelled(Instant now) {
         boolean allCancelled = !details.isEmpty() && details.stream()
@@ -131,6 +137,7 @@ public class ParaclinicalOrder extends VersionedEntity {
         }
     }
 
+    // UC-49, UC-71: giai phong phieu den phong CLS (BR-26)
     public void release() {
         if (this.status == ParaclinicalOrderStatus.PENDING_PAYMENT) {
             this.status = ParaclinicalOrderStatus.RELEASED;

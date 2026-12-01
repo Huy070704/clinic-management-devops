@@ -7,6 +7,7 @@ import clinic.backend.enums.AuditLogAction;
 import clinic.backend.enums.AuditOutcome;
 import clinic.backend.enums.Role;
 
+// UC-78: response 1 dong nhat ky (BR-42)
 /**
  * UC-78: one row of the audit log list. The actor is empty for changes made by a scheduled system task.
  */

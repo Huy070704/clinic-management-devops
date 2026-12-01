@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+// UC-69 -> UC-72: response khoan thu (BR-27, BR-37)
 public record PaymentResponse(
         UUID id,
         String paymentCode,
@@ -48,6 +49,7 @@ public record PaymentResponse(
         /** UC-70, UC-72: the bill of the whole visit; only on the receipt detail and print, null in lists. */
         VisitBillResponse visitBill
 ) {
+    // UC-71, UC-72: kem bang ke ca luot kham (BR-15)
     public PaymentResponse withVisitBill(VisitBillResponse bill) {
         return new PaymentResponse(id, paymentCode, visitId, sovaovien, patientId, patientName, patientCode,
                 patientDob, patientGender, patientPhone, roomName, type, status, totalAmount, insuranceTotalAmount,
@@ -55,23 +57,28 @@ public record PaymentResponse(
                 payosCheckoutUrl, payosQrCode, items, awaitingConclusion, visitQueueNumber, collectGroup, bill);
     }
 
+    // UC-69 -> UC-72: cac khoan thu thu 1 lan (BR-15)
     /** Thu chung 1 lan cac phieu cho thu cua luot BHYT: tong tien va cac phieu di kem. */
     public record CollectGroup(BigDecimal patientTotalAmount, List<GroupedReceipt> receipts) {
     }
 
+    // UC-69 -> UC-72: 1 khoan thu trong nhom (BR-15)
     public record GroupedReceipt(UUID id, String paymentCode, PaymentType type, BigDecimal patientTotalAmount) {
     }
 
+    // UC-69 -> UC-72: loai khoan thu
     @JsonProperty("paymentType")
     public PaymentType paymentType() {
         return type;
     }
 
+    // UC-69 -> UC-72: so tien benh nhan tra (BR-27)
     @JsonProperty("amount")
     public BigDecimal amount() {
         return patientTotalAmount;
     }
 
+    // UC-69 -> UC-72: ma luot kham
     @JsonProperty("soVaoVien")
     public String soVaoVien() {
         return sovaovien;

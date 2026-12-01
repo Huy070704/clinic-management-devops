@@ -16,6 +16,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-39: tien su benh, di ung thuoc (BR-23, BR-93, BR-128)
 /**
  * One personal-history or drug-allergy item of a patient (I.45, BR-23).
  * A drug-allergy row with {@code thongtinGiatri = "0"} is the "no known drug allergy" statement (UC-39 AF-01).
@@ -67,6 +68,7 @@ public class MedicalHistory extends VersionedEntity {
     @Column(name = "updated_by_account_id", nullable = false)
     private UUID updatedByAccountId;
 
+    // UC-39: tao tien su (BR-23, BR-128)
     private MedicalHistory(UUID id, Instant now, UUID patientId, UUID medicalRecordId,
                            MedicalHistoryType historyType, String content, String value, String note,
                            MedicalHistoryCategory category, AllergySeverity severity, UUID updatedByAccountId) {
@@ -82,12 +84,14 @@ public class MedicalHistory extends VersionedEntity {
         this.updatedByAccountId = Objects.requireNonNull(updatedByAccountId, "updatedByAccountId");
     }
 
+    // UC-39: tao tien su ban than (BR-23, BR-128)
     public static MedicalHistory personal(UUID id, Instant now, UUID patientId, UUID medicalRecordId,
                                           MedicalHistoryCategory category, String content, UUID doctorId) {
         return new MedicalHistory(id, now, patientId, medicalRecordId, MedicalHistoryType.PERSONAL, content,
                 PRESENT, null, Objects.requireNonNull(category, "category"), null, doctorId);
     }
 
+    // UC-39: tao di ung thuoc (BR-23, BR-93)
     public static MedicalHistory drugAllergy(UUID id, Instant now, UUID patientId, UUID medicalRecordId,
                                              String drug, String reaction, AllergySeverity severity,
                                              UUID doctorId) {
@@ -95,17 +99,20 @@ public class MedicalHistory extends VersionedEntity {
                 PRESENT, reaction, null, severity, doctorId);
     }
 
+    // UC-39: ghi nhan khong di ung thuoc (BR-93)
     public static MedicalHistory noKnownDrugAllergy(UUID id, Instant now, UUID patientId, UUID medicalRecordId,
                                                     UUID doctorId) {
         return new MedicalHistory(id, now, patientId, medicalRecordId, MedicalHistoryType.DRUG_ALLERGY,
                 NO_KNOWN_DRUG_ALLERGY, ABSENT, null, null, null, doctorId);
     }
 
+    // UC-36, UC-39, UC-59: dong nay la "khong di ung thuoc" (BR-93)
     /** True for the "no known drug allergy" statement rather than a real allergy. */
     public boolean isNoKnownDrugAllergy() {
         return historyType == MedicalHistoryType.DRUG_ALLERGY && ABSENT.equals(thongtinGiatri);
     }
 
+    // UC-39: tao tien su (BR-23, BR-128)
     public MedicalHistory(
             UUID id, Instant createdAt, UUID patientId, UUID medicalRecordId, MedicalHistoryType historyType,
             String content, String notes, UUID updatedByAccountId) {
@@ -113,6 +120,7 @@ public class MedicalHistory extends VersionedEntity {
                 updatedByAccountId);
     }
 
+    // UC-39: sua tien su (BR-23)
     /** UC-39 during examination: only the Doctor changes history and allergies (BR-23). */
     public void update(
             MedicalHistoryType historyType, String content, String notes, UUID medicalRecordId,

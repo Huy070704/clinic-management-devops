@@ -19,6 +19,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
 
+// BR-46, BR-81: lenh nap danh muc ICD-10
 /**
  * Operator command that loads the ICD-10 list and exits without opening an HTTP port (README, "Load the ICD-10
  * list"). A rejected file is reported line by line and nothing is written.
@@ -35,6 +36,7 @@ public class Icd10ImportRunner implements ApplicationRunner {
     private final LocalDate effectiveFrom;
     private final String source;
 
+    // BR-46, BR-81: lenh nap danh muc ICD-10
     public Icd10ImportRunner(
             Icd10ImportService importService,
             ResourceLoader resourceLoader,
@@ -50,6 +52,7 @@ public class Icd10ImportRunner implements ApplicationRunner {
         this.source = source;
     }
 
+    // BR-46, BR-81: nap danh muc ICD-10 tu tep
     @Override
     public void run(ApplicationArguments arguments) throws Exception {
         Resource resource = resourceLoader.getResource(file);

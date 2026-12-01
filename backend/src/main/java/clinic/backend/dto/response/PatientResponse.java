@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
+// UC-35 -> UC-38: response thong tin hanh chinh benh nhan (BR-12)
 public record PatientResponse(
         UUID id,
         String mabenhnhan,

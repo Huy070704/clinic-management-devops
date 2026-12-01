@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+// UC-61: response form lich hen (BR-34, BR-108)
 /**
  * UC-61: the follow-up form of a visit, with its appointment if one is saved.
  *
@@ -34,6 +35,7 @@ public record FollowUpScheduleResponse(
         Integer reminderDaysBefore
 ) {
 
+    // UC-61: lich hen da luu (BR-34)
     /**
      * The saved appointment (BR-61-01). {@code status} is SCHEDULED, ARRIVED, MISSED or CANCELLED;
      * {@code reminderSentAt} is when its UC-75 reminder email was sent, or null.

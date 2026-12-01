@@ -42,6 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import static clinic.backend.config.OpenApiConfig.BEARER_SECURITY_SCHEME;
 
+// UC-81 -> UC-84: API danh muc thuoc (BR-33, BR-79)
 @RestController
 @Validated
 @RequiredArgsConstructor
@@ -52,6 +53,7 @@ public class MedicineController {
 
     private final MedicineCatalogService service;
 
+    // UC-81 buoc 2-4: danh sach thuoc, tim kiem, loc (BR-110)
     @Operation(summary = "UC-81 Xem và tìm kiếm danh mục thuốc")
     @GetMapping
     public ApiResponse<PageResponse<MedicineSummaryResponse>> list(
@@ -70,18 +72,21 @@ public class MedicineController {
                 keyword, unit, route, controlGroup, status, page, size, parts[0], descending));
     }
 
+    // UC-81 buoc 5-6: chi tiet thuoc
     @Operation(summary = "UC-81 Xem chi tiết thuốc")
     @GetMapping("/{medicineId}")
     public ApiResponse<MedicineDetailResponse> detail(@PathVariable UUID medicineId) {
         return ApiResponse.success(service.getMedicine(medicineId));
     }
 
+    // UC-82 buoc 2: duong dung, nhom kiem soat de chon (BR-79)
     @Operation(summary = "Lấy danh sách đường dùng và đơn vị tính cho biểu mẫu thuốc")
     @GetMapping("/form-options")
     public ApiResponse<MedicineFormOptionsResponse> formOptions() {
         return ApiResponse.success(service.getFormOptions());
     }
 
+    // UC-82 buoc 4-5: them thuoc (BR-42, BR-51, BR-79)
     @Operation(summary = "UC-82 Tạo thuốc")
     @PostMapping
     public ResponseEntity<ApiResponse<CreatedMedicineResponse>> create(
@@ -92,6 +97,7 @@ public class MedicineController {
                 .body(ApiResponse.success(created));
     }
 
+    // UC-83 buoc 4-5: sua thuoc (BR-42, BR-51, BR-79, BR-119)
     @Operation(summary = "UC-83 Cập nhật thông tin thuốc")
     @PutMapping("/{medicineId}")
     public ApiResponse<MedicineDetailResponse> update(
@@ -101,6 +107,7 @@ public class MedicineController {
         return ApiResponse.success(service.updateMedicine(StaffPrincipal.from(jwt), medicineId, request));
     }
 
+    // UC-84 buoc 4: ngung / dung lai thuoc (BR-33, BR-42, BR-119)
     @Operation(summary = "UC-84 Kích hoạt hoặc ngừng sử dụng thuốc")
     @PatchMapping("/{medicineId}/status")
     public ApiResponse<MedicineDetailResponse> updateStatus(

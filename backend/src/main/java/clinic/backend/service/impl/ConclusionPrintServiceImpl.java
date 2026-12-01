@@ -28,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-57: in phieu ket luan (BR-31, BR-32)
 /**
  * UC-57 Print Conclusion (docs/uc-57-print-conclusion.md): the conclusion slip of a closed record, printed by the
  * Doctor of the visit right after closing or later from the record (UC-52). Printing changes nothing and writes no
@@ -44,6 +45,7 @@ public class ConclusionPrintServiceImpl implements ConclusionPrintService {
     private final StaffAccountRepository staffAccountRepository;
     private final Clock clock;
 
+    // UC-57 buoc 2: xem truoc phieu ket luan (BR-32)
     @Override
     @Transactional(readOnly = true)
     public ConclusionSlipResponse printPreview(StaffPrincipal principal, UUID visitId) {
@@ -51,6 +53,7 @@ public class ConclusionPrintServiceImpl implements ConclusionPrintService {
         return slip(context, conclusion(context), null, null);
     }
 
+    // UC-57 buoc 3-4: in phieu ket luan (BR-32)
     /** Step 3: the slip with the print time and the Doctor who prints it; nothing is recorded. */
     @Override
     @Transactional(readOnly = true)
@@ -59,12 +62,14 @@ public class ConclusionPrintServiceImpl implements ConclusionPrintService {
         return slip(context, conclusion(context), clock.instant(), displayName(context.doctor()));
     }
 
+    // UC-57 (EF-01): phai co ket luan da xac nhan (BR-32, MSG61)
     /** A closed record always has its conclusion (BR-58-01); MSG61 otherwise. */
     private Conclusion conclusion(Context context) {
         return conclusionRepository.findByMedicalRecordId(context.record().getId())
                 .orElseThrow(() -> new AppException(ErrorCode.PRINT_RECORD_NOT_CLOSED));
     }
 
+    // UC-57 buoc 2: noi dung phieu ket luan (BR-31, BR-106)
     private ConclusionSlipResponse slip(
             Context context, Conclusion conclusion, Instant printedAt, String printedBy) {
         ClinicFacility facility = clinicFacilityRepository.findCurrent()
@@ -95,6 +100,7 @@ public class ConclusionPrintServiceImpl implements ConclusionPrintService {
                         .orElse(null));
     }
 
+    // UC-57 buoc 2: benh kem theo (BR-31)
     private static List<Icd10OptionResponse> secondaryDiagnoses(Conclusion conclusion) {
         return conclusion.getSecondaryDiagnoses().stream()
                 .sorted(Comparator.comparingInt(ConclusionSecondaryDiagnosis::getThuTu))
@@ -102,6 +108,7 @@ public class ConclusionPrintServiceImpl implements ConclusionPrintService {
                 .toList();
     }
 
+    // UC-57 buoc 2: nhan gioi tinh (BR-85)
     private static String gender(short code) {
         return switch (code) {
             case 1 -> "Nam";
@@ -110,11 +117,13 @@ public class ConclusionPrintServiceImpl implements ConclusionPrintService {
         };
     }
 
+    // UC-57 buoc 2: ten bac si kem hoc ham
     private static String displayName(StaffAccount account) {
         String title = text(account.getAcademicTitle());
         return title == null ? account.getFullName() : title + " " + account.getFullName();
     }
 
+    // UC-57: rong thanh null
     private static String text(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }

@@ -9,6 +9,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+// BR-22, BR-124: tac vu chuyen lich hen qua han sang Lo hen
 /**
  * BR-124: together with the end-of-day job (same schedule), marks "Lỡ hẹn" the follow-up appointments whose validity
  * period has ended. Also runs once at startup to catch up on a missed run; marking is idempotent.
@@ -21,6 +22,7 @@ public class FollowUpExpiryJob {
     private final FollowUpAppointmentService followUpAppointmentService;
     private final boolean runOnStartup;
 
+    // BR-22, BR-124: tac vu chuyen lich hen qua han sang Lo hen
     public FollowUpExpiryJob(
             FollowUpAppointmentService followUpAppointmentService,
             @Value("${clinic.visit.end-of-day.run-on-startup:true}") boolean runOnStartup) {
@@ -28,6 +30,7 @@ public class FollowUpExpiryJob {
         this.runOnStartup = runOnStartup;
     }
 
+    // BR-22, BR-124: chay hang ngay
     @Scheduled(cron = "${clinic.visit.end-of-day.cron:0 5 0 * * *}", zone = "Asia/Ho_Chi_Minh")
     public void markExpiredAppointments() {
         int marked = followUpAppointmentService.markExpiredAsMissed();
@@ -36,6 +39,7 @@ public class FollowUpExpiryJob {
         }
     }
 
+    // BR-22: chay bu khi khoi dong neu lo lich
     /** Catches up on a missed scheduled run. A failure is logged and never stops the application. */
     @EventListener(ApplicationReadyEvent.class)
     public void catchUpOnStartup() {

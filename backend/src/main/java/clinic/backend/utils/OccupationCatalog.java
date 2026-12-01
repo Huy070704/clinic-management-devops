@@ -26,6 +26,7 @@ public final class OccupationCatalog {
             {"99", "Khác"},
     });
 
+    // UC-37, UC-38: danh muc nghe nghiep (BR-46, BR-87)
     // lop tien ich, khong tao doi tuong
     private OccupationCatalog() {
     }

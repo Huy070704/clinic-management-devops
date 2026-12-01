@@ -62,6 +62,7 @@ import com.fasterxml.jackson.databind.ObjectWriter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+// UC-58 buoc 7: dung goi luu tru ho so benh an (BR-44, BR-54, BR-126)
 /**
  * UC-58 BR-58-06: Trình xây dựng gói dữ liệu lưu trữ hồ sơ bệnh án điện tử (Archive Package Builder).
  * Đóng gói toàn bộ hồ sơ bệnh án tại thời điểm đóng bệnh án (theo Luật KBCB 2023 Điều 2 khoản 17)
@@ -114,6 +115,7 @@ public class ArchivePackageBuilder {
     private final PrescriptionSubmissionRepository submissionRepository;
     private final FollowUpAppointmentRepository followUpRepository;
 
+    // UC-58 buoc 5: du lieu cua lan dong ho so
     /**
      * Bản ghi dữ liệu ngữ cảnh đóng hồ sơ (Closing Context).
      * Chứa các thông tin trong phiên giao dịch đóng bệnh án mà cơ sở dữ liệu có thể chưa cập nhật hoặc đang xử lý.
@@ -134,6 +136,7 @@ public class ArchivePackageBuilder {
             LocalDate expiresOn) {
     }
 
+    // UC-58 buoc 7: gom toan bo du lieu ho so theo CV 365 (BR-54, BR-126)
     /**
      * Tập hợp toàn bộ dữ liệu từ các entity liên quan để tạo cấu trúc Map phân cấp hoàn chỉnh của gói lưu trữ.
      * Cấu trúc bao gồm 3 khối gốc:
@@ -180,6 +183,7 @@ public class ArchivePackageBuilder {
         return root;
     }
 
+    // UC-58 buoc 7: goi JSON luu tru (BR-126)
     /**
      * Xuất toàn bộ gói dữ liệu hồ sơ bệnh án thành chuỗi byte JSON được định dạng đẹp (pretty-printed 2 khoảng trắng).
      *
@@ -195,6 +199,7 @@ public class ArchivePackageBuilder {
         }
     }
 
+    // UC-58, UC-80: goi XML chuan CV 365 (BR-54)
     /**
      * Xuất toàn bộ gói dữ liệu hồ sơ bệnh án thành chuỗi byte XML chuẩn Công văn 365.
      * Sử dụng tiện ích {@link clinic.backend.utils.Cv365XmlSerializer}.
@@ -206,6 +211,7 @@ public class ArchivePackageBuilder {
         return clinic.backend.utils.Cv365XmlSerializer.serialize(buildPayload(closing));
     }
 
+    // UC-58 buoc 7: nhom du lieu chu, han luu tru (BR-44)
     /**
      * Xây dựng nhóm "DuLieuChu" (Dữ liệu chủ / Master Metadata) theo Luật Lưu trữ 2024 Điều 33 khoản 2.
      * Bao gồm: định dạng gói, phiên bản chuẩn, thông tin cơ sở khám chữa bệnh, mã lưu trữ,
@@ -233,6 +239,7 @@ public class ArchivePackageBuilder {
         return values;
     }
 
+    // UC-58 buoc 7: nhom I - thong tin hanh chinh (BR-54)
     /**
      * Xây dựng Nhóm I CV 365: "ThongTinBenhNhan" (Thông tin hành chính bệnh nhân).
      * Trích xuất thông tin nhân khẩu học (mã BN, CCCD, họ tên in hoa, ngày sinh, tuổi, giới tính,
@@ -289,6 +296,7 @@ public class ArchivePackageBuilder {
         return values;
     }
 
+    // UC-58 buoc 7: tien su benh, di ung (BR-23)
     /**
      * Lấy danh sách tiền sử bệnh tật của bản thân bệnh nhân (dị ứng, bệnh mãn tính, phẫu thuật...).
      * Kèm thêm thuộc tính mở rộng loaitiensu để phân biệt tiền sử dị ứng thuốc theo quy tắc BR-23.
@@ -311,6 +319,7 @@ public class ArchivePackageBuilder {
         return items;
     }
 
+    // UC-58 buoc 7: nhom II - thong tin vao kham, sinh hieu (BR-98, BR-99)
     /**
      * Xây dựng Nhóm II CV 365: "ThongTinVaoVien" (Thông tin lúc vào viện / khám lâm sàng ban đầu).
      * Bao gồm: phòng khám, bác sĩ khám, chẩn đoán ban đầu, lý do vào viện, diễn biến bệnh,
@@ -356,6 +365,7 @@ public class ArchivePackageBuilder {
         return values;
     }
 
+    // UC-58 buoc 7: kham bo phan theo he co quan (BR-99)
     /**
      * Nhóm các dấu chứng bất thường khám cơ quan theo từng hệ cơ quan (tuần hoàn, hô hấp, tiêu hóa...)
      * kèm mã định danh danh mục thuật ngữ (VNCODE, SNOMED).
@@ -381,6 +391,7 @@ public class ArchivePackageBuilder {
         return groups;
     }
 
+    // UC-58 buoc 7: ma benh chinh va benh kem (BR-31, BR-106)
     /**
      * Xây dựng Nhóm III CV 365: "ThongTinDieuTri" (Thông tin quá trình điều trị và kết luận ra viện).
      * Bao gồm: bác sĩ điều trị, khoa điều trị, ngày ra viện, chẩn đoán chính (mã ICD-10, tên bệnh),
@@ -399,6 +410,7 @@ public class ArchivePackageBuilder {
         return secondaryCodes.isEmpty() ? conclusion.getMaicd() : conclusion.getMaicd() + ";" + secondaryCodes;
     }
 
+    // UC-58 buoc 7: nhom III - ket luan, huong dieu tri (BR-31, BR-106)
     private Map<String, Object> treatmentGroup(Closing closing, Department department) {
         Conclusion conclusion = closing.conclusion();
         String secondaryCodes = conclusion == null ? "" : conclusion.getSecondaryDiagnoses().stream()
@@ -442,6 +454,7 @@ public class ArchivePackageBuilder {
         return values;
     }
 
+    // UC-58 buoc 7: nhom IV - don thuoc (BR-33)
     /**
      * Xây dựng Nhóm IV CV 365: "YLenhThuocVatTu" (Y lệnh đơn thuốc ngoại trú).
      * Bao gồm: số phiếu, bác sĩ chỉ định, chẩn đoán, đối tượng bệnh nhân và danh sách chi tiết các thuốc
@@ -488,6 +501,7 @@ public class ArchivePackageBuilder {
         return values;
     }
 
+    // UC-58 buoc 7: nhom V - phieu chi dinh CLS (BR-25, BR-41)
     /**
      * Xây dựng Nhóm V CV 365: "PhieuChiDinh" (Danh sách phiếu chỉ định cận lâm sàng).
      * Bao gồm: số phiếu chỉ định, bác sĩ chỉ định, nơi chỉ định, mức độ (thường/cấp cứu),
@@ -537,6 +551,7 @@ public class ArchivePackageBuilder {
         return values;
     }
 
+    // UC-58 buoc 7: nhom VI - ket qua CDHA, TDCN (BR-29, BR-102)
     /**
      * Xây dựng Nhóm VI CV 365: "KetQuaChanDoanHinhAnh" (Kết quả chẩn đoán hình ảnh: Siêu âm, X-quang, CT...).
      * Bao gồm: số phiếu kết quả, mã chỉ định, ngày có kết quả, bác sĩ chỉ định, bác sĩ thực hiện,
@@ -580,6 +595,7 @@ public class ArchivePackageBuilder {
         return values;
     }
 
+    // UC-58 buoc 7: nhom VII - ket qua xet nghiem (BR-29, BR-103)
     /**
      * Xây dựng Nhóm VII CV 365: "KetQuaXetNghiem" (Kết quả xét nghiệm sinh hóa, huyết học, miễn dịch...).
      * Bao gồm: thông tin phiếu xét nghiệm, người lấy mẫu, người thực hiện, thời điểm lấy mẫu, mã bệnh phẩm,
@@ -639,6 +655,7 @@ public class ArchivePackageBuilder {
         return values;
     }
 
+    // UC-58 buoc 7: du lieu mo rong cua phong kham (BR-53)
     /**
      * Xây dựng nhóm dữ liệu mở rộng "extensions" đặc thù của phòng khám không nằm trong chuẩn gốc CV 365.
      * Bao gồm:
@@ -707,6 +724,7 @@ public class ArchivePackageBuilder {
         return values;
     }
 
+    // UC-58 buoc 7: nap truoc nhan vien tham gia dot kham (BR-49)
     /**
      * Thu thập danh sách ID và truy vấn trước toàn bộ các nhân viên y tế tham gia vào đợt khám
      * (bác sĩ đóng HS, bác sĩ khám bệnh, bác sĩ kê đơn, bác sĩ chỉ định, KTV thực hiện kết quả XN/CĐHA)
@@ -741,6 +759,7 @@ public class ArchivePackageBuilder {
         return staff;
     }
 
+    // UC-58 buoc 7: ten nhan vien kem hoc ham
     /**
      * Định dạng tên nhân viên y tế kèm học hàm, học vị chuyên môn (VD: "BSCKII Trần Văn An", "ThS.BS Nguyễn Văn A").
      *
@@ -755,6 +774,7 @@ public class ArchivePackageBuilder {
         return title == null || title.isBlank() ? account.getFullName() : title.trim() + " " + account.getFullName();
     }
 
+    // UC-58 buoc 7: ngay theo yyyyMMdd (BR-54)
     /**
      * Định dạng ngày LocalDate thành chuỗi chuẩn CV 365 ("yyyyMMdd").
      *
@@ -765,6 +785,7 @@ public class ArchivePackageBuilder {
         return value == null ? null : value.format(DATE);
     }
 
+    // UC-58 buoc 7: thoi diem theo yyyyMMddHHmm, gio Viet Nam (BR-54)
     /**
      * Định dạng thời điểm Instant thành chuỗi chuẩn CV 365 ("yyyyMMddHHmm") theo múi giờ phòng khám (Asia/Ho_Chi_Minh).
      *
@@ -775,6 +796,7 @@ public class ArchivePackageBuilder {
         return value == null ? null : DATE_TIME.format(value.atZone(CLINIC_ZONE));
     }
 
+    // UC-58 buoc 7: doi so thap phan sang chuoi
     /**
      * Định dạng giá trị số thực lớn BigDecimal thành chuỗi chuẩn, loại bỏ các chữ số 0 dư thừa phía sau dấu thập phân.
      *
@@ -785,6 +807,7 @@ public class ArchivePackageBuilder {
         return value == null ? null : value.stripTrailingZeros().toPlainString();
     }
 
+    // UC-58 buoc 7: tuoi theo nam tron tai ngay kham (BR-123)
     /**
      * Tính số tuổi của bệnh nhân tại thời điểm vào viện.
      *

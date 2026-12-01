@@ -58,6 +58,7 @@ import clinic.backend.repository.VisitTransferRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+// UC-52: dung chi tiet ho so benh an (BR-32, BR-35)
 /**
  * UC-52 BR-52-02: builds the read-only detail of one medical record. Each response costs a fixed number of
  * round trips (about a dozen), whatever the number of ordered services: the one-per-record parts come in one query,
@@ -92,6 +93,7 @@ class MedicalRecordDetailAssembler {
     private final MedicalRecordDetailMapper mapper;
     private final Clock clock;
 
+    // UC-52 buoc 2-5: chi tiet ho so cua 1 luot kham (BR-22, BR-32, BR-35)
     MedicalRecordDetailResponse assemble(MedicalRecordRepository.DetailHeader header, UUID actorAccountId) {
         Objects.requireNonNull(actorAccountId, "actorAccountId");
         MedicalRecord record = header.getRecord();
@@ -174,6 +176,7 @@ class MedicalRecordDetailAssembler {
         );
     }
 
+    // UC-52 (AF-01): luot cua chinh bac si va chua ket thuc (BR-32, BR-35)
     /** BR-52-03: the Doctor of the visit, a visit that has not ended, an open record. */
     private static boolean isEditable(MedicalRecord record, Visit visit, UUID actorAccountId) {
         return visit != null
@@ -182,9 +185,11 @@ class MedicalRecordDetailAssembler {
                 && record.getStatus() == MedicalRecordStatus.OPEN;
     }
 
+    // UC-52 buoc 4: tien su va di ung (BR-23)
     private record PatientHistory(List<String> drugAllergies, String summary) {
     }
 
+    // UC-52 buoc 4: tien su va di ung thuoc (BR-23)
     /** Drug allergies for the red label; every other history entry joined into one summary. */
     private PatientHistory patientHistory(Patient patient) {
         if (patient == null) {
@@ -199,12 +204,14 @@ class MedicalRecordDetailAssembler {
         return new PatientHistory(allergies, String.join("; ", others));
     }
 
+    // UC-52 buoc 3: tuoi nguoi benh (BR-123)
     private Integer age(LocalDate dateOfBirth) {
         return dateOfBirth != null
                 ? Period.between(dateOfBirth, LocalDate.now(clock.withZone(CLINIC_ZONE))).getYears()
                 : null;
     }
 
+    // UC-52 buoc 3: lich su chuyen phong (BR-24)
     private static TransferItem toTransfer(VisitTransfer transfer, Map<UUID, String> roomNames) {
         return new TransferItem(
                 transfer.getId(),
@@ -216,6 +223,7 @@ class MedicalRecordDetailAssembler {
                 transfer.getTransferredAt());
     }
 
+    // UC-52 buoc 5: dich vu CLS, chi hien ket qua da gui (BR-29)
     /** BR-52-05: every ordered service; a result only once it is submitted (BR-29). */
     private List<ParaclinicalOrderItem> paraclinicalOrders(
             List<ParaclinicalOrderDetail> details,
@@ -278,6 +286,7 @@ class MedicalRecordDetailAssembler {
                 .toList();
     }
 
+    // UC-52 buoc 2: cac dot kham cua benh nhan (BR-35)
     /** BR-52-08: every visit of the patient, newest first, the shown one marked. */
     private List<VisitTimelineItem> timeline(Patient patient, Visit visit) {
         if (patient == null) {
@@ -298,6 +307,7 @@ class MedicalRecordDetailAssembler {
                 .toList();
     }
 
+    // UC-52 buoc 2-3: ten bac si kem hoc ham
     static String doctorDisplayName(String academicTitle, String fullName) {
         if (fullName == null || academicTitle == null || academicTitle.isBlank()) {
             return fullName;
@@ -305,6 +315,7 @@ class MedicalRecordDetailAssembler {
         return academicTitle.strip() + " " + fullName;
     }
 
+    // UC-52: ma sang ten hien thi
     /** Id to display name; unlike {@code Collectors.toMap}, an empty name does not fail. */
     private static <T> Map<UUID, String> names(List<T> rows, Function<T, UUID> id, Function<T, String> name) {
         Map<UUID, String> names = new HashMap<>();
@@ -312,6 +323,7 @@ class MedicalRecordDetailAssembler {
         return names;
     }
 
+    // UC-52: gom ma de nap 1 lan
     private static <T> List<UUID> ids(Collection<T> items, Function<T, UUID> id) {
         return items.stream().map(id).toList();
     }

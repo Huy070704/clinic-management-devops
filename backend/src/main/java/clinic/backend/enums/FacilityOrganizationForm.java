@@ -1,5 +1,6 @@
 package clinic.backend.enums;
 
+// UC-77: hinh thuc to chuc co so (BR-66)
 /**
  * Organization form written on the operating licence (Điều 39 NĐ 96/2023/NĐ-CP). Only forms that
  * examine outpatients are listed; stand-alone paraclinical, dental-prosthesis and rehabilitation

@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import clinic.backend.enums.MedicalServiceType;
 
+// UC-49: response dich vu chi dinh duoc (BR-10)
 /**
  * An active paraclinical service the Doctor can order (UC-49 step 2), with the Active rooms that perform it and the
  * least busy one preselected (I1-D47, BR-50-01). {@code suggestedRoomId} is null when no Active room performs it.
@@ -25,6 +26,7 @@ public record ParaclinicalServiceOptionResponse(
         boolean mriScreening
 ) {
 
+    // UC-49: phong thuc hien duoc (BR-28)
     /** An Active paraclinical room of the service's group and its number of waiting services. */
     public record RoomOption(
             UUID roomId,

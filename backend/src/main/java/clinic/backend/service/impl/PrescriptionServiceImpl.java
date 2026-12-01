@@ -69,6 +69,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-59, UC-91, UC-92: ke don thuoc (BR-33, BR-52, BR-107, BR-142, BR-146)
 /**
  * UC-59 Prescribe Medication: one ordinary prescription (type c, BR-52) per visit record, stored in
  * {@code prescriptions} and {@code prescription_details} with the limits of BR-107 and I1-D45. Sending it to the
@@ -117,6 +118,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // UC-59 buoc 1-3, UC-91 buoc 1-2: mo tab don thuoc (BR-23, BR-42, BR-146)
     @Override
     @Transactional
     public PrescriptionResponse get(StaffPrincipal principal, UUID visitId) {
@@ -132,6 +134,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         return toResponse(context, conclusion, prescription);
     }
 
+    // UC-59 buoc 5-7, UC-92 buoc 4-5: luu don thuoc (BR-33, BR-52, BR-107, BR-119, BR-142, BR-146)
     @Override
     @Transactional
     public PrescriptionResponse save(StaffPrincipal principal, UUID visitId, SavePrescriptionRequest request) {
@@ -202,6 +205,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         return toResponse(context, conclusion, saved);
     }
 
+    // UC-59, UC-92 buoc 5: ghi log cac truong da doi (BR-42, BR-146)
     /** BR-59-14: an UPDATE row lists only the fields whose value changed; nothing is written when none did. */
     private void recordUpdate(
             StaffPrincipal principal, Prescription saved, Map<String, Object> before, Map<String, Object> after,
@@ -222,6 +226,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         }
     }
 
+    // UC-59 buoc 4: tim thuoc dang hoat dong, nhom Thong thuong (BR-33, BR-110)
     /**
      * BR-59-03, BR-110: Active ordinary medicines (every catalog medicine has a registration number, V55) whose name,
      * active ingredient, strength, internal code or registration number contains the keyword, ignoring case and
@@ -257,11 +262,13 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 .toList();
     }
 
+    // UC-59 buoc 4: tim khong phan biet hoa thuong, dau (BR-110)
     /** Lower case without Vietnamese accents (unaccent extension, V11), as the Admin catalog search (I1-D46). */
     private static Expression<String> folded(CriteriaBuilder cb, Expression<String> value) {
         return cb.lower(cb.function("unaccent", String.class, value));
     }
 
+    // UC-59 buoc 2 (EF-01): phai co ma lien thong bac si va co so (BR-48, BR-49, BR-65, BR-66, MSG87)
     /**
      * EF-07 (BR-48, BR-49, BR-65): the Doctor's prescriber link code and the facility's code and prescription link
      * code are needed before a prescription is saved.
@@ -275,10 +282,12 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 .orElseThrow(() -> new AppException(ErrorCode.FACILITY_LINK_CODE_REQUIRED));
     }
 
+    // UC-59 buoc 2: co so da co ma KBCB va ma lien thong (BR-48, BR-66)
     private static boolean hasFacilityCodes(ClinicFacility facility) {
         return normalize(facility.getMaCskcb()) != null && normalize(facility.getMaLienthongDonthuoc()) != null;
     }
 
+    // UC-59 buoc 6: thuoc hop le, khong trung (BR-33, BR-107, MSG89, MSG103)
     /** BR-33, BR-52: every medicine is an active ordinary medicine of the catalog, and appears once. */
     private Map<UUID, MedicineCatalog> prescribableMedicines(List<SavePrescriptionRequest.Line> lines) {
         Set<UUID> requested = new HashSet<>();
@@ -309,6 +318,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         return found;
     }
 
+    // UC-59 buoc 6 (EF-03): kiem tra 1 dong thuoc, tinh so luong (BR-107, MSG106)
     private static ValidLine validLine(
             SavePrescriptionRequest.Line line, int index, Map<UUID, MedicineCatalog> medicines,
             boolean longTermAllowed) {
@@ -343,6 +353,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     private static final java.util.regex.Pattern DOSE = java.util.regex.Pattern.compile("^\\s*(\\d+)\\s*(.*?)\\s*$");
     private static final java.util.Locale VIETNAMESE = java.util.Locale.forLanguageTag("vi");
 
+    // UC-59 buoc 6: lieu la so nguyen theo don vi tinh (BR-107)
     /** So nguyen lieu moi lan theo don vi tinh ("2" / "2 viên"), null neu khong phai dang do hoac khac don vi. */
     static Integer doseCount(String dose, String unit) {
         java.util.regex.Matcher match = DOSE.matcher(dose == null ? "" : dose);
@@ -358,6 +369,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         return count > 0 ? count : null;
     }
 
+    // UC-59 buoc 6: duoc ke tren 30 ngay khong (BR-107)
     /** TT 26/2025: more than 30 days needs a main or secondary diagnosis of the long-term list. */
     public boolean longTermAllowed(Conclusion conclusion) {
         if (conclusion == null) {
@@ -369,6 +381,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         return longTermCodeRepository.existsByMaicdIn(codes);
     }
 
+    // UC-59 buoc 3: di ung thuoc hien mau do (BR-23, BR-33)
     /** Recorded drug allergies, shown in red on the form (BR-23); the prescription is not checked against them. */
     private List<String> allergies(Context context) {
         return historyRepository.findAllByPatientIdOrderByCreatedAtAsc(context.patient().getId()).stream()
@@ -381,6 +394,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 .toList();
     }
 
+    // UC-59 buoc 7: sinh ma don thuoc 14 ky tu (BR-52)
     /** BR-52, V55: 5-digit facility code, 7 random characters 0-9 or a-z, "-c"; never changed afterwards. */
     private String newPrescriptionCode(ClinicFacility facility) {
         for (int attempt = 0; attempt < 10; attempt++) {
@@ -396,12 +410,14 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         throw new AppException(ErrorCode.CONCURRENT_MODIFICATION);
     }
 
+    // UC-90: form don thuoc sau khi gui (BR-142)
     /** The prescription form after a change made by UC-90 (no VIEW_RECORD audit row). */
     public PrescriptionResponse describe(Context context, Prescription prescription) {
         Conclusion conclusion = conclusionRepository.findByMedicalRecordId(context.record().getId()).orElse(null);
         return toResponse(context, conclusion, prescription);
     }
 
+    // UC-59 buoc 3, UC-91 buoc 2: du lieu don thuoc (BR-142)
     private PrescriptionResponse toResponse(Context context, Conclusion conclusion, Prescription prescription) {
         List<Icd10OptionResponse> diagnoses = new ArrayList<>();
         if (conclusion != null) {
@@ -459,6 +475,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 prescription == null ? null : lastSubmission(prescription));
     }
 
+    // UC-59: xoa don chua gui (BR-42, BR-142, BR-146)
     @Override
     @Transactional
     public void delete(StaffPrincipal principal, UUID prescriptionId) {
@@ -483,6 +500,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 principal.accountId(), prescription.getId(), AuditLogAction.DELETE, AUDIT_ENTITY, removed, after, now);
     }
 
+    // UC-91 buoc 3-4: lich su cac lan gui (BR-47)
     @Override
     @Transactional(readOnly = true)
     public List<PrescriptionResponse.Submission> submissions(StaffPrincipal principal, UUID prescriptionId) {
@@ -493,6 +511,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 .findAllByPrescriptionIdOrderByAttemptNoDesc(prescription.getId()));
     }
 
+    // UC-59, UC-60, UC-91: luot kham cua don thuoc
     /** The visit of the prescription's medical record (UC-59 AF-03, UC-91, UC-60). */
     UUID visitId(Prescription prescription) {
         return medicalRecordRepository.findById(prescription.getMedicalRecordId())
@@ -500,6 +519,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 .orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND));
     }
 
+    // UC-91 buoc 2: lan gui gan nhat (BR-47)
     /** UC-91: the latest send. */
     PrescriptionResponse.Submission lastSubmission(Prescription prescription) {
         return submissionRepository.findFirstByPrescriptionIdOrderByAttemptNoDesc(prescription.getId())
@@ -507,6 +527,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 .orElse(null);
     }
 
+    // UC-91 buoc 4: tung lan gui va ket qua (BR-47)
     /** UC-91 step 2: each send with its answer and the Doctor who sent it. */
     private List<PrescriptionResponse.Submission> submissionViews(List<PrescriptionSubmission> submissions) {
         if (submissions.isEmpty()) {
@@ -524,6 +545,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 .toList();
     }
 
+    // UC-91 buoc 4: danh sach loi he thong quoc gia tra ve (BR-47)
     private List<String> errors(String json) {
         if (json == null) {
             return List.of();
@@ -535,6 +557,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         }
     }
 
+    // UC-59 buoc 3: du lieu tre duoi 72 thang (BR-123, BR-141)
     /**
      * BR-59-07: for a patient under 72 months on the prescribing date (today until the first save), the age in
      * months, the latest weight of this visit and the relative as the accompanying person; null otherwise. Missing
@@ -559,6 +582,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 (int) Math.max(months, 0), weight, normalize(context.patient().getHotennguoithan()));
     }
 
+    // UC-59: gia tri de ghi log (BR-42, BR-146)
     private static Map<String, Object> auditValues(Prescription prescription) {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("notes", prescription.getLuuY());
@@ -573,6 +597,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         return values;
     }
 
+    // UC-59 buoc 6: truong bat buoc va do dai (BR-107)
     private static String requiredText(String value, String field, int line, int max) {
         String normalized = normalize(value);
         if (normalized == null) throw invalid(field, line, "REQUIRED");
@@ -580,12 +605,14 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         return normalized;
     }
 
+    // UC-59 buoc 6: luu y, loi dan toi da 2.000 ky tu (BR-107)
     private static String optionalText(String value, String field, int max) {
         String normalized = normalize(value);
         if (normalized != null && normalized.length() > max) throw invalid(field, null, "TOO_LONG");
         return normalized;
     }
 
+    // UC-59 (EF-03): loi du lieu don thuoc (BR-107)
     /** MSG02 / MSG05 / MSG08 for one field; {@code line} is the 0-based medicine line, if any. */
     private static AppException invalid(String field, Integer line, String reason) {
         Map<String, String> details = new LinkedHashMap<>();
@@ -595,10 +622,12 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         return new AppException(ErrorCode.PRESCRIPTION_INVALID, details);
     }
 
+    // UC-59: bo khoang trang, rong thanh null
     private static String normalize(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
+    // UC-59 buoc 6: dong thuoc da kiem tra (BR-107)
     private record ValidLine(
             MedicineCatalog medicine, BigDecimal quantity, String dosePerTime, short timesPerDay, short days,
             String usage, String note) {

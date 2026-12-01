@@ -26,6 +26,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.BatchSize;
 
+// UC-40, UC-49, UC-69 -> UC-73: khoan thu (BR-15, BR-27, BR-36, BR-37)
 /**
  * A receipt to collect for a visit.
  * Not an electronic invoice.
@@ -135,6 +136,7 @@ public class Payment extends VersionedEntity {
     )
     private List<PaymentItem> items = new ArrayList<>();
 
+    // UC-40, UC-49, UC-69 -> UC-73: khoan thu (BR-15, BR-27, BR-36, BR-37)
     /**
      * Khởi tạo Payment với ID và thời gian tạo.
      */
@@ -142,10 +144,12 @@ public class Payment extends VersionedEntity {
         super(id, createdAt);
     }
 
+    // UC-40, UC-49: cac dong dich vu cua khoan thu (BR-27)
     public List<PaymentItem> getItems() {
         return Collections.unmodifiableList(items);
     }
 
+    // UC-40 buoc 13: tao khoan thu phi kham (BR-15)
     public static Payment createExaminationFee(
             UUID id,
             Instant createdAt,
@@ -214,6 +218,7 @@ public class Payment extends VersionedEntity {
         return payment;
     }
 
+    // UC-49: tao khoan thu CLS (BR-26)
     public static Payment createParaclinicalFee(
             UUID id,
             Instant createdAt,
@@ -273,6 +278,7 @@ public class Payment extends VersionedEntity {
         return payment;
     }
 
+    // UC-40, UC-49: them dong dich vu (BR-27, BR-122)
     public void addItem(PaymentItem item) {
         if (item == null) {
             throw new IllegalArgumentException(
@@ -289,11 +295,13 @@ public class Payment extends VersionedEntity {
         this.items.add(item);
     }
 
+    // UC-49, UC-58, UC-76: chua thu nen con tinh lai duoc (BR-27)
     /** True while the receipt can still be repriced: not paid, not cancelled, and no PayOS link handed out. */
     public boolean isRepriceable() {
         return (status == PaymentStatus.PENDING || status == PaymentStatus.FEE_EXEMPT) && payosOrderCode == null;
     }
 
+    // UC-49, UC-58, UC-76: tinh lai theo muc huong moi (BR-27, BR-37)
     /**
      * BR-27: applies the visit's new coverage rate to every insurance line and recomputes the totals. A receipt
      * the patient now pays nothing for becomes fee-exempt, and back to pending when the patient owes again; this
@@ -307,6 +315,7 @@ public class Payment extends VersionedEntity {
         recomputeTotals(now);
     }
 
+    // UC-76 buoc 5: huy dong, tinh lai khoan thu (BR-41, BR-122)
     /**
      * BR-25, BR-41: removes the line of a cancelled service from an unpaid receipt and recomputes it. A receipt
      * left without any line is cancelled; otherwise it is pending, or fee-exempt when the patient owes nothing.
@@ -323,6 +332,7 @@ public class Payment extends VersionedEntity {
         recomputeTotals(now);
     }
 
+    // UC-76: tong = cac dong chua huy (BR-122)
     /** Totals are the sums of the lines that are not cancelled (BR-27, I1-D23). */
     private void recomputeTotals(Instant now) {
         BigDecimal total = BigDecimal.ZERO;
@@ -349,6 +359,7 @@ public class Payment extends VersionedEntity {
         touch(now);
     }
 
+    // UC-71: gan link PayOS vao khoan thu
     // PayOS
     public void attachPayOSPayment(
             Long orderCode,
@@ -381,6 +392,7 @@ public class Payment extends VersionedEntity {
         this.paymentMethod = PaymentMethod.BANK_TRANSFER;
     }
 
+    // UC-71: thu ngan xac nhan da thu (BR-36, BR-37, BR-109, BR-118)
     public void markAsPaid(
             PaymentMethod method,
             UUID cashierAccountId,
@@ -418,6 +430,7 @@ public class Payment extends VersionedEntity {
     }
 
 
+    // BR-22: huy khoan Cho thu cuoi ngay
     /** End-of-day job: an unpaid receipt is cancelled; paid receipts are never cancelled or refunded (BR-22, Q-10). */
     public void cancelAtEndOfDay(Instant now) {
         if (this.status != PaymentStatus.PENDING) {
@@ -428,6 +441,7 @@ public class Payment extends VersionedEntity {
         touch(now);
     }
 
+    // UC-71: xac nhan da thu qua PayOS (BR-37, BR-118)
     public void markAsPaidByPayOS(String receiptNumber) {
         if (this.status != PaymentStatus.PENDING) {
             throw new IllegalStateException(

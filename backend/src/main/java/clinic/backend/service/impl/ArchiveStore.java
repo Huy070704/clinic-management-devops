@@ -14,6 +14,7 @@ import clinic.backend.config.properties.ArchiveProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+// UC-53, UC-58, UC-80: luu / doc tep goi luu tru, chi ghi 1 lan (BR-44, BR-126)
 /**
  * UC-58 BR-58-06 storage: each archive package is written once to {@code <root>/<year>/<soluutru>.json} and made
  * read-only, so it stays intact from creation (Luật GDĐT 2023 Điều 10; Luật Lưu trữ 2024 Điều 33 khoản 2 điểm b).
@@ -27,6 +28,7 @@ public class ArchiveStore {
 
     private final ArchiveProperties properties;
 
+    // UC-58 buoc 7: ghi goi luu tru va tinh ma bam SHA-256 (BR-126)
     /**
      * Writes the package and returns its path relative to the root and its SHA-256 (lowercase hex).
      *
@@ -64,6 +66,7 @@ public class ArchiveStore {
         return new StoredPackage(relative, sha256(content));
     }
 
+    // UC-53 buoc 5: luu tep PDF da xuat (BR-43)
     /**
      * UC-53 BR-53-07: writes an exported file once, read-only, as {@code exports/<year>/<id>.<extension>} and returns
      * its relative path and SHA-256. The name is a fresh export-log ID, so an existing file is never replaced.
@@ -93,6 +96,7 @@ public class ArchiveStore {
         return new StoredPackage("exports/" + year + "/" + name, sha256(content));
     }
 
+    // UC-53 buoc 5, UC-80 buoc 6: doc goi luu tru (BR-126)
     /**
      * UC-53 BR-53-04: reads a stored file by its relative path. A path that leaves the root is refused.
      *
@@ -111,6 +115,7 @@ public class ArchiveStore {
         }
     }
 
+    // UC-58 buoc 7, UC-80 buoc 6: ma bam SHA-256 cua tep (BR-126)
     static String sha256(byte[] content) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
@@ -119,6 +124,7 @@ public class ArchiveStore {
         }
     }
 
+    // UC-58 buoc 7: duong dan va ma bam cua goi da luu (BR-126)
     public record StoredPackage(String uri, String sha256) {
     }
 }

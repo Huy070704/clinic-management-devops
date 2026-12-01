@@ -46,6 +46,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+// UC-26 -> UC-33: API thong ke, xuat bao cao (BR-38, BR-111, BR-125)
 // API thong ke cho admin (UC-26 den UC-32) va xuat bao cao (UC-33)
 @RestController
 @RequestMapping("/api/v1/statistics")

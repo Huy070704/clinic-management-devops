@@ -27,6 +27,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-01 -> UC-11: tai khoan nhan vien (BR-01 -> BR-05, BR-49, BR-57 -> BR-65)
 /**
  * Staff account (Report 3).
  *
@@ -152,6 +153,7 @@ public class StaffAccount {
     @Column(name = "version", nullable = false)
     private Long version;
 
+    // UC-07, BR-112: tao tai khoan voi mat khau dung 1 lan (BR-138)
     /**
      * Creates a new active account whose one-time password must be changed at first login (A01, docs/security.md).
      */
@@ -171,6 +173,7 @@ public class StaffAccount {
                 role, null, now);
     }
 
+    // UC-07 buoc 10: tao tai khoan (BR-57 -> BR-63)
     public static StaffAccount create(
             UUID id,
             String username,
@@ -191,6 +194,7 @@ public class StaffAccount {
                 email, address, role, createdByAccountId, null, now);
     }
 
+    // UC-07 buoc 10: tao tai khoan (BR-57 -> BR-64)
     public static StaffAccount create(
             UUID id,
             String username,
@@ -212,6 +216,7 @@ public class StaffAccount {
                 phoneNumber, email, address, role, createdByAccountId, creationSubmissionId, true, now);
     }
 
+    // UC-07 buoc 10: tao tai khoan theo che do mat khau (BR-138)
     public static StaffAccount create(
             UUID id,
             String username,
@@ -255,6 +260,7 @@ public class StaffAccount {
                 .build();
     }
 
+    // UC-01 buoc 5, UC-07: ten dang nhap chu thuong (BR-01, BR-57)
     /**
      * Normalizes user input; returns empty when the input can never be a valid username.
      */
@@ -269,6 +275,7 @@ public class StaffAccount {
         return Optional.of(normalized);
     }
 
+    // UC-03, UC-07, UC-11: kiem tra mat khau (BR-03, BR-58)
     /**
      * Checks a raw password against the password policy in docs/security.md.
      */
@@ -283,10 +290,12 @@ public class StaffAccount {
         return Optional.empty();
     }
 
+    // UC-03, UC-07, UC-11: mat khau khong qua 72 byte (BR-58)
     public static boolean exceedsPasswordByteLimit(String rawPassword) {
         return rawPassword.getBytes(StandardCharsets.UTF_8).length > PASSWORD_MAXIMUM_UTF8_BYTES;
     }
 
+    // UC-01 buoc 6: dang bi chan 15 phut (BR-01, MSG11)
     /**
      * Password login is temporarily refused after repeated failures. This is not the LOCKED status.
      */
@@ -294,6 +303,7 @@ public class StaffAccount {
         return loginBlockedUntil != null && now.isBefore(loginBlockedUntil);
     }
 
+    // UC-01 buoc 8: tai khoan khong bi khoa (BR-01, MSG10)
     /**
      * A locked account cannot log in or refresh a session (BR-01).
      */
@@ -301,6 +311,7 @@ public class StaffAccount {
         return status == AccountStatus.ACTIVE;
     }
 
+    // UC-01 (EF-02, EF-03): dem lan sai, du 5 lan thi chan (BR-01)
     /**
      * Records a wrong password.
      *
@@ -317,18 +328,21 @@ public class StaffAccount {
         return false;
     }
 
+    // UC-01 buoc 9: dat lai so lan sai (BR-01)
     public void registerSuccessfulLogin(Instant now) {
         clearFailedLoginAttempts(now);
         lastLoginAt = now;
         updatedAt = now;
     }
 
+    // UC-03 buoc 13: dat lai so lan sai (BR-01)
     public void clearFailedLoginAttempts(Instant now) {
         failedLoginAttempts = 0;
         loginBlockedUntil = null;
         updatedAt = now;
     }
 
+    // UC-03 buoc 13: doi mat khau (BR-03)
     /**
      * Replaces the password and clears "password change required" (UC-3). The caller has verified the
      * current password and the policy.
@@ -340,6 +354,7 @@ public class StaffAccount {
         updatedAt = now;
     }
 
+    // UC-11 buoc 12-14: mat khau tu sinh, phai doi khi dang nhap (BR-03)
     /**
      * Replaces a forgotten password with an operator-issued one-time password (docs/security.md, Admin Recovery).
      * This deliberately does not change the account's ACTIVE/LOCKED status.
@@ -348,6 +363,7 @@ public class StaffAccount {
         replacePasswordAfterAdminReset(temporaryPasswordHash, true, now);
     }
 
+    // UC-11 buoc 12-14: mat khau Admin nhap (BR-03)
     /**
      * Replaces the password with a permanent password agreed between the Admin and the account owner.
      * Unlike a generated temporary password, it does not force another password change at next login.
@@ -356,6 +372,7 @@ public class StaffAccount {
         replacePasswordAfterAdminReset(permanentPasswordHash, false, now);
     }
 
+    // UC-11 buoc 12-14: thay mat khau, bo chan dang nhap (BR-03)
     private void replacePasswordAfterAdminReset(
             String newPasswordHash, boolean requirePasswordChange, Instant now) {
         passwordHash = requireText(newPasswordHash, "newPasswordHash");
@@ -366,6 +383,7 @@ public class StaffAccount {
         updatedAt = now;
     }
 
+    // UC-04 buoc 10: sua SDT, email (BR-04)
     /** Updates the two owner-editable profile fields (UC-4 / BR-04). */
     public void updateContact(String newPhoneNumber, String newEmail, Instant now) {
         phoneNumber = requireText(newPhoneNumber, "phoneNumber");
@@ -373,6 +391,7 @@ public class StaffAccount {
         updatedAt = Objects.requireNonNull(now, "now");
     }
 
+    // UC-08 buoc 11: sua thong tin ca nhan (BR-59 -> BR-62)
     public void updatePersonalInformation(
             String newFullName,
             String newAcademicTitle,
@@ -394,30 +413,35 @@ public class StaffAccount {
         updatedAt = Objects.requireNonNull(now, "now");
     }
 
+    // BR-143: bac si duoc them vao co so
     /** UC-93 (QĐ 808 IV): the facility added the Doctor to the national prescription system. */
     public void markAddedToNationalPrescriptionSystem(Instant now) {
         lienthongAddedAt = Objects.requireNonNull(now, "now");
         updatedAt = now;
     }
 
+    // BR-143: bac si bi go khoi co so
     /** UC-93 (QĐ 808 V): the facility removed the Doctor from the national prescription system. */
     public void markRemovedFromNationalPrescriptionSystem(Instant now) {
         lienthongAddedAt = null;
         updatedAt = Objects.requireNonNull(now, "now");
     }
 
+    // UC-08 buoc 11: ma lien thong bac si (BR-49, BR-65)
     /** BR-49, BR-65: sets or clears the prescriber link code issued by the national prescription system. */
     public void updateMaLienthongBacsi(String newMaLienthongBacsi, Instant now) {
         maLienthongBacsi = normalizeOptional(newMaLienthongBacsi);
         updatedAt = Objects.requireNonNull(now, "now");
     }
 
+    // UC-08 buoc 11: CCCD cua bac si (BR-49)
     /** UC-08: sets or clears the Doctor's personal identification number (12 digits). */
     public void updateCitizenId(String newCitizenId, Instant now) {
         citizenId = normalizeOptional(newCitizenId);
         updatedAt = Objects.requireNonNull(now, "now");
     }
 
+    // UC-08, UC-09 buoc 13: hoc ham, giay phep (BR-49, BR-62, BR-64)
     /** I1-D47: the professional information a Doctor or Technician role requires, set with the role change. */
     public void updateProfessionalInformation(String newAcademicTitle, String newPracticeLicenseNo, Instant now) {
         academicTitle = requireText(newAcademicTitle, "academicTitle").strip();
@@ -425,6 +449,7 @@ public class StaffAccount {
         updatedAt = Objects.requireNonNull(now, "now");
     }
 
+    // UC-09 buoc 13: doi vai tro (BR-02, BR-63)
     public void changeRole(Role newRole, Instant now) {
         if (role == Role.ADMIN || newRole == Role.ADMIN || role == newRole) {
             throw new IllegalArgumentException("Role transition is not allowed");
@@ -433,6 +458,7 @@ public class StaffAccount {
         updatedAt = Objects.requireNonNull(now, "now");
     }
 
+    // UC-10 buoc 8: khoa tai khoan (BR-01, BR-97)
     public void lock(String reason, UUID actorAccountId, Instant now) {
         if (role == Role.ADMIN || status != AccountStatus.ACTIVE) {
             throw new IllegalStateException("Account cannot be locked");
@@ -444,6 +470,7 @@ public class StaffAccount {
         updatedAt = now;
     }
 
+    // UC-10 (AF-01): mo khoa tai khoan (BR-01)
     /** Manual unlock deliberately preserves the independent 15-minute sign-in block (UC-10). */
     public void unlock(Instant now) {
         if (role == Role.ADMIN || status != AccountStatus.LOCKED) {
@@ -456,6 +483,7 @@ public class StaffAccount {
         updatedAt = Objects.requireNonNull(now, "now");
     }
 
+    // UC-07, UC-08: chuoi bat buoc
     private static String requireText(String value, String name) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(name + " must not be blank");
@@ -463,10 +491,12 @@ public class StaffAccount {
         return value;
     }
 
+    // UC-07, UC-08: rong thanh null
     private static String normalizeOptional(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
+    // BR-03: khong in mat khau ra log
     @Override
     public String toString() {
         return "StaffAccount[id=" + id + ", username=" + username + "]";

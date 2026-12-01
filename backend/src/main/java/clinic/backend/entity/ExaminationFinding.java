@@ -10,6 +10,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-47: kham bo phan (BR-99)
 /**
  * Signs found in one organ system during an examination (II.25).
  */
@@ -43,6 +44,7 @@ public class ExaminationFinding extends CreatedOnlyEntity {
     @Column(name = "dauchung_ghichu")
     private String dauchungGhichu;
 
+    // UC-47: kham bo phan (BR-99)
     public ExaminationFinding(
             java.util.UUID id,
             java.time.Instant createdAt,

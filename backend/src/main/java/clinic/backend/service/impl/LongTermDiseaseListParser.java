@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import clinic.backend.entity.LongTermPrescriptionDisease.ListEntry;
 import clinic.backend.service.LongTermPrescriptionDiseaseImportService.InvalidListException;
 
+// BR-107: doc danh muc benh duoc ke don tren 30 ngay (TT 26 Phu luc VII)
 /**
  * Reads and validates the CSV made from TT 26/2025/TT-BYT Phụ lục VII
  * ({@code stt,ma_tt,ten_benh,ma_icd_goc,ma_icd}).
@@ -29,12 +30,15 @@ final class LongTermDiseaseListParser {
     private static final int MAX_ORIGINAL_LENGTH = 255;
     private static final int MAX_REPORTED_ERRORS = 50;
 
+    // BR-107: doc danh muc benh duoc ke don tren 30 ngay (TT 26 Phu luc VII)
     private LongTermDiseaseListParser() {
     }
 
+    // BR-107: 1 dong cua Phu luc VII
     /** A validated row with its code selection. */
     record Row(int line, ListEntry entry, List<CodeRange> includes, List<CodeRange> excludes) {
 
+        // BR-107: ma ICD-10 thuoc dong nay khong
         /** Whether the code is selected: inside an included range and outside every excluded one. */
         boolean selects(String code) {
             return includes.stream().anyMatch(range -> range.contains(code))
@@ -42,9 +46,11 @@ final class LongTermDiseaseListParser {
         }
     }
 
+    // BR-107: 1 khoang ma ICD-10
     /** Codes from {@code first} to {@code last} (same length), each with its child codes. */
     record CodeRange(String first, String last) {
 
+        // BR-107: ma nam trong khoang
         boolean contains(String code) {
             if (code.length() < first.length()) {
                 return false;
@@ -53,12 +59,14 @@ final class LongTermDiseaseListParser {
             return head.compareTo(first) >= 0 && head.compareTo(last) <= 0;
         }
 
+        // BR-107: chu hien thi cua khoang ma
         @Override
         public String toString() {
             return first.equals(last) ? first : first + ".." + last;
         }
     }
 
+    // BR-107: doc va kiem tra tep
     /** Returns the rows in file order, or throws with every problem found. */
     static List<Row> parse(Reader reader) {
         List<List<String>> rows = Icd10CatalogParser.readCsv(reader);
@@ -95,6 +103,7 @@ final class LongTermDiseaseListParser {
         return parsed;
     }
 
+    // BR-107: kiem tra 1 dong
     private static Row toRow(int line, List<String> row, List<String> errors) {
         int before = errors.size();
         Integer stt = null;
@@ -139,6 +148,7 @@ final class LongTermDiseaseListParser {
         return new Row(line, entry, List.copyOf(includes), List.copyOf(excludes));
     }
 
+    // BR-107: doc 1 ma hoac khoang ma
     private static void readItem(
             int line, String item, List<CodeRange> includes, List<CodeRange> excludes, List<String> errors) {
         Matcher matcher = ITEM.matcher(item);

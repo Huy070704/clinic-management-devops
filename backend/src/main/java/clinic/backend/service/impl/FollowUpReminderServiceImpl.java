@@ -36,6 +36,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+// UC-75: gui email nhac tai kham, moi lich hen nhac 1 lan (BR-34)
 /**
  * UC-75: one reminder email per scheduled follow-up appointment, sent over the configured free SMTP server. Each
  * appointment is handled in its own transaction under a row lock: the email is sent, then {@code reminder_sent_at}
@@ -50,6 +51,7 @@ public class FollowUpReminderServiceImpl implements FollowUpReminderService {
     static final String AUDIT_ENTITY = "follow_up_appointments";
     static final String CHANNEL_EMAIL = "EMAIL";
 
+    // UC-75: ket qua 1 lan nhac
     private enum Outcome { SENT, SKIPPED }
 
     private final Clock clock;
@@ -64,6 +66,7 @@ public class FollowUpReminderServiceImpl implements FollowUpReminderService {
     private final ClinicFacilityRepository clinicFacilityRepository;
     private final AuditLogService auditLogService;
 
+    // UC-75: gui nhac cho moi lich hen den han nhac (BR-34)
     @Override
     public Result sendDueReminders() {
         LocalDate followUpDate = LocalDate.now(clock).plusDays(properties.daysBefore());
@@ -88,6 +91,7 @@ public class FollowUpReminderServiceImpl implements FollowUpReminderService {
         return new Result(sent, failed, skipped);
     }
 
+    // UC-75: gui nhac 1 lich hen, chi 1 lan (BR-34)
     private Outcome remind(UUID id, LocalDate followUpDate) {
         FollowUpAppointment appointment = appointmentRepository.findByIdForUpdate(id).orElse(null);
         if (appointment == null || !appointment.needsReminder()
@@ -119,6 +123,7 @@ public class FollowUpReminderServiceImpl implements FollowUpReminderService {
         return Outcome.SENT;
     }
 
+    // UC-75: tao email gui di
     private MimeMessage message(String to, FollowUpReminderEmail email) {
         MimeMessage message = mailSender.createMimeMessage();
         try {
@@ -135,6 +140,7 @@ public class FollowUpReminderServiceImpl implements FollowUpReminderService {
         return message;
     }
 
+    // UC-75: so vao vien cua luot kham
     private String sovaovien(FollowUpAppointment appointment) {
         return medicalRecordRepository.findById(appointment.getMedicalRecordId())
                 .flatMap(record -> visitRepository.findById(record.getVisitId()))

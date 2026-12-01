@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+// UC-12, UC-14, UC-16 -> UC-19: response 1 dong khoa / phong (BR-07)
 @Getter
 @Setter
 @Builder

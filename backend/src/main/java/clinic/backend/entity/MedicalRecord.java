@@ -14,6 +14,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-47, UC-51 -> UC-58: ho so benh an cua 1 luot kham (BR-32, BR-35)
 /**
  * The medical record of one visit; the root of one export package. Locked when closed (BR-32).
  */
@@ -71,6 +72,7 @@ public class MedicalRecord extends VersionedEntity {
     @Column(name = "unlock_reason")
     private String unlockReason;
 
+    // UC-47, UC-51 -> UC-58: ho so benh an cua 1 luot kham (BR-32, BR-35)
     public MedicalRecord(
             UUID id,
             Instant createdAt,
@@ -90,6 +92,7 @@ public class MedicalRecord extends VersionedEntity {
         this.openedByAccountId = openedByAccountId;
     }
 
+    // UC-58 buoc 5: dong ho so (BR-32, BR-126)
     /**
      * UC-58 BR-58-04, BR-58-06: the Doctor confirms the conclusion; the record is locked with its archive number
      * (R02). Every write use case refuses a record that is not open.
@@ -105,6 +108,7 @@ public class MedicalRecord extends VersionedEntity {
         touch(now);
     }
 
+    // BR-22: khoa ho so cua luot bo kham
     /** End-of-day job: the record of a visit that ended without a conclusion is locked by the system (S7, R03). */
     public void lockAtEndOfDay(Instant now) {
         if (status != MedicalRecordStatus.OPEN) {

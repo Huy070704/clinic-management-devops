@@ -12,8 +12,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+// UC-49, UC-63 -> UC-68, UC-76: truy van dich vu chi dinh CLS (BR-25)
 public interface ParaclinicalOrderDetailRepository extends JpaRepository<ParaclinicalOrderDetail, UUID> {
 
+    // UC-52: dich vu kem phieu chi dinh cua ho so (BR-29)
     /** UC-52: every ordered service of a record with its order, in one query, oldest order first. */
     @Query("""
             select d from ParaclinicalOrderDetail d join fetch d.order o
@@ -22,6 +24,7 @@ public interface ParaclinicalOrderDetailRepository extends JpaRepository<Paracli
             """)
     List<ParaclinicalOrderDetail> findWithOrderByMedicalRecordId(@Param("medicalRecordId") UUID medicalRecordId);
 
+    // UC-63, UC-64: so dich vu hoan thanh tu moc thoi gian (BR-25)
     /** Technician dashboard: services of the room whose lab or imaging result was submitted at or after {@code since}. */
     @Query("""
             select count(d) from ParaclinicalOrderDetail d
@@ -34,6 +37,7 @@ public interface ParaclinicalOrderDetailRepository extends JpaRepository<Paracli
             """)
     long countCompletedSince(@Param("roomId") UUID roomId, @Param("since") Instant since, @Param("staffId") UUID staffId);
 
+    // UC-67, UC-68: dich vu da co ket qua cua phong trong khoang ngay (BR-25)
     /** Tab "Đã hoàn thành": completed services of a room whose result was submitted in [from, to). */
     @Query("""
             select d from ParaclinicalOrderDetail d
@@ -48,12 +52,15 @@ public interface ParaclinicalOrderDetailRepository extends JpaRepository<Paracli
     List<ParaclinicalOrderDetail> findCompletedByRoomSubmittedBetween(
             @Param("roomId") UUID roomId, @Param("from") Instant from, @Param("to") Instant to);
 
+    // UC-09, UC-10, UC-87, UC-88: dem dich vu chi dinh CLS theo KTV, trang thai (BR-113)
     // đếm số lượng dịch vụ cls theo id của ktv
     long countByPerformerAccountIdAndStatus(UUID performerAccountId, ParaclinicalOrderDetailStatus status);
 
+    // UC-49, UC-71: dem dich vu chi dinh CLS theo phong, trang thai (BR-28)
     // đếm số lượng dịch vụ theo phòng
     long countByRoomIdAndStatus(UUID roomId, ParaclinicalOrderDetailStatus status);
 
+    // UC-49: du lieu truy van - theo phong (BR-125)
     /** Number of services per room in a status, for many rooms in one query. */
     interface RoomCount {
         UUID getRoomId();
@@ -61,6 +68,7 @@ public interface ParaclinicalOrderDetailRepository extends JpaRepository<Paracli
         long getTotal();
     }
 
+    // UC-49: so dich vu theo nhieu phong (BR-28)
     @Query("""
             select d.roomId as roomId, count(d) as total from ParaclinicalOrderDetail d
             where d.status = :status and d.roomId in :roomIds
@@ -70,24 +78,32 @@ public interface ParaclinicalOrderDetailRepository extends JpaRepository<Paracli
             @Param("roomIds") Collection<UUID> roomIds,
             @Param("status") ParaclinicalOrderDetailStatus status);
 
+    // UC-18, UC-19: da co dich vu chi dinh CLS theo phong, trang thai (BR-07)
     // kiem tra xem phong co nhan dich vụ nao ko truoc khi xoa phong
     boolean existsByRoomIdAndStatusIn(UUID roomId, Collection<ParaclinicalOrderDetailStatus> statuses);
 
+    // UC-12, UC-16: phong con dich vu o cac trang thai (BR-07)
     @Query("select distinct p.roomId from ParaclinicalOrderDetail p where p.roomId is not null and p.status in :statuses")
     java.util.Set<UUID> findRoomIdsWithStatusIn(@Param("statuses") Collection<ParaclinicalOrderDetailStatus> statuses);
 
+    // UC-25: dem dich vu chi dinh CLS theo dich vu, trang thai (BR-10)
     long countByServiceIdAndStatusIn(
             UUID serviceId, Collection<ParaclinicalOrderDetailStatus> statuses);
 
+    // BR-25: lay dich vu chi dinh CLS theo phong
     List<ParaclinicalOrderDetail> findByRoomIdOrderByQueueNumberAsc(UUID roomId);
 
+    // BR-25: lay dich vu chi dinh CLS theo phong, ngay chi dinh
     List<ParaclinicalOrderDetail> findByRoomIdAndNgaychidinhGreaterThanEqualOrderByQueueNumberAsc(
             UUID roomId, Instant startOfDay);
 
+    // UC-46, UC-63 -> UC-67: lay dich vu chi dinh CLS theo phieu chi dinh (BR-25)
     List<ParaclinicalOrderDetail> findByOrderId(UUID orderId);
 
+    // UC-63: lay dich vu chi dinh CLS theo phieu chi dinh (BR-25)
     List<ParaclinicalOrderDetail> findByOrderIdIn(Collection<UUID> orderIds);
 
+    // UC-63, UC-87, UC-88: hang cho CLS cua phong (BR-25)
     @Query("""
             select d from ParaclinicalOrderDetail d
             join fetch d.order o
@@ -103,10 +119,12 @@ public interface ParaclinicalOrderDetailRepository extends JpaRepository<Paracli
             @Param("roomId") UUID roomId,
             @Param("startOfDay") Instant startOfDay);
 
+    // UC-63, UC-64: lay dich vu chi dinh CLS theo phong, trang thai (BR-25)
     @EntityGraph(attributePaths = "order")
     List<ParaclinicalOrderDetail> findByRoomIdAndStatusInOrderByQueueNumberAscNgaychidinhAsc(
             UUID roomId, Collection<ParaclinicalOrderDetailStatus> statuses);
 
+    // UC-64: dich vu cho nhap ket qua cua phong (BR-25)
     @Query("""
             select d from ParaclinicalOrderDetail d
             join fetch d.order o
@@ -116,6 +134,7 @@ public interface ParaclinicalOrderDetailRepository extends JpaRepository<Paracli
             """)
     List<ParaclinicalOrderDetail> findPendingResultsByRoom(@Param("roomId") UUID roomId);
 
+    // UC-63, UC-64: viec CLS cua KTV (BR-25)
     @Query("""
             select d from ParaclinicalOrderDetail d
             where d.roomId in :roomIds

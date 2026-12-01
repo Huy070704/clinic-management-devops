@@ -6,6 +6,7 @@ import java.util.UUID;
 import clinic.backend.enums.RecordArchiveRetentionCategory;
 import clinic.backend.enums.RecordArchiveStatus;
 
+// UC-79: response 1 ho so luu tru (BR-44)
 /**
  * Response DTO for UC-79 / BR-120: View Record Archive list for Admin.
  * Contains archive metadata and administrative patient information; no clinical diagnostic data.

@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import static clinic.backend.config.OpenApiConfig.BEARER_SECURITY_SCHEME;
 
+// UC-77: API thong tin co so (BR-48, BR-66)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/clinic-facility")

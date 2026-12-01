@@ -48,6 +48,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+// UC-85 -> UC-89: lich lam viec (BR-55, BR-56, BR-75, BR-113)
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -66,6 +67,7 @@ public class DutyScheduleServiceImpl implements DutyScheduleService {
     public static final LocalTime MORNING_SHIFT_END = LocalTime.of(11, 30);
     public static final LocalTime AFTERNOON_SHIFT_END = LocalTime.of(17, 30);
 
+    // UC-86 buoc 4, UC-87, UC-88: ca da ket thuc thi khoa (BR-56)
     /**
      * Kiểm tra xem ca trực (workDate, shift) đã kết thúc hoặc thuộc thời gian quá khứ hay chưa theo giờ Việt Nam.
      * 
@@ -104,6 +106,7 @@ public class DutyScheduleServiceImpl implements DutyScheduleService {
         return false;
     }
 
+    // UC-87 buoc 4, UC-88 buoc 4: ca hom nay con viec dang do thi khong doi / xoa (BR-113)
     /**
      * BR-113: Kiểm tra phòng khám hoặc nhân viên có lượt khám / dịch vụ đang chờ hoặc dở dang hay không
      * trước khi xóa hoặc thay đổi nhân sự ca trực trong ngày hiện tại.
@@ -184,6 +187,7 @@ public class DutyScheduleServiceImpl implements DutyScheduleService {
         }
     }
 
+    // UC-85 buoc 2-5: lich tuan cua tat ca phong (BR-55)
     /**
      * Lấy toàn bộ ma trận phân công lịch trực của tất cả các phòng khám trong 1 tuần (từ Thứ 2 đến Chủ Nhật).
      *
@@ -205,6 +209,7 @@ public class DutyScheduleServiceImpl implements DutyScheduleService {
         return mapToWeeklyResponse(startDate, endDate, schedules);
     }
 
+    // UC-85 buoc 4, UC-19: lich tuan cua 1 phong (BR-55)
     /**
      * Lấy lịch trực theo tuần nhưng chỉ lọc riêng cho một phòng khám/phòng kỹ thuật cụ thể (UC-19).
      * Dùng để xác định danh sách bác sĩ/KTV phụ trách phòng đó trong tuần.
@@ -230,6 +235,7 @@ public class DutyScheduleServiceImpl implements DutyScheduleService {
         return mapToWeeklyResponse(startDate, endDate, schedules);
     }
 
+    // UC-86 buoc 4-5, UC-87 buoc 4-5: xep / sua ca truc (BR-05, BR-55, BR-56, BR-75, BR-113)
     /**
      * Phân công mới (Tạo mới) hoặc Cập nhật 1 ca trực đơn lẻ cho nhân viên tại 1 phòng khám.
      *
@@ -358,6 +364,7 @@ public class DutyScheduleServiceImpl implements DutyScheduleService {
         return toResponse(saved, staffMap, roomMap);
     }
 
+    // UC-86 (AF-01): sao chep lich tuan truoc (BR-55, BR-56)
     /**
      * Lưu hàng loạt lịch trực cho một tuần (thường dùng cho tính năng "Sao chép tuần trước").
      *
@@ -471,6 +478,7 @@ public class DutyScheduleServiceImpl implements DutyScheduleService {
         return getWeeklySchedule(startDate, endDate);
     }
 
+    // UC-86 (EF-02): trung ca do 2 nguoi luu cung luc (BR-55, MSG76, MSG82)
     private static ResponseStatusException conflictFromConstraint(DataIntegrityViolationException ex) {
         String msg = ex.getMostSpecificCause() != null ? ex.getMostSpecificCause().getMessage() : ex.getMessage();
         if (msg != null && msg.contains("uq_duty_schedules_room_date_shift")) {
@@ -482,6 +490,7 @@ public class DutyScheduleServiceImpl implements DutyScheduleService {
         return new ResponseStatusException(HttpStatus.CONFLICT, "Lịch trực bị xung đột do cập nhật đồng thời, vui lòng tải lại và thử lại");
     }
 
+    // UC-88 buoc 4-5: xoa ca truc (BR-56, BR-113, MSG81)
     /**
      * Xóa / Hủy bỏ phân công một ca trực theo ID (Admin thực hiện).
      *
@@ -503,6 +512,7 @@ public class DutyScheduleServiceImpl implements DutyScheduleService {
         dutyScheduleRepository.delete(schedule);
     }
 
+    // UC-85 buoc 3: dong goi lich tuan
     /**
      * Chuyển đổi danh sách thực thể DutySchedule sang đối tượng phản hồi tuần WeeklyScheduleResponse.
      * Tải trước toàn bộ phòng và tài khoản vào Map để tối ưu hiệu năng (tránh N+1 query).
@@ -531,6 +541,7 @@ public class DutyScheduleServiceImpl implements DutyScheduleService {
                 .build();
     }
 
+    // UC-89: lich lam viec cua chinh nhan vien (BR-55)
     @Override
     @Transactional(readOnly = true)
     public PersonalDutyScheduleResponse getPersonalSchedule(UUID accountId, LocalDate startDate, LocalDate endDate) {
@@ -553,6 +564,7 @@ public class DutyScheduleServiceImpl implements DutyScheduleService {
         }).toList());
     }
 
+    // UC-85, UC-89: 1 ca truc tra ve man hinh
     /**
      * Ánh xạ một bản ghi thực thể DutySchedule sang DTO DutyScheduleItemResponse hiển thị trên giao diện.
      * Ghép học hàm/học vị vào họ tên bác sĩ/KTV, đính kèm tên phòng, mã phòng và người phân công.

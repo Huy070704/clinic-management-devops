@@ -16,6 +16,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+// UC-90 -> UC-92: 1 lan gui don thuoc (BR-47)
 /**
  * One attempt to send a prescription to the national prescription system (BR-47, UC-90..92).
  */
@@ -52,6 +53,7 @@ public class PrescriptionSubmission extends CreatedOnlyEntity {
     @Column(name = "responded_at", updatable = false)
     private Instant respondedAt;
 
+    // UC-90 -> UC-92: 1 lan gui don thuoc (BR-47)
     /**
      * UC-90 steps 5-7: one signed send and its answer; {@code errors} is the JSON array of a rejection,
      * {@code respondedAt} is null when the system did not answer.

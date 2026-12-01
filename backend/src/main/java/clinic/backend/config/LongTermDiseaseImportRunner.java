@@ -19,6 +19,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
 
+// BR-107: lenh nap danh muc benh ke don tren 30 ngay
 /**
  * Operator command that loads the long-term prescription disease list (TT 26/2025/TT-BYT Phụ lục VII) and exits
  * without opening an HTTP port (README, "Load the long-term prescription disease list"). Run it after the ICD-10
@@ -36,6 +37,7 @@ public class LongTermDiseaseImportRunner implements ApplicationRunner {
     private final LocalDate effectiveFrom;
     private final String source;
 
+    // BR-107: lenh nap danh muc benh ke don tren 30 ngay
     public LongTermDiseaseImportRunner(
             LongTermPrescriptionDiseaseImportService importService,
             ResourceLoader resourceLoader,
@@ -51,6 +53,7 @@ public class LongTermDiseaseImportRunner implements ApplicationRunner {
         this.source = source;
     }
 
+    // BR-107: nap Phu luc VII tu tep
     @Override
     public void run(ApplicationArguments arguments) throws Exception {
         Resource resource = resourceLoader.getResource(file);

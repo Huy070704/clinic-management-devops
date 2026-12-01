@@ -1,5 +1,6 @@
 package clinic.backend.dto.request;
 
+// UC-58: request xac nhan ket luan, dong ho so (BR-32, BR-44)
 /**
  * UC-58 confirmation of the conclusion, which closes the medical record.
  *

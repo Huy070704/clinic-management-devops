@@ -7,6 +7,7 @@ import clinic.backend.enums.AuditLogAction;
 import clinic.backend.enums.AuditOutcome;
 import clinic.backend.enums.Role;
 
+// UC-78: response chi tiet nhat ky (BR-42)
 /**
  * UC-78: one audit log entry with its old and new values (JSON text, already masked when written).
  */

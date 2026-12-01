@@ -10,9 +10,11 @@ import clinic.backend.dto.response.PageResponse;
 import clinic.backend.enums.AuditLogAction;
 import clinic.backend.enums.AuditOutcome;
 
+// UC-78: xem nhat ky he thong (BR-42)
 /** UC-78: read-only access to the business audit trail for the Admin. */
 public interface AuditLogViewService {
 
+    // UC-78 buoc 3-5: tim kiem, loc, phan trang nhat ky (BR-42, BR-110)
     /**
      * Newest entries first. {@code from} and {@code to} are clinic-local dates, both inclusive.
      * {@code keyword} matches the actor's username or full name, the visit code, or an exact entry/object id.
@@ -27,7 +29,9 @@ public interface AuditLogViewService {
             Integer page,
             Integer size);
 
+    // UC-78 buoc 6-7: chi tiet 1 dong nhat ky (BR-42)
     AuditLogDetailResponse getDetail(UUID id);
 
+    // UC-78 buoc 2: danh sach loai doi tuong cho bo loc
     List<String> listEntityTypes();
 }

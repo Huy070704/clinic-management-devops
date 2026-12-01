@@ -5,6 +5,7 @@ import java.util.List;
 
 import clinic.backend.enums.StatisticsGroupBy;
 
+// UC-27, UC-33: response thong ke luot kham (BR-125)
 /**
  * UC-27 View Patient Visit Statistics. Visits are counted by queue date. {@code series} has one entry
  * per day or per month of the period, zero-filled; a month entry is keyed by its first day even when
@@ -17,6 +18,7 @@ public record VisitStatisticsResponse(
         VisitCounts summary,
         List<VisitPeriod> series) {
 
+    // UC-27, UC-33: so luot kham (BR-125)
     /**
      * Visit counts. {@code completed + inProgress + cancelled + abandoned = total} and
      * {@code insurance + selfPay = total}; {@code followUp} and {@code priority} are subsets of total.
@@ -33,6 +35,7 @@ public record VisitStatisticsResponse(
             long priority) {
     }
 
+    // UC-27, UC-33: so luot theo ky (BR-125)
     public record VisitPeriod(LocalDate period, VisitCounts counts) {
     }
 }

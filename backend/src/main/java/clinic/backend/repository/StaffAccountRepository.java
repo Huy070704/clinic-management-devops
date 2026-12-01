@@ -19,9 +19,11 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+// UC-01 -> UC-11: truy van tai khoan (BR-01, BR-02)
 @Repository
 public interface StaffAccountRepository extends JpaRepository<StaffAccount, UUID>, JpaSpecificationExecutor<StaffAccount> {
 
+    // UC-05: danh sach tai khoan co tim va loc (BR-02, BR-110)
     @Query(value = """
             select account.id as id,
                    account.username as username,
@@ -84,31 +86,44 @@ public interface StaffAccountRepository extends JpaRepository<StaffAccount, UUID
             @Param("today") LocalDate today,
             Pageable pageable);
 
+    // BR-01, BR-02: lay tai khoan theo ten dang nhap
     Optional<StaffAccount> findByUsername(String username);
 
+    // UC-04, UC-08: da co tai khoan theo email (tru ban ghi dang sua) (BR-60)
     boolean existsByEmailIgnoreCaseAndIdNot(String email, UUID id);
 
+    // UC-04, UC-08: da co tai khoan theo SDT (tru ban ghi dang sua) (BR-61)
     boolean existsByPhoneNumberAndIdNot(String phoneNumber, UUID id);
 
+    // UC-07: da co tai khoan theo ten dang nhap (BR-57)
     boolean existsByUsername(String username);
 
+    // UC-07: da co tai khoan theo SDT (BR-61)
     boolean existsByPhoneNumber(String phoneNumber);
 
+    // UC-07: da co tai khoan theo email (BR-60)
     boolean existsByEmailIgnoreCase(String email);
 
+    // UC-07: da co tai khoan theo so giay phep (BR-64)
     boolean existsByPracticeLicenseNo(String practiceLicenseNo);
 
+    // UC-08, UC-09: da co tai khoan theo so giay phep (tru ban ghi dang sua) (BR-64)
     boolean existsByPracticeLicenseNoAndIdNot(String practiceLicenseNo, UUID id);
 
+    // UC-08: da co tai khoan theo ma lien thong (tru ban ghi dang sua) (BR-65)
     boolean existsByMaLienthongBacsiAndIdNot(String maLienthongBacsi, UUID id);
 
+    // UC-08: da co tai khoan theo CCCD (tru ban ghi dang sua) (BR-01, BR-02)
     boolean existsByCitizenIdAndIdNot(String citizenId, UUID id);
 
+    // BR-143: lay tai khoan theo da them vao co so
     /** BR-59-17: the Doctors the facility has added to the national prescription system. */
     List<StaffAccount> findAllByLienthongAddedAtIsNotNull();
 
+    // UC-07: lay tai khoan theo ma gui yeu cau (BR-01, BR-02)
     Optional<StaffAccount> findByCreationSubmissionId(UUID creationSubmissionId);
 
+    // UC-01: tim va khoa tai khoan khi dang nhap (BR-01)
     /**
      * Finds and locks an account for the duration of an authentication transaction.
      *
@@ -119,10 +134,13 @@ public interface StaffAccountRepository extends JpaRepository<StaffAccount, UUID
     @Query("select account from StaffAccount account where account.username = :username")
     Optional<StaffAccount> findByUsernameForAuthentication(@Param("username") String username);
 
+    // BR-112: da co tai khoan theo vai tro
     boolean existsByRole(Role role);
 
+    // BR-112: lay tai khoan theo vai tro
     Optional<StaffAccount> findByRole(Role role);
 
+    // UC-05: du lieu truy van - 1 dong tai khoan (BR-02)
     interface AccountSummaryView {
         UUID getId();
 

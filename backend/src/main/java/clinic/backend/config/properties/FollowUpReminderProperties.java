@@ -2,6 +2,7 @@ package clinic.backend.config.properties;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+// UC-75: cau hinh email nhac tai kham
 /**
  * UC-75 reminder emails of follow-up appointments, sent over a free SMTP server (Gmail with an App Password in a
  * deployment, Mailpit on a developer machine). The SMTP server itself is configured by {@code spring.mail.*}.

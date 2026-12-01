@@ -44,6 +44,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 import static clinic.backend.config.OpenApiConfig.BEARER_SECURITY_SCHEME;
 
+// UC-20 -> UC-25: API dich vu va gia (BR-02, BR-08 -> BR-10)
 @RestController
 @Validated
 @RequiredArgsConstructor
@@ -54,12 +55,14 @@ public class MedicalServiceController {
 
     private final MedicalServiceService service;
 
+    // UC-21 buoc 2-3: chi tiet dich vu (BR-132)
     @Operation(summary = "UC-21 Xem chi tiết dịch vụ y tế")
     @GetMapping("/{serviceId}")
     public ApiResponse<MedicalServiceDetailResponse> detail(@PathVariable UUID serviceId) {
         return ApiResponse.success(service.getService(serviceId));
     }
 
+    // UC-20 buoc 2-4: danh sach dich vu va gia (BR-02, BR-08, BR-110)
     @Operation(summary = "UC-20 Xem và tìm kiếm danh sách dịch vụ, bảng giá")
     @GetMapping
     public ApiResponse<PageResponse<MedicalServiceSummaryResponse>> list(
@@ -78,12 +81,14 @@ public class MedicalServiceController {
                 keyword, type, serviceGroupId, departmentId, status, page, size, parts[0], descending));
     }
 
+    // UC-22 buoc 2-4: nhom dich vu, khoa, chi so de chon (BR-46, BR-135)
     @Operation(summary = "Lấy dữ liệu cho biểu mẫu dịch vụ y tế")
     @GetMapping("/form-options")
     public ApiResponse<MedicalServiceFormOptionsResponse> formOptions() {
         return ApiResponse.success(service.getFormOptions());
     }
 
+    // UC-22 buoc 7-8: tao dich vu CLS (BR-08, BR-76 -> BR-78, BR-117, BR-132, BR-135, BR-137)
     @Operation(summary = "Tạo dịch vụ y tế")
     @PostMapping
     public ResponseEntity<ApiResponse<CreatedMedicalServiceResponse>> create(
@@ -94,6 +99,7 @@ public class MedicalServiceController {
                 .body(ApiResponse.success(created));
     }
 
+    // UC-23 buoc 5-6: sua ten, mo ta dich vu (BR-77, BR-119)
     @Operation(summary = "Cập nhật thông tin dịch vụ y tế")
     @PutMapping("/{serviceId}")
     public ApiResponse<MedicalServiceDetailResponse> update(
@@ -103,6 +109,7 @@ public class MedicalServiceController {
         return ApiResponse.success(service.updateService(StaffPrincipal.from(jwt), serviceId, request));
     }
 
+    // UC-24 buoc 5-8: cap nhat gia (BR-08, BR-09, BR-78, BR-119)
     @Operation(summary = "Cập nhật giá dịch vụ y tế")
     @PutMapping("/{serviceId}/prices")
     public ApiResponse<MedicalServiceDetailResponse> updatePrices(
@@ -111,6 +118,7 @@ public class MedicalServiceController {
         return ApiResponse.success(service.updatePrices(serviceId, request));
     }
 
+    // UC-25 buoc 2-3: kiem tra truoc khi ngung dich vu (BR-10, BR-116)
     @Operation(summary = "Kiểm tra điều kiện ngừng hoạt động dịch vụ")
     @GetMapping("/{serviceId}/deactivation-check")
     public ApiResponse<MedicalServiceStatusCheckResponse> checkDeactivation(
@@ -118,6 +126,7 @@ public class MedicalServiceController {
         return ApiResponse.success(service.checkDeactivation(serviceId));
     }
 
+    // UC-25 (AF-01): kiem tra truoc khi kich hoat (BR-117)
     @Operation(summary = "Kiểm tra điều kiện kích hoạt dịch vụ")
     @GetMapping("/{serviceId}/activation-check")
     public ApiResponse<MedicalServiceStatusCheckResponse> checkActivation(
@@ -125,6 +134,7 @@ public class MedicalServiceController {
         return ApiResponse.success(service.checkActivation(serviceId));
     }
 
+    // UC-25 buoc 5-6 (AF-01): ngung / kich hoat dich vu (BR-10, BR-116, BR-117, BR-119)
     @Operation(summary = "Cập nhật trạng thái dịch vụ y tế")
     @PatchMapping("/{serviceId}/status")
     public ApiResponse<MedicalServiceDetailResponse> updateStatus(

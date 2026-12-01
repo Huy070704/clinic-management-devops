@@ -15,6 +15,7 @@ import clinic.backend.enums.PriorityReason;
 import clinic.backend.enums.VisitDoituongbnLoai;
 import clinic.backend.enums.VisitStatus;
 
+// UC-52: response chi tiet ho so benh an (BR-35)
 /**
  * UC-52 View Medical Record Detail (BR-52-02). Coded values are returned as codes ({@code gender} is the
  * {@code patients.gioitinh} code, statuses are enum names); the client shows their labels.
@@ -70,6 +71,7 @@ public record MedicalRecordDetailResponse(
         // Visit timeline (step 3)
         List<VisitTimelineItem> visitTimeline
 ) {
+    // UC-52: 1 lan chuyen phong (BR-24)
     public record TransferItem(
             UUID transferId,
             UUID fromRoomId,
@@ -80,6 +82,7 @@ public record MedicalRecordDetailResponse(
             Instant transferredAt
     ) {}
 
+    // UC-52: sinh hieu (BR-98)
     public record VitalSignsItem(
             Short mach,
             BigDecimal nhietdo,
@@ -93,6 +96,7 @@ public record MedicalRecordDetailResponse(
             Instant thoidiem
     ) {}
 
+    // UC-52: kham lam sang (BR-99)
     public record ClinicalExamDetail(
             String initialDiagnosis,
             String processOfIllness,
@@ -101,12 +105,14 @@ public record MedicalRecordDetailResponse(
             List<DiagnosisItem> diagnoses
     ) {}
 
+    // UC-52: 1 chan doan (BR-31)
     public record DiagnosisItem(
             String icdCode,
             String icdName,
             boolean isPrimary
     ) {}
 
+    // UC-52: 1 phieu chi dinh (BR-25)
     public record ParaclinicalOrderItem(
             UUID orderId,
             String orderCode,
@@ -115,6 +121,7 @@ public record MedicalRecordDetailResponse(
             List<ParaclinicalServiceItem> services
     ) {}
 
+    // UC-52: 1 dich vu CLS (BR-29)
     /** BR-52-05: every ordered service, cancelled ones included; a result only once it is submitted. */
     public record ParaclinicalServiceItem(
             UUID orderDetailId,
@@ -133,6 +140,7 @@ public record MedicalRecordDetailResponse(
             ImagingResultDetail imagingResult
     ) {}
 
+    // UC-52: ket qua xet nghiem (BR-29)
     public record LabResultDetail(
             UUID labResultId,
             String ticketNumber,
@@ -141,6 +149,7 @@ public record MedicalRecordDetailResponse(
             List<LabItem> items
     ) {}
 
+    // UC-52: 1 chi so (BR-103)
     public record LabItem(
             String testIndexName,
             String testValue,
@@ -149,6 +158,7 @@ public record MedicalRecordDetailResponse(
             boolean abnormal
     ) {}
 
+    // UC-52: ket qua CDHA, TDCN (BR-29)
     public record ImagingResultDetail(
             UUID imagingResultId,
             String ticketNumber,
@@ -158,6 +168,7 @@ public record MedicalRecordDetailResponse(
             List<ImageAttachment> images
     ) {}
 
+    // UC-52: 1 anh ket qua (BR-105)
     /** BR-52-05: the file itself is served by {@code GET /medical-records/{id}/result-files/{imageId}}. */
     public record ImageAttachment(
             UUID imageId,
@@ -165,6 +176,7 @@ public record MedicalRecordDetailResponse(
             String caption
     ) {}
 
+    // UC-52: ket luan (BR-106)
     public record ConclusionDetail(
             String diagnosis,
             String icdCode,
@@ -175,6 +187,7 @@ public record MedicalRecordDetailResponse(
             Instant concludedAt
     ) {}
 
+    // UC-52: don thuoc (BR-33)
     public record PrescriptionDetail(
             UUID prescriptionId,
             String prescriptionCode,
@@ -188,6 +201,7 @@ public record MedicalRecordDetailResponse(
             List<PrescriptionMedicineItem> items
     ) {}
 
+    // UC-52: 1 dong thuoc (BR-107)
     public record PrescriptionMedicineItem(
             UUID medicineId,
             String medicineName,
@@ -201,6 +215,7 @@ public record MedicalRecordDetailResponse(
             String dosePerTime
     ) {}
 
+    // UC-52: lich hen (BR-34)
     public record FollowUpDetail(
             UUID appointmentId,
             String appointmentNumber,
@@ -209,6 +224,7 @@ public record MedicalRecordDetailResponse(
             FollowUpAppointmentStatus status
     ) {}
 
+    // UC-52: 1 dot kham (BR-35)
     public record VisitTimelineItem(
             UUID visitId,
             UUID medicalRecordId,

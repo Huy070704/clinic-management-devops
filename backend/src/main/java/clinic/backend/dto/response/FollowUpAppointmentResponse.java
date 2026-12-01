@@ -3,6 +3,7 @@ package clinic.backend.dto.response;
 import java.time.LocalDate;
 import java.util.UUID;
 
+// UC-40: response lich hen con han (BR-34, BR-124)
 public record FollowUpAppointmentResponse(
         UUID id,
         LocalDate appointmentDate,

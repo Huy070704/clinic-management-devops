@@ -12,6 +12,7 @@ import clinic.backend.enums.MedicineControlGroup;
 import clinic.backend.enums.MedicineRoute;
 import clinic.backend.service.MedicineCatalogImportService.InvalidListException;
 
+// BR-79: doc tep danh sach thuoc
 /**
  * Reads and validates a medicine list against BR-79. The header starts with {@link #HEADER}; any further columns
  * (for example the dosage form, packaging and registration decision of the bundled list) record the source and are
@@ -24,13 +25,16 @@ final class MedicineListParser {
     private static final Pattern CODE = Pattern.compile("[A-Z0-9-]{1,50}");
     private static final int MAX_REPORTED_ERRORS = 50;
 
+    // BR-79: doc tep danh sach thuoc
     private MedicineListParser() {
     }
 
+    // BR-79: 1 dong thuoc da kiem tra
     /** A validated row with its line number. */
     record Row(int line, CatalogEntry entry) {
     }
 
+    // BR-79: doc tep, liet ke moi loi
     /** Returns the rows in file order, or throws with every problem found. */
     static List<Row> parse(Reader reader) {
         List<List<String>> rows = Icd10CatalogParser.readCsv(reader);
@@ -78,6 +82,7 @@ final class MedicineListParser {
         return parsed;
     }
 
+    // BR-79: kiem tra 1 dong thuoc
     private static CatalogEntry toEntry(int line, List<String> row, List<String> errors) {
         int before = errors.size();
         String code = row.get(0).strip();
@@ -112,6 +117,7 @@ final class MedicineListParser {
                 strength, route, unit, group);
     }
 
+    // BR-79: kiem tra do dai 1 truong
     /** Collapses whitespace and checks the length; returns null after recording an error. */
     private static String text(int line, String column, String raw, int min, int max, List<String> errors) {
         String value = String.join(" ", raw.strip().split("\\s+")).strip();

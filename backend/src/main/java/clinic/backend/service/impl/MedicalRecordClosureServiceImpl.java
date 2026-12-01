@@ -45,6 +45,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-58: xac nhan ket luan va dong ho so (BR-30, BR-32, BR-126)
 /**
  * UC-58 Close Medical Record. BR-32: when the Doctor confirms the conclusion the system closes the record and
  * completes the visit in the same action. Everything below runs in one transaction (BR-58-08).
@@ -74,6 +75,7 @@ public class MedicalRecordClosureServiceImpl implements MedicalRecordClosureServ
     private final UuidV7Generator ids;
     private final java.time.Clock clock;
 
+    // UC-58 buoc 2: kiem tra dieu kien dong ho so (BR-30, BR-32, BR-41, BR-47)
     @Override
     @Transactional(readOnly = true)
     public ConclusionClosureResponse closureCheck(StaffPrincipal principal, UUID visitId) {
@@ -92,6 +94,7 @@ public class MedicalRecordClosureServiceImpl implements MedicalRecordClosureServ
                 conclusion != null && pending == 0 && prescriptionOk);
     }
 
+    // UC-58 buoc 4-8: dong ho so, hoan thanh luot, luu tru (BR-15, BR-27, BR-30, BR-32, BR-37, BR-42, BR-44, BR-47, BR-126)
     @Override
     @Transactional
     public ConclusionConfirmationResponse confirm(
@@ -190,6 +193,7 @@ public class MedicalRecordClosureServiceImpl implements MedicalRecordClosureServ
                 prescription == null ? null : prescription.getId(), followUpAppointmentId);
     }
 
+    // UC-58 buoc 2 (EF-02): so dich vu CLS chua co ket qua (BR-30, MSG25)
     /** BR-30 as counted in I1-D44: services neither cancelled nor completed. */
     private int pendingParaclinical(MedicalRecord record) {
         return (int) paraclinicalOrderRepository.findAllByMedicalRecordId(record.getId()).stream()
@@ -199,6 +203,7 @@ public class MedicalRecordClosureServiceImpl implements MedicalRecordClosureServ
                 .count();
     }
 
+    // UC-58 buoc 3-4: loai ho so luu tru (BR-44)
     private static RecordArchiveRetentionCategory retentionCategory(ConfirmConclusionRequest request) {
         String value = request == null ? null : request.retentionCategory();
         if (value == null || value.isBlank()) {

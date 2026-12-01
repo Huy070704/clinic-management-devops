@@ -32,6 +32,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-40 (AF-05, AF-06), UC-61: lich hen tai kham (BR-34, BR-121, BR-124)
 @Service
 @RequiredArgsConstructor
 public class FollowUpAppointmentServiceImpl implements FollowUpAppointmentService {
@@ -47,6 +48,7 @@ public class FollowUpAppointmentServiceImpl implements FollowUpAppointmentServic
     private final AuditLogService auditLogService;
     private final Clock clock;
 
+    // UC-40 buoc 3 (AF-05, AF-06): lich hen con han cua benh nhan (BR-34, BR-124)
     @Override
     @Transactional(readOnly = true)
     public FollowUpAppointmentResponse findScheduledForPatient(UUID patientId) {
@@ -62,6 +64,7 @@ public class FollowUpAppointmentServiceImpl implements FollowUpAppointmentServic
                 .orElse(null);
     }
 
+    // BR-22, BR-124: lich hen qua han chuyen Lo hen
     @Override
     @Transactional
     public int markExpiredAsMissed() {
@@ -87,14 +90,17 @@ public class FollowUpAppointmentServiceImpl implements FollowUpAppointmentServic
         return marked;
     }
 
+    // BR-124: lich hen da qua thoi han su dung
     private boolean isExpired(FollowUpAppointment appointment, LocalDate today) {
         return today.isAfter(followUpValidity.validUntil(appointment.getFollowUpDate()));
     }
 
+    // BR-124: ngay hom nay theo gio phong kham
     private LocalDate today() {
         return LocalDate.now(clock.withZone(CLINIC_ZONE));
     }
 
+    // BR-97, BR-121: huy lich hen dang o trang thai Da hen
     @Override
     @Transactional
     public FollowUpAppointmentResponse cancel(
@@ -111,6 +117,7 @@ public class FollowUpAppointmentServiceImpl implements FollowUpAppointmentServic
         return toResponse(appointment);
     }
 
+    // UC-40 buoc 3: lich hen tra ve man hinh
     private FollowUpAppointmentResponse toResponse(FollowUpAppointment appointment) {
         String doctorName = accountRepository.findById(appointment.getDoctorAccountId())
                 .map(StaffAccount::getFullName).orElse(null);

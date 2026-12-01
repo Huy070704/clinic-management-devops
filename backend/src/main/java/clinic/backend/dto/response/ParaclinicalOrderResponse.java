@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+// UC-49, UC-54: response phieu chi dinh (BR-25, BR-26)
 public record ParaclinicalOrderResponse(
         UUID id,
         String sophieu,
@@ -21,6 +22,7 @@ public record ParaclinicalOrderResponse(
         Instant createdAt,
         List<ParaclinicalOrderDetailResponse> details
 ) {
+    // UC-49, UC-54: 1 dich vu chi dinh (BR-25)
     public record ParaclinicalOrderDetailResponse(
             UUID id,
             UUID serviceId,

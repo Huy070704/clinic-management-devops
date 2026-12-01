@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+// UC-85 (AF-01): gio Ca sang, Ca chieu theo tuan (BR-55)
 /**
  * Triển khai dịch vụ quản lý cấu hình khung giờ ca trực (Ca Sáng & Ca Chiều) theo tuần.
  * Lưu trữ trực tiếp vào PostgreSQL (bảng {@code duty_shift_configs}) để đồng bộ giữa mọi người dùng và instance.
@@ -44,6 +45,7 @@ public class DutyShiftConfigServiceImpl implements DutyShiftConfigService {
     private final UuidV7Generator uuidV7Generator;
     private final Clock clock;
 
+    // UC-85 (AF-01): gio Ca sang, Ca chieu theo tuan (BR-55)
     @Autowired
     public DutyShiftConfigServiceImpl(
             DutyShiftConfigRepository dutyShiftConfigRepository,
@@ -54,16 +56,19 @@ public class DutyShiftConfigServiceImpl implements DutyShiftConfigService {
         this.clock = clock;
     }
 
+    // BR-55: khoi tao dich vu gio ca
     /** Convenience constructor for unit/integration tests that only rely on default shift hours. */
     DutyShiftConfigServiceImpl(ObjectMapper ignored) {
         this(null, null, Clock.system(VIETNAM_ZONE));
     }
 
+    // BR-55: khoi tao cho test, dung gio ca mac dinh
     /** Convenience constructor kept for legacy test callers. */
     DutyShiftConfigServiceImpl(ObjectMapper ignored, Path ignoredPath) {
         this(null, null, Clock.system(VIETNAM_ZONE));
     }
 
+    // UC-85 buoc 2: ngay thu Hai cua tuan (BR-55)
     private LocalDate toMonday(LocalDate date) {
         if (date == null) {
             date = clock != null ? LocalDate.now(clock.withZone(VIETNAM_ZONE)) : LocalDate.now(VIETNAM_ZONE);
@@ -71,6 +76,7 @@ public class DutyShiftConfigServiceImpl implements DutyShiftConfigService {
         return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
+    // UC-85 buoc 2: gio ca ap dung cho 1 ngay (BR-55)
     @Override
     @Transactional(readOnly = true)
     public DutyShiftConfigResponse getConfigForDate(LocalDate date) {
@@ -90,6 +96,7 @@ public class DutyShiftConfigServiceImpl implements DutyShiftConfigService {
                 .build();
     }
 
+    // UC-85 (AF-01, EF-03): Admin doi gio ca cua tuan (BR-55)
     @Override
     @Transactional
     public DutyShiftConfigResponse updateConfig(DutyShiftConfigRequest request, UUID currentUserId) {
@@ -161,12 +168,14 @@ public class DutyShiftConfigServiceImpl implements DutyShiftConfigService {
         return toResponse(saved);
     }
 
+    // UC-40, UC-44, UC-65: ca lam viec tai 1 thoi diem (BR-55)
     @Override
     @Transactional(readOnly = true)
     public Optional<DutyShift> shiftAt(LocalDate date, LocalTime time) {
         return shiftAt(getConfigForDate(date), time);
     }
 
+    // UC-40, UC-44, UC-65: ca lam viec theo cau hinh da co (BR-55)
     static Optional<DutyShift> shiftAt(DutyShiftConfigResponse config, LocalTime time) {
         if (within(time, parse(config.getMorningStartTime(), DEFAULT_MORNING_START),
                 parse(config.getMorningEndTime(), DEFAULT_MORNING_END))) {
@@ -179,6 +188,7 @@ public class DutyShiftConfigServiceImpl implements DutyShiftConfigService {
         return Optional.empty();
     }
 
+    // UC-40 buoc 8: ca dung de chon phong khi dang ky (BR-55, BR-96)
     @Override
     @Transactional(readOnly = true)
     public Optional<DutyShift> registrationShift(LocalDate date, LocalTime time) {
@@ -192,6 +202,7 @@ public class DutyShiftConfigServiceImpl implements DutyShiftConfigService {
         return Optional.empty();
     }
 
+    // UC-85 buoc 2: gio ca tra ve man hinh
     private static DutyShiftConfigResponse toResponse(DutyShiftConfig config) {
         return DutyShiftConfigResponse.builder()
                 .startDate(config.getWeekStartDate())
@@ -202,10 +213,12 @@ public class DutyShiftConfigServiceImpl implements DutyShiftConfigService {
                 .build();
     }
 
+    // BR-55: gio nam trong ca
     private static boolean within(LocalTime time, LocalTime start, LocalTime end) {
         return !time.isBefore(start) && !time.isAfter(end);
     }
 
+    // UC-85 (EF-03): doc gio HH:mm (BR-55)
     private static LocalTime parse(String value, String fallback) {
         try {
             return LocalTime.parse(value == null ? fallback : value.trim());

@@ -7,6 +7,7 @@ import java.util.UUID;
 import clinic.backend.enums.VisitDoituongbnLoai;
 import clinic.backend.enums.VisitStatus;
 
+// UC-34: response benh nhan da kham (BR-39)
 /**
  * UC-34 View Examined Patient List: the visits the logged-in Doctor examined in the period (BR-39), newest first.
  * The totals cover the whole period; {@code visits} is one page, filtered by the keyword when one is given.
@@ -19,6 +20,7 @@ public record ExaminedPatientListResponse(
         long distinctPatients,
         PageResponse<ExaminedVisit> visits) {
 
+    // UC-34: 1 luot da kham (BR-39)
     /**
      * One examined visit. {@code gender} is the patient's gioitinh code (1 male, 2 female); {@code icdCode} and
      * {@code icdName} are the main diagnosis of the conclusion, null while the Doctor has not concluded.

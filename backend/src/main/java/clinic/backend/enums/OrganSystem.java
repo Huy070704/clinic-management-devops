@@ -1,5 +1,6 @@
 package clinic.backend.enums;
 
+// UC-47: he co quan (BR-99)
 public enum OrganSystem {
     CARDIOVASCULAR,
     RESPIRATORY,

@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-67, UC-76: chuyen luot sang cho ket luan (BR-28, BR-41)
 @Service
 @RequiredArgsConstructor
 public class ParaclinicalProgressServiceImpl implements ParaclinicalProgressService {
@@ -31,6 +32,7 @@ public class ParaclinicalProgressServiceImpl implements ParaclinicalProgressServ
     private final AuditLogService auditLogService;
     private final Clock clock;
 
+    // UC-67, UC-76 (AF-03): moi dich vu chua huy co ket qua thi cho ket luan (BR-18, BR-28, BR-41)
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean moveToConclusionIfDone(Visit visit) {

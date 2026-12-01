@@ -34,6 +34,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.http.ResponseEntity;
 
+// UC-35 -> UC-38, UC-40: API ho so benh nhan (BR-12, BR-82 -> BR-92)
 @RestController
 @RequestMapping("/api/v1/patients")
 @RequiredArgsConstructor
@@ -90,6 +91,7 @@ public class PatientController {
         return ApiResponse.success(patientService.listPatients(keyword, type, pageable));
     }
 
+    // UC-38 buoc 2, UC-40: lay ho so hanh chinh 1 benh nhan
     // lay ho so hanh chinh 1 benh nhan (dung cho UC-38, UC-40)
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('RECEPTIONIST', 'DOCTOR')")
@@ -108,6 +110,7 @@ public class PatientController {
         return ApiResponse.success(patientService.getPatientOverview(StaffPrincipal.from(jwt).accountId(), id));
     }
 
+    // UC-40 buoc 3 (AF-05, AF-06): lich hen con han cua benh nhan (BR-34, BR-124)
     @GetMapping("/{id}/follow-up-appointment")
     @PreAuthorize("hasRole('RECEPTIONIST')")
     public ResponseEntity<ApiResponse<FollowUpAppointmentResponse>> getFollowUpAppointment(@PathVariable UUID id) {

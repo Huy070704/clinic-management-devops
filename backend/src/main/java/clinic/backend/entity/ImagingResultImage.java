@@ -13,6 +13,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+// UC-67: anh ket qua noi soi, sieu am (BR-105)
 /**
  * One image of an imaging or functional result (VI.2.9). Lab results have no images (V54).
  */
@@ -57,10 +58,12 @@ public class ImagingResultImage extends UuidEntity {
     @Column(name = "print_on_slip", nullable = false)
     private boolean printOnSlip = true;
 
+    // UC-67: anh ket qua noi soi, sieu am (BR-105)
     private ImagingResultImage(UUID id) {
         super(id);
     }
 
+    // UC-67: them anh (BR-105)
     /** UC-67: an image uploaded by the technician; {@code hinhanh} is its HTTPS address in the file storage. */
     public static ImagingResultImage uploaded(
             UUID id, UUID imagingResultId, String url, String fileName, String mimeType, String sha256,
@@ -78,6 +81,7 @@ public class ImagingResultImage extends UuidEntity {
         return image;
     }
 
+    // UC-67: doi chu thich anh (BR-105)
     public void changeCaption(String caption) {
         this.caption = caption;
     }

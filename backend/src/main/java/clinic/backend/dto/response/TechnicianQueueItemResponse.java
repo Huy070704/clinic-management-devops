@@ -3,6 +3,7 @@ package clinic.backend.dto.response;
 import java.util.List;
 import java.util.UUID;
 
+// UC-46, UC-63 -> UC-66: response 1 dong hang cho CLS (BR-18)
 public record TechnicianQueueItemResponse(
         UUID id,
         UUID orderId,

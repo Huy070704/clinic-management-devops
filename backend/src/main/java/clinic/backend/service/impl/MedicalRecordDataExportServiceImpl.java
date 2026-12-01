@@ -40,6 +40,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-80: xuat du lieu ho so XML / JSON (BR-42, BR-43, BR-54, BR-131)
 /**
  * Dịch vụ xử lý nghiệp vụ xuất dữ liệu hồ sơ bệnh án (UC-80 / BR-43).
  * Xuất hồ sơ bệnh án điện tử đã đóng sang định dạng XML hoặc JSON tuân thủ theo
@@ -67,6 +68,7 @@ public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExpo
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // UC-80 buoc 5-7: xuat ho so da dong ra XML / JSON (BR-42, BR-43, BR-54, BR-131)
     /**
      * Thực hiện xuất dữ liệu hồ sơ bệnh án điện tử đã đóng sang định dạng XML hoặc JSON chuẩn CV 365.
      *
@@ -306,6 +308,7 @@ public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExpo
         );
     }
 
+    // UC-80 buoc 6: doc goi luu tru, doi chieu ma bam (BR-126)
     /**
      * Đọc tệp gói lưu trữ đóng băng (.json) từ đĩa qua ArchiveStore và đối chiếu mã băm SHA-256.
      * Logic toàn vẹn:
@@ -330,6 +333,7 @@ public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExpo
         return content;
     }
 
+    // UC-80 buoc 6: doc noi dung goi luu tru
     /**
      * Chuyển đổi chuỗi nhị phân JSON của gói lưu trữ đóng băng thành đối tượng Map (LinkedHashMap)
      * để phục vụ bước tuần tự hóa sang định dạng XML chuẩn Công văn 365.
@@ -346,6 +350,7 @@ public class MedicalRecordDataExportServiceImpl implements MedicalRecordDataExpo
         }
     }
 
+    // UC-80 (EF-03): ghi log xuat that bai (BR-42)
     /**
      * Ghi nhận log sự cố xuất dữ liệu thất bại (ExportLog.failed) phục vụ kiểm toán hệ thống
      * và tạo ngoại lệ AppException kèm mã lý do lỗi chi tiết (details.reason).

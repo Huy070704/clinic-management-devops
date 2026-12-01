@@ -6,9 +6,11 @@ import clinic.backend.entity.MedicineCatalog;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
+// UC-81: doi thuoc sang response
 @Mapper(componentModel = "spring")
 public interface MedicineMapper {
 
+    // UC-81 buoc 2: 1 dong thuoc
     @Mapping(target = "code", source = "mathuocvattuBv")
     @Mapping(target = "name", source = "tenthuocvattu")
     @Mapping(target = "activeIngredient", source = "hoatchat")
@@ -18,6 +20,7 @@ public interface MedicineMapper {
     @Mapping(target = "controlGroup", source = "nhomKiemSoat")
     MedicineSummaryResponse toSummary(MedicineCatalog medicine);
 
+    // UC-81 buoc 6: chi tiet thuoc (BR-79)
     @Mapping(target = "code", source = "mathuocvattuBv")
     @Mapping(target = "registrationNumber", source = "soDangKy")
     @Mapping(target = "insuranceCode", source = "mathuocvattuByt")

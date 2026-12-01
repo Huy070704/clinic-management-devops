@@ -18,6 +18,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+// UC-58, UC-79: ho so luu tru (BR-44, BR-126)
 /**
  * The frozen archive package of a locked medical record (TT 33/2025/TT-BYT).
  */
@@ -65,6 +66,7 @@ public class RecordArchive extends UuidEntity {
     @Column(name = "archived_at", nullable = false)
     private Instant archivedAt;
 
+    // UC-58 buoc 7: tao ban luu tru (BR-44, BR-126)
     /**
      * UC-58 BR-58-06: the archive created when the record is closed (BR-126). The retention period follows the
      * category (TT 33/2025/TT-BYT Phụ lục); {@code expiresOn} comes from {@code RetentionRules}.
@@ -87,6 +89,7 @@ public class RecordArchive extends UuidEntity {
         return archive;
     }
 
+    // UC-58, UC-79: ho so luu tru (BR-44, BR-126)
     private RecordArchive(UUID id) {
         super(id);
     }

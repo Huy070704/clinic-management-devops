@@ -1,5 +1,6 @@
 package clinic.backend.dto.response;
 
+// UC-58: response kiem tra truoc khi dong ho so (BR-30, BR-32)
 /**
  * UC-58 close check: what "Xác nhận kết luận" needs (BR-58-01). Records nothing.
  *

@@ -3,6 +3,7 @@ package clinic.backend.service.impl;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
+// UC-75: noi dung email nhac tai kham (BR-34, BR-120)
 /**
  * UC-75: subject and plain-text body of a follow-up reminder. It carries no diagnosis or advice: an email is not a
  * protected channel (**ASSUMPTION**, docs/security.md privacy); the patient reads those on the paper slip.
@@ -12,6 +13,7 @@ record FollowUpReminderEmail(String subject, String body) {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String DEFAULT_CLINIC = "Phòng khám";
 
+    // UC-75: soan email nhac tai kham (BR-120)
     static FollowUpReminderEmail of(
             String patientName, LocalDate followUpDate, String slipNumber, String doctorName,
             String clinicName, String clinicAddress, String clinicPhone) {
@@ -33,12 +35,14 @@ record FollowUpReminderEmail(String subject, String body) {
         return new FollowUpReminderEmail("Nhắc lịch tái khám ngày " + date + " - " + clinic, body.toString());
     }
 
+    // UC-75: 1 dong cua email
     private static void line(StringBuilder body, String label, String value) {
         if (!blank(value)) {
             body.append("- ").append(label).append(": ").append(value.strip()).append('\n');
         }
     }
 
+    // UC-75: chuoi rong
     private static boolean blank(String value) {
         return value == null || value.isBlank();
     }

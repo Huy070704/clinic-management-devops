@@ -19,6 +19,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.springframework.data.domain.Persistable;
 
+// UC-01 -> UC-03, UC-10, UC-11: su kien bao mat (BR-42)
 /**
  * Append-only security audit trail (docs/security.md, Logging and Audit Restrictions).
  */
@@ -64,6 +65,7 @@ public class SecurityAuditEvent implements Persistable<UUID> {
     @Transient
     private final boolean isNew = true;
 
+    // BR-42: ban ghi moi, chi them khong sua
     @Override
     public boolean isNew() {
         return isNew;

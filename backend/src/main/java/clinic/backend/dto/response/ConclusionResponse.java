@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+// UC-56: response tab ket luan (BR-31, BR-106)
 /**
  * UC-56: the conclusion form of a visit, with the preliminary diagnosis of UC-47 for reference. The conclusion fields
  * are null until it is saved the first time ({@code conclusionId} null).

@@ -37,6 +37,7 @@ public class ParaclinicalResultController {
 
     private final ParaclinicalResultService paraclinicalResultService;
 
+    // UC-67 buoc 1-2: mo phieu nhap ket qua cua 1 dich vu
     // KTV mo phieu ket qua de xem / nhap
     @GetMapping("/{orderDetailId}")
     @PreAuthorize("hasRole('TECHNICIAN')")
@@ -46,6 +47,7 @@ public class ParaclinicalResultController {
         return ApiResponse.success(paraclinicalResultService.get(StaffPrincipal.from(jwt).accountId(), orderDetailId));
     }
 
+    // UC-55: bac si xem ket qua da gui (chi doc)
     // bac si xem ket qua da gui
     @GetMapping("/{orderDetailId}/view")
     @PreAuthorize("hasRole('DOCTOR') and !hasAuthority('PASSWORD_CHANGE_REQUIRED')")
@@ -56,6 +58,7 @@ public class ParaclinicalResultController {
                 paraclinicalResultService.viewForDoctor(StaffPrincipal.from(jwt).accountId(), orderDetailId));
     }
 
+    // UC-67 AF-01: luu nhap, khong khoa ket qua
     // luu nhap ket qua
     @PutMapping("/{orderDetailId}/draft")
     @PreAuthorize("hasRole('TECHNICIAN')")
@@ -67,6 +70,7 @@ public class ParaclinicalResultController {
                 StaffPrincipal.from(jwt).accountId(), orderDetailId, request));
     }
 
+    // UC-67 buoc 5-10: kiem tra, khoa ket qua, dich vu hoan thanh, du ket qua thi luot cho ket luan (BR-28, BR-29)
     // gui ket qua (khoa lai, khong sua duoc nua)
     @PostMapping("/{orderDetailId}/commands/submit")
     @PreAuthorize("hasRole('TECHNICIAN')")
@@ -88,6 +92,7 @@ public class ParaclinicalResultController {
                 StaffPrincipal.from(jwt).accountId(), orderDetailId));
     }
 
+    // UC-67 buoc 3-4: tai anh ket qua len Cloudinary (BR-105)
     // tai 1 anh ket qua len Cloudinary (multipart: file, caption)
     @PostMapping(path = "/{orderDetailId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('TECHNICIAN')")
@@ -102,6 +107,7 @@ public class ParaclinicalResultController {
                 file.getContentType(), file.getBytes(), caption));
     }
 
+    // UC-67 buoc 3: xoa anh khi ket qua chua gui (BR-105)
     // xoa 1 anh ket qua
     @DeleteMapping("/{orderDetailId}/images/{imageId}")
     @PreAuthorize("hasRole('TECHNICIAN')")

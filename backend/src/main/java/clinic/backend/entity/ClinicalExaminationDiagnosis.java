@@ -14,6 +14,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-47: 1 chan doan ban dau, luu ma va ten (BR-31, BR-100)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -36,6 +37,7 @@ public class ClinicalExaminationDiagnosis extends CreatedOnlyEntity {
     @Column(name = "thu_tu", nullable = false)
     private short thuTu;
 
+    // UC-47: 1 chan doan ban dau, luu ma va ten (BR-31, BR-100)
     public ClinicalExaminationDiagnosis(
             UUID id, Instant createdAt, ClinicalExamination examination, String maicd, String tenicd, short thuTu) {
         super(id, createdAt);

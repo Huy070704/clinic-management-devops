@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+// UC-93: chi so xet nghiem (BR-46, BR-136)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -42,6 +43,7 @@ public class LabParameter extends VersionedEntity {
     @Column(name = "allowed_values", columnDefinition = "text[]")
     private String[] allowedValues;
 
+    // UC-67: cac gia tri duoc chon cua chi so dinh tinh (BR-136)
     public List<String> allowedValueList() {
         return allowedValues == null ? List.of() : List.copyOf(Arrays.asList(allowedValues));
     }

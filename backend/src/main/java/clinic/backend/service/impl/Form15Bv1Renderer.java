@@ -21,6 +21,7 @@ import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder.FontStyle;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import org.springframework.stereotype.Component;
 
+// UC-53 buoc 5: dung PDF mau 15/BV1 tu goi luu tru (BR-35, BR-43, BR-51)
 /**
  * UC-53 BR-53-05, BR-53-06, BR-53-11: renders form 15/BV1 "Bệnh án Ngoại trú" (TT 32/2023/TT-BYT Phụ lục XXVIII)
  * from the frozen archive package of UC-58, field by field as in {@code docs/uc-53-export-medical-record.md}.
@@ -72,14 +73,17 @@ public class Form15Bv1Renderer {
             .next-page { page-break-before: always; }
             """;
 
+    // UC-53 buoc 5: thong tin them khi xuat (nguoi xuat, muc dich) (BR-43)
     /** What the export adds that the package does not hold. */
     public record Stamp(String healthDepartment, String exportedBy, Instant exportedAt) {
     }
 
+    // UC-53 buoc 5: tao tep PDF (BR-43)
     public byte[] render(JsonNode archivePackage, Stamp stamp) {
         return pdf(html(archivePackage, stamp));
     }
 
+    // UC-53 buoc 5: HTML sang PDF
     byte[] pdf(String html) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         PdfRendererBuilder builder = new PdfRendererBuilder();
@@ -97,6 +101,7 @@ public class Form15Bv1Renderer {
         return out.toByteArray();
     }
 
+    // UC-53 buoc 5: nap font chu
     private void font(PdfRendererBuilder builder, String file, int weight, FontStyle style) {
         builder.useFont(() -> {
             InputStream stream = Form15Bv1Renderer.class.getResourceAsStream("/fonts/" + file);
@@ -107,6 +112,7 @@ public class Form15Bv1Renderer {
         }, FONT, weight, style, true);
     }
 
+    // UC-53 buoc 5: noi dung mau 15/BV1 (BR-51)
     /** The XHTML of the form; package-private for tests. */
     String html(JsonNode archivePackage, Stamp stamp) {
         JsonNode meta = archivePackage.path("DuLieuChu");
@@ -145,6 +151,7 @@ public class Form15Bv1Renderer {
         return html.toString();
     }
 
+    // UC-53 buoc 5: chan trang
     private void footer(StringBuilder html, JsonNode meta, Stamp stamp) {
         html.append("<div id=\"footer\">Bản xuất từ hồ sơ bệnh án điện tử · Số lưu trữ ")
                 .append(escape(text(meta, "soluutru"))).append(" · Xuất lúc ")
@@ -153,6 +160,7 @@ public class Form15Bv1Renderer {
                 .append(" · Trang <span class=\"page-no\"></span>/<span class=\"page-total\"></span></div>");
     }
 
+    // UC-53 buoc 5: dau trang
     private void header(StringBuilder html, JsonNode meta, JsonNode patient, Stamp stamp) {
         html.append("<table class=\"head\"><tr><td style=\"width:34%\"><p>Sở Y tế: ")
                 .append(escape(stamp.healthDepartment())).append("</p><p>Bệnh viện: ")
@@ -164,6 +172,7 @@ public class Form15Bv1Renderer {
                 .append(escape(text(meta, "soluutru"))).append("</p></td></tr></table>");
     }
 
+    // UC-53 buoc 5: phan hanh chinh
     private void administrative(StringBuilder html, JsonNode patient, JsonNode admission) {
         String gender = text(patient, "gioitinh");
         String payer = text(patient, "doituongbn_loai");
@@ -201,6 +210,7 @@ public class Form15Bv1Renderer {
                 .append(check(referred)).append(" 2. Tự đến ").append(check(!referred)).append("</p>");
     }
 
+    // UC-53 buoc 5: phan kham benh (BR-98, BR-99)
     private void examination(
             StringBuilder html, JsonNode record, JsonNode admission, JsonNode treatment, JsonNode extensions) {
         html.append("<h2>IV. KHÁM BỆNH:</h2><table><tr><td>");
@@ -243,6 +253,7 @@ public class Form15Bv1Renderer {
                 .append("</p>");
     }
 
+    // UC-53 buoc 5: tom tat, chan doan ra vien (BR-31, BR-106)
     private void summary(StringBuilder html, JsonNode record, JsonNode admission, JsonNode treatment,
                          JsonNode discharge, JsonNode extensions) {
         html.append("<div class=\"next-page\"></div><div class=\"summary\"><p class=\"title\">TỔNG KẾT BỆNH ÁN</p>");
@@ -279,6 +290,7 @@ public class Form15Bv1Renderer {
                 .append("</p></div>");
     }
 
+    // UC-53 buoc 5: phan ky, ngay dong ho so (BR-32)
     private void closingBlock(StringBuilder html, JsonNode meta, JsonNode treatment, String dischargeDate) {
         html.append("<table class=\"sign\"><tr>");
         html.append("<td style=\"width:36%\"><table class=\"films\"><tr><th colspan=\"2\">Hồ sơ, phim, ảnh</th></tr>")
@@ -297,6 +309,7 @@ public class Form15Bv1Renderer {
         html.append("</tr></table>");
     }
 
+    // UC-53 buoc 5: tom tat ket qua CLS (BR-29)
     /** BR-53-11. */
     static List<String> paraclinicalSummary(JsonNode record) {
         Map<String, String> names = new HashMap<>();
@@ -367,6 +380,7 @@ public class Form15Bv1Renderer {
                 .toList();
     }
 
+    // UC-53 buoc 5: tien su (BR-23)
     private static String personalHistory(JsonNode patient) {
         List<String> allergies = new ArrayList<>();
         List<String> others = new ArrayList<>();
@@ -385,6 +399,7 @@ public class Form15Bv1Renderer {
         return String.join("; ", allergies);
     }
 
+    // UC-53 buoc 5: kham bo phan (BR-99)
     private static List<String> organLines(JsonNode organs) {
         List<String> lines = new ArrayList<>();
         for (Map.Entry<String, JsonNode> entry : organs.properties()) {
@@ -403,6 +418,7 @@ public class Form15Bv1Renderer {
         return lines;
     }
 
+    // UC-53 buoc 5: don thuoc (BR-33)
     private static List<String> medicineLines(JsonNode prescriptions) {
         List<String> lines = new ArrayList<>();
         for (JsonNode slip : prescriptions.path("danhsach")) {
@@ -415,20 +431,24 @@ public class Form15Bv1Renderer {
         return lines;
     }
 
+    // UC-53 buoc 5: truong mo rong
     private static String extension(JsonNode extensions, String field) {
         return extensions.has(field) ? multiline(text(extensions, field)) : escape(NOT_IN_PACKAGE);
     }
 
+    // UC-53 buoc 5: dong xac nhan ngay ket luan
     private static String confirmation(String closedAt) {
         return closedAt.length() < 12 ? "" : "Đã xác nhận điện tử lúc " + closedAt.substring(8, 10) + ":"
                 + closedAt.substring(10, 12) + " " + slashDate(closedAt.substring(0, 8));
     }
 
+    // UC-53: doc chuoi tu goi luu tru
     static String text(JsonNode node, String field) {
         JsonNode value = node.path(field);
         return value.isMissingNode() || value.isNull() ? "" : value.asText("").strip();
     }
 
+    // UC-53: ghep cac chuoi
     private static String join(String separator, String... parts) {
         List<String> present = new ArrayList<>();
         for (String part : parts) {
@@ -439,19 +459,23 @@ public class Form15Bv1Renderer {
         return String.join(separator, present);
     }
 
+    // UC-53: lay phan ngay (BR-54)
     private static String datePart(String dateTime) {
         return dateTime.length() >= 8 ? dateTime.substring(0, 8) : "";
     }
 
+    // UC-53: yyyyMMdd sang dd/MM/yyyy (BR-54)
     /** yyyyMMdd to dd/MM/yyyy; anything else prints blank. */
     static String slashDate(String value) {
         return value.length() == 8 ? value.substring(6, 8) + "/" + value.substring(4, 6) + "/" + value.substring(0, 4) : "";
     }
 
+    // UC-53: cac chu so ngay sinh
     private static String birthDigits(String value) {
         return value.length() == 8 ? value.substring(6, 8) + value.substring(4, 6) + value.substring(0, 4) : "";
     }
 
+    // UC-53: ngay ... thang ... nam ...
     private static String dayMonthYear(String value) {
         if (value.length() != 8) {
             return "Ngày …… tháng …… năm ……";
@@ -459,6 +483,7 @@ public class Form15Bv1Renderer {
         return "Ngày " + value.substring(6, 8) + " tháng " + value.substring(4, 6) + " năm " + value.substring(0, 4);
     }
 
+    // UC-53: gio va ngay
     private static String timeAndDate(String value) {
         if (value.length() != 12) {
             return "…… giờ …… phút, ngày …… tháng …… năm ……";
@@ -467,6 +492,7 @@ public class Form15Bv1Renderer {
                 + " tháng " + value.substring(4, 6) + " năm " + value.substring(0, 4);
     }
 
+    // UC-53: cac o vuong cua mau
     private static String boxes(String value, int count) {
         StringBuilder html = new StringBuilder();
         int length = Math.max(count, value.length());
@@ -479,14 +505,17 @@ public class Form15Bv1Renderer {
         return html.toString();
     }
 
+    // UC-53: o danh dau
     private static String check(boolean checked) {
         return "<span class=\"box\">" + (checked ? "X" : "&#160;") + "</span>";
     }
 
+    // UC-53: 1 doan van
     private static String para(String value) {
         return "<p>" + multiline(value) + "</p>";
     }
 
+    // UC-53: danh sach benh kem theo (BR-31, BR-106)
     /** Đọc danh sách bệnh kèm theo từ gói lưu trữ (chuỗi phân cách ';' theo CV 365 hoặc mảng JSON). */
     private static List<String> diagnosisList(JsonNode node) {
         if (node == null || node.isMissingNode() || node.isNull()) {
@@ -510,15 +539,18 @@ public class Form15Bv1Renderer {
         return items;
     }
 
+    // UC-53: nhan ket qua dieu tri (BR-106)
     /** "Tình trạng người bệnh ra viện": a former code (archives before V63) as its label, otherwise the text as is. */
     static String treatmentResult(String value) {
         return value == null ? "" : TREATMENT_RESULTS.getOrDefault(value.strip(), value);
     }
 
+    // UC-53: giu xuong dong
     private static String multiline(String value) {
         return escape(value).replace("\r\n", "\n").replace("\n", "<br/>");
     }
 
+    // UC-53: thoat ky tu HTML
     static String escape(String value) {
         if (value == null) {
             return "";
@@ -543,6 +575,7 @@ public class Form15Bv1Renderer {
         return out.toString();
     }
 
+    // UC-53: ten cac he co quan (BR-99)
     private static Map<String, String> organLabels() {
         Map<String, String> labels = new LinkedHashMap<>();
         labels.put("tuanhoan", "Tuần hoàn");

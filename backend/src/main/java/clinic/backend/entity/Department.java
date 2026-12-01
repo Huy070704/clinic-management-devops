@@ -15,6 +15,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-12 -> UC-14: khoa (BR-67 -> BR-70, BR-114)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -39,6 +40,7 @@ public class Department extends VersionedEntity {
     @Column(name = "is_active", nullable = false)
     private boolean active;
 
+    // UC-12 -> UC-14: khoa (BR-67 -> BR-70, BR-114)
     public Department(
             UUID id,
             String departmentCode,
@@ -55,6 +57,7 @@ public class Department extends VersionedEntity {
         this.active = active;
     }
 
+    // UC-14 buoc 6: sua khoa (BR-68, BR-70, BR-114)
     public void update(
             String departmentName,
             DepartmentType type,
@@ -68,6 +71,7 @@ public class Department extends VersionedEntity {
         touch(now);
     }
 
+    // UC-14 (AF-02, AF-03): khoa / mo khoa khoa (BR-07)
     public void setActive(boolean active, Instant now) {
         this.active = active;
         touch(now);

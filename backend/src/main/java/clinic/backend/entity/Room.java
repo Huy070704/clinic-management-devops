@@ -16,6 +16,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-15 -> UC-19: phong kham, phong CLS (BR-06, BR-07, BR-71 -> BR-73)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -50,6 +51,7 @@ public class Room extends VersionedEntity {
     @Column(name = "status", nullable = false, length = 20)
     private ActivationStatus status;
 
+    // UC-15 -> UC-19: phong kham, phong CLS (BR-06, BR-07, BR-71 -> BR-73)
     public Room(
             UUID id,
             Instant createdAt,
@@ -70,6 +72,7 @@ public class Room extends VersionedEntity {
         this.status = status;
     }
 
+    // UC-18 buoc 7: sua phong (BR-72, BR-73, BR-115)
     public void update(
             UUID departmentId,
             UUID serviceGroupId,
@@ -91,6 +94,7 @@ public class Room extends VersionedEntity {
         touch(now);
     }
 
+    // UC-18 buoc 7: sua phong (BR-72, BR-73, BR-115)
     public void update(
             UUID departmentId,
             String roomName,
@@ -101,6 +105,7 @@ public class Room extends VersionedEntity {
         update(departmentId, this.serviceGroupId, roomName, location, type, status, now);
     }
 
+    // UC-18 (AF-02, AF-03), UC-19: doi trang thai phong (BR-07)
     public void setStatus(ActivationStatus status, Instant now) {
         this.status = status;
         touch(now);

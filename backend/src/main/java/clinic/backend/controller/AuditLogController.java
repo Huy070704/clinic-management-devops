@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+// UC-78: API xem nhat ky he thong (BR-42)
 /** UC-78 View Audit Log: the Admin reads the business audit trail. Nothing here writes or deletes. */
 @RestController
 @RequestMapping("/api/v1/audit-logs")
@@ -32,6 +33,7 @@ public class AuditLogController {
 
     private final AuditLogViewService auditLogViewService;
 
+    // UC-78 buoc 3-5: tim kiem, loc, phan trang nhat ky (BR-42, BR-110)
     @Operation(summary = "UC-78: Tìm kiếm nhật ký hệ thống, mới nhất trước")
     @GetMapping
     public ApiResponse<PageResponse<AuditLogItemResponse>> search(
@@ -47,12 +49,14 @@ public class AuditLogController {
                 auditLogViewService.search(keyword, action, entityType, outcome, from, to, page, size));
     }
 
+    // UC-78 buoc 2: danh sach loai doi tuong cho bo loc
     @Operation(summary = "UC-78: Danh sách loại đối tượng đã có nhật ký (cho bộ lọc)")
     @GetMapping("/entity-types")
     public ApiResponse<List<String>> entityTypes() {
         return ApiResponse.success(auditLogViewService.listEntityTypes());
     }
 
+    // UC-78 buoc 6-7: chi tiet 1 dong nhat ky (BR-42)
     @Operation(summary = "UC-78: Chi tiết một dòng nhật ký, gồm giá trị cũ và mới")
     @GetMapping("/{id}")
     public ApiResponse<AuditLogDetailResponse> detail(@PathVariable UUID id) {

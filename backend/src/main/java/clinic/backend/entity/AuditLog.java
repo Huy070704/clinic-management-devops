@@ -18,6 +18,7 @@ import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+// UC-78: nhat ky he thong, chi them khong sua (BR-42)
 /**
  * Append-only business audit trail (CV 365 III.1.1.đ). Sign-in events go to security_audit_events.
  */
@@ -75,10 +76,12 @@ public class AuditLog extends UuidEntity {
     @Column(name = "correlation_id", updatable = false, length = 64)
     private String correlationId;
 
+    // UC-78: nhat ky he thong, chi them khong sua (BR-42)
     private AuditLog(UUID id) {
         super(id);
     }
 
+    // UC-04 buoc 11: dong log sua ho so ca nhan (BR-42)
     /** Creates the detailed, append-only audit row required by Report 3 UC-04. */
     public static AuditLog accountUpdated(
             UUID id,
@@ -103,6 +106,7 @@ public class AuditLog extends UuidEntity {
         return auditLog;
     }
 
+    // UC-77: dong log thong tin co so (BR-42, BR-48)
     /** UC-77: the Admin declared (CREATE) or changed (UPDATE) the clinic facility information. */
     public static AuditLog facilityChanged(
             UUID id,
@@ -128,6 +132,7 @@ public class AuditLog extends UuidEntity {
         return auditLog;
     }
 
+    // UC-07 -> UC-11, UC-15: dong log thay doi tai khoan (BR-42)
     public static AuditLog accountChanged(
             UUID id,
             UUID actorAccountId,
@@ -152,6 +157,7 @@ public class AuditLog extends UuidEntity {
         return auditLog;
     }
 
+    // Nhieu UC: dong log nghiep vu (BR-42)
     public static AuditLog businessChange(
             UUID id,
             UUID actorAccountId,
@@ -175,6 +181,7 @@ public class AuditLog extends UuidEntity {
         return auditLog;
     }
 
+    // UC-36, UC-51, UC-52: dong log xem ho so (BR-42)
     /**
      * BR-42: a staff member read medical data. {@code entityId} is empty when the read addresses no single row,
      * such as a search.
@@ -201,6 +208,7 @@ public class AuditLog extends UuidEntity {
         return auditLog;
     }
 
+    // BR-22, BR-42: dong log do he thong tu lam
     /** A business change made by a scheduled system task, so no staff account is the actor. */
     public static AuditLog systemChange(
             UUID id,
@@ -221,6 +229,7 @@ public class AuditLog extends UuidEntity {
         return auditLog;
     }
 
+    // UC-22 -> UC-25, UC-82 -> UC-84: dong log danh muc (BR-42)
     public static AuditLog entityChanged(
             UUID id,
             UUID actorAccountId,

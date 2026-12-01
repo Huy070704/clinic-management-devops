@@ -34,6 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+// BR-22: dong cac luot kham chua hoan thanh cuoi ngay
 /**
  * End-of-day job (BR-22, docs/state-transitions.md section 8, V04, V09, V20, O11, S7). Paid receipts are never
  * cancelled or refunded (Q-10).
@@ -61,8 +62,10 @@ public class VisitEndOfDayServiceImpl implements VisitEndOfDayService {
     private final PayOSPaymentService payOSPaymentService;
     private final AuditLogService auditLogService;
 
+    // BR-22: ket qua dong 1 luot
     private enum Outcome { CANCELLED, ABANDONED, DEFERRED, ALREADY_FINISHED }
 
+    // BR-22: dong moi luot cua cac ngay truoc
     @Override
     public Result closeUnfinishedVisits() {
         LocalDate today = LocalDate.now(clock);
@@ -81,6 +84,7 @@ public class VisitEndOfDayServiceImpl implements VisitEndOfDayService {
         return new Result(cancelled, abandoned, deferred);
     }
 
+    // BR-22: 1 luot loi khong lam dung cac luot khac
     /** One visit failing (a concurrent edit, PayOS unreachable) must not stop the others; it is retried next run. */
     private Outcome closeSafely(UUID visitId) {
         try {
@@ -96,6 +100,7 @@ public class VisitEndOfDayServiceImpl implements VisitEndOfDayService {
         }
     }
 
+    // BR-22: dong link PayOS truoc khi huy khoan thu
     /**
      * Closes the PayOS links of the visit's unpaid receipts before any receipt is cancelled, outside the database
      * transaction. Returns the receipts whose link is closed, or empty when a link may still be paid.
@@ -114,6 +119,7 @@ public class VisitEndOfDayServiceImpl implements VisitEndOfDayService {
         return Optional.of(closed);
     }
 
+    // BR-22 (1)(2)(3): luot sang Bo kham / Da huy, huy khoan Cho thu
     private Outcome close(UUID visitId, Set<UUID> closedLinks) {
         Visit visit = visitRepository.findById(visitId).orElse(null);
         if (visit == null || VisitRepository.FINISHED_STATUSES.contains(visit.getStatus())) {
@@ -153,6 +159,7 @@ public class VisitEndOfDayServiceImpl implements VisitEndOfDayService {
         return outcome;
     }
 
+    // BR-22, BR-32: khoa ho so benh an
     private void closeRecord(MedicalRecord record, Visit visit, Instant now) {
         for (ParaclinicalOrder order : paraclinicalOrderRepository.findAllByMedicalRecordId(record.getId())) {
             closeOrder(order, visit, now);
@@ -164,6 +171,7 @@ public class VisitEndOfDayServiceImpl implements VisitEndOfDayService {
         }
     }
 
+    // BR-22: chi dinh chua co ket qua sang Bo kham
     /** Unperformed services are abandoned; an order whose services were not all performed is cancelled (O11). */
     private void closeOrder(ParaclinicalOrder order, Visit visit, Instant now) {
         boolean allPerformed = !order.getDetails().isEmpty();
@@ -184,6 +192,7 @@ public class VisitEndOfDayServiceImpl implements VisitEndOfDayService {
         }
     }
 
+    // BR-22, BR-42: ghi log he thong
     private void audit(
             AuditLogAction action, String entityType, UUID entityId, Visit visit,
             Enum<?> from, Enum<?> to, Instant now) {

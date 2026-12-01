@@ -15,12 +15,14 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
+// Nhieu UC: bao mat va phan quyen API (BR-01, BR-02)
 /** HTTP security; JWT signing and verification remain in {@link JwtConfig}. */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    // Nhieu UC: quyen truy cap theo vai tro cho tung API (BR-02)
     @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -94,6 +96,7 @@ public class SecurityConfig {
                 .build();
     }
 
+    // Nhieu UC: doi token sang vai tro (BR-02)
     @Bean
     JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();

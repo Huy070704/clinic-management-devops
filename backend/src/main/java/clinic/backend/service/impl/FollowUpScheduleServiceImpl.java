@@ -45,6 +45,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-61, UC-62: tao va in lich hen tai kham (BR-34, BR-108, BR-124)
 /**
  * UC-61, UC-62 (docs/uc-61-follow-up-appointment.md): one follow-up appointment per visit record, made and changed by
  * the Doctor of the open visit after the conclusion is saved, and printed as the Phiếu hẹn khám lại of TT 01/2025
@@ -71,6 +72,7 @@ public class FollowUpScheduleServiceImpl implements FollowUpScheduleService {
     private final Clock clock;
     private final FollowUpReminderProperties reminderProperties;
 
+    // UC-61 buoc 1-3: mo tab hen tai kham (BR-19, BR-32)
     @Override
     @Transactional
     public FollowUpScheduleResponse get(StaffPrincipal principal, UUID visitId) {
@@ -86,6 +88,7 @@ public class FollowUpScheduleServiceImpl implements FollowUpScheduleService {
         return form(context, appointment);
     }
 
+    // UC-61 buoc 4-7: luu lich hen (BR-32, BR-34, BR-53, BR-108, BR-119)
     @Override
     @Transactional
     public FollowUpScheduleResponse save(
@@ -136,6 +139,7 @@ public class FollowUpScheduleServiceImpl implements FollowUpScheduleService {
         return form(context, saved);
     }
 
+    // UC-62 buoc 2: xem truoc giay hen (BR-34)
     @Override
     @Transactional(readOnly = true)
     public FollowUpSlipResponse printPreview(StaffPrincipal principal, UUID appointmentId) {
@@ -144,6 +148,7 @@ public class FollowUpScheduleServiceImpl implements FollowUpScheduleService {
         return slip(context, appointment, appointment.getPrintedAt() != null, null, null);
     }
 
+    // UC-62 buoc 3-4: in giay hen (BR-34, BR-42)
     @Override
     @Transactional
     public FollowUpSlipResponse preparePrint(StaffPrincipal principal, UUID appointmentId) {
@@ -164,6 +169,7 @@ public class FollowUpScheduleServiceImpl implements FollowUpScheduleService {
         return slip(context, appointment, reprint, now, displayName(context.doctor()));
     }
 
+    // UC-62 (EF): chi in lich hen Da hen (BR-121)
     /** UC-62 EF: only a scheduled appointment is printed (MSG128). */
     private FollowUpAppointment scheduledAppointment(UUID appointmentId) {
         FollowUpAppointment appointment = appointmentRepository.findById(appointmentId)
@@ -174,12 +180,14 @@ public class FollowUpScheduleServiceImpl implements FollowUpScheduleService {
         return appointment;
     }
 
+    // UC-62: luot kham cua lich hen
     private UUID visitId(FollowUpAppointment appointment) {
         return medicalRecordRepository.findById(appointment.getMedicalRecordId())
                 .map(MedicalRecord::getVisitId)
                 .orElseThrow(() -> new AppException(ErrorCode.FOLLOW_UP_APPOINTMENT_NOT_FOUND));
     }
 
+    // UC-61 buoc 3: du lieu form lich hen (BR-34, BR-124)
     private FollowUpScheduleResponse form(Context context, FollowUpAppointment appointment) {
         LocalDate visitDate = FollowUpRules.visitDate(context.visit().getThoigianvaovien());
         Conclusion conclusion = conclusionRepository.findByMedicalRecordId(context.record().getId()).orElse(null);
@@ -204,6 +212,7 @@ public class FollowUpScheduleServiceImpl implements FollowUpScheduleService {
                 reminderProperties.enabled() ? reminderProperties.daysBefore() : null);
     }
 
+    // UC-62 buoc 2: noi dung giay hen (BR-34, BR-53, BR-124)
     /** BR-61-06: the slip of TT 01/2025 Phụ lục V with the conclusion's current diagnoses (BR-61-05). */
     private FollowUpSlipResponse slip(
             Context context, FollowUpAppointment appointment, boolean copy, Instant printedAt, String printedBy) {
@@ -239,6 +248,7 @@ public class FollowUpScheduleServiceImpl implements FollowUpScheduleService {
                         .orElse(null));
     }
 
+    // UC-62 buoc 2: chan doan in tren giay hen (BR-31)
     private static List<Icd10OptionResponse> diagnoses(Conclusion conclusion) {
         List<Icd10OptionResponse> items = new ArrayList<>();
         items.add(new Icd10OptionResponse(conclusion.getMaicd(), conclusion.getTenicd()));
@@ -248,6 +258,7 @@ public class FollowUpScheduleServiceImpl implements FollowUpScheduleService {
         return List.copyOf(items);
     }
 
+    // UC-61 buoc 6: gia tri de ghi log (BR-42)
     /** BR-61-07: the audited fields; dates as ISO text. */
     private static Map<String, Object> auditValues(FollowUpAppointment appointment) {
         Map<String, Object> values = new LinkedHashMap<>();
@@ -257,6 +268,7 @@ public class FollowUpScheduleServiceImpl implements FollowUpScheduleService {
         return values;
     }
 
+    // UC-61 buoc 6: ghi log cac truong da doi (BR-42)
     /** Only the fields whose value changed, old and new. */
     private void recordUpdate(
             StaffPrincipal principal, FollowUpAppointment saved, Map<String, Object> before,
@@ -276,6 +288,7 @@ public class FollowUpScheduleServiceImpl implements FollowUpScheduleService {
         }
     }
 
+    // UC-62 buoc 2: nhan gioi tinh (BR-85)
     /** Phụ lục V "Giới": the form names Nam and Nữ. */
     private static String gender(short code) {
         return switch (code) {
@@ -285,11 +298,13 @@ public class FollowUpScheduleServiceImpl implements FollowUpScheduleService {
         };
     }
 
+    // UC-62 buoc 2: ten bac si kem hoc ham
     private static String displayName(StaffAccount account) {
         String title = text(account.getAcademicTitle());
         return title == null ? account.getFullName() : title + " " + account.getFullName();
     }
 
+    // UC-62: rong thanh null
     private static String text(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }

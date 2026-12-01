@@ -20,6 +20,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-56, UC-58: ket luan kham (BR-31, BR-106)
 /**
  * The conclusion of a medical record (export group III).
  */
@@ -87,15 +88,18 @@ public class Conclusion extends VersionedEntity {
     @OneToMany(mappedBy = "conclusion", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ConclusionSecondaryDiagnosis> secondaryDiagnoses = new ArrayList<>();
 
+    // UC-56: benh kem theo (BR-31, BR-106)
     public List<ConclusionSecondaryDiagnosis> getSecondaryDiagnoses() {
         return Collections.unmodifiableList(secondaryDiagnoses);
     }
 
+    // UC-56, UC-58: ket luan kham (BR-31, BR-106)
     public Conclusion(UUID id, Instant createdAt, UUID medicalRecordId) {
         super(id, createdAt);
         this.medicalRecordId = medicalRecordId;
     }
 
+    // UC-56 buoc 7: luu noi dung ket luan (BR-31, BR-106)
     /** UC-56 step 7: the conclusion as the Doctor saved it; the record stays open. */
     public void record(
             UUID doctorAccountId, String chandoan, String maicd, String tenicd, String huongdieutri,
@@ -114,12 +118,14 @@ public class Conclusion extends VersionedEntity {
         touch(now);
     }
 
+    // UC-58 buoc 5: ghi thoi diem ra vien khi dong ho so (BR-32)
     /** UC-58 BR-58-05: the outpatient visit ends when the record is closed (CV 365 III.31.4). */
     public void discharge(LocalDate ngayravien, Instant now) {
         this.ngayravien = ngayravien;
         touch(now);
     }
 
+    // UC-56 buoc 7: thay benh kem theo (BR-31, BR-106)
     /** Replaces the secondary diagnoses, in the order given (thu_tu from 1). */
     public void replaceSecondaryDiagnoses(List<ConclusionSecondaryDiagnosis> values) {
         secondaryDiagnoses.clear();
@@ -127,6 +133,7 @@ public class Conclusion extends VersionedEntity {
         refreshDiagnosisCodes();
     }
 
+    // UC-56 buoc 7: ghep ma chinh;ma phu (BR-106)
     /** CV 365 III.14 from III.19 and the secondary codes (12 codes at most, so it fits the 255 characters). */
     private void refreshDiagnosisCodes() {
         if (maicd == null) {

@@ -2,6 +2,7 @@ package clinic.backend.dto.response;
 
 import clinic.backend.enums.VisitStatus;
 
+// UC-35: response luot dang mo (BR-17)
 /**
  * The visit of a patient that is not Completed, Cancelled or Abandoned (BR-17), shown in UC-35 results.
  */

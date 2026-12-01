@@ -8,6 +8,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// Nhieu UC: response khung ket qua API
 /**
  * Envelope of every successful response that has a body.
  */
@@ -25,6 +26,7 @@ public class ApiResponse<T> {
     @Builder.Default
     private Instant timestamp = Instant.now();
 
+    // Nhieu UC: dong goi ket qua thanh cong
     public static <T> ApiResponse<T> success(T data) {
         return ApiResponse.<T>builder()
                 .success(true)
@@ -33,6 +35,7 @@ public class ApiResponse<T> {
                 .build();
     }
 
+    // Nhieu UC: khong in du lieu ra log
     @Override
     public String toString() {
         return "ApiResponse[success=" + success + ", data=" + data + "]";

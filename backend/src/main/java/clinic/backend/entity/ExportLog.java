@@ -17,6 +17,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+// UC-53, UC-58, UC-80: nhat ky xuat ho so (BR-42, BR-43)
 /**
  * One export of a medical record as XML, JSON or PDF.
  */
@@ -66,6 +67,7 @@ public class ExportLog extends UuidEntity {
     @Column(name = "exported_at", nullable = false)
     private Instant exportedAt;
 
+    // UC-58 buoc 7: log goi luu tru (BR-126)
     /** UC-58 BR-58-06: the archive package written when the record is closed (BR-43 purpose "Lưu trữ"). */
     public static ExportLog archivePackage(
             UUID id, UUID medicalRecordId, String sovaovien, String fileUri, String fileSha256, String specVersion,
@@ -84,6 +86,7 @@ public class ExportLog extends UuidEntity {
         return log;
     }
 
+    // UC-53 buoc 6: log xuat PDF (BR-43)
     /** UC-53 BR-53-07: a PDF in form 15/BV1, written and stored. */
     public static ExportLog pdfExport(
             UUID id, UUID medicalRecordId, String sovaovien, ExportLogPurpose purpose, String recipient,
@@ -103,6 +106,7 @@ public class ExportLog extends UuidEntity {
         return log;
     }
 
+    // UC-80 buoc 6: log xuat XML / JSON (BR-43)
     /** UC-80 / BR-43: Electronic medical record export as XML or JSON. */
     public static ExportLog dataExport(
             UUID id, UUID medicalRecordId, String sovaovien, ExportFormat format, ExportLogPurpose purpose,
@@ -123,6 +127,7 @@ public class ExportLog extends UuidEntity {
         return log;
     }
 
+    // UC-53 (EF-03), UC-80 (EF-03): log xuat that bai (BR-42)
     /** UC-53 EF-03: an export that failed; {@code errorMessage} is a reason code, never medical data. */
     public static ExportLog failed(
             UUID id, UUID medicalRecordId, String sovaovien, ExportFormat format, ExportLogPurpose purpose,
@@ -141,6 +146,7 @@ public class ExportLog extends UuidEntity {
         return log;
     }
 
+    // UC-53, UC-58, UC-80: nhat ky xuat ho so (BR-42, BR-43)
     private ExportLog(UUID id) {
         super(id);
     }

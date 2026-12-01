@@ -3,6 +3,7 @@ package clinic.backend.dto.response;
 import java.time.Instant;
 import java.util.UUID;
 
+// UC-67, UC-68: response 1 ket qua da gui (BR-29)
 /** One row of the "Đã hoàn thành" tab (UC-67, UC-68): a completed service of the room. */
 public record TechnicianCompletedItemResponse(
         UUID id,

@@ -49,6 +49,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-12 -> UC-14, UC-16 -> UC-19: quan ly khoa va phong (BR-06, BR-07, BR-67 -> BR-74, BR-114, BR-115)
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -73,6 +74,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     private final Clock clock;
     private final UuidV7Generator uuidV7Generator;
 
+    // UC-12 buoc 2-3, UC-16 buoc 1-2: danh sach khoa va phong (BR-02)
     @Override
     @Transactional(readOnly = true)
     public List<DepartmentRoomItemResponse> getAllItems() {
@@ -254,6 +256,7 @@ public class DepartmentServiceImpl implements DepartmentService {
         return items;
     }
 
+    // UC-12 buoc 2, UC-16: cac the so lieu khoa / phong
     @Override
     @Transactional(readOnly = true)
     public DepartmentStatsResponse getStats() {
@@ -294,6 +297,7 @@ public class DepartmentServiceImpl implements DepartmentService {
                 .build();
     }
 
+    // UC-17 buoc 2: danh sach khoa de chon
     @Override
     @Transactional(readOnly = true)
     public List<DepartmentRoomItemResponse> getDepartmentOptions() {
@@ -309,6 +313,7 @@ public class DepartmentServiceImpl implements DepartmentService {
                 .collect(Collectors.toList());
     }
 
+    // UC-12 (AF-04): them khoa (BR-67 -> BR-70)
     @Override
     public DepartmentRoomItemResponse createDepartment(DepartmentRequest request) {
         if (request.getDepartmentCode() == null || request.getDepartmentCode().isBlank()) {
@@ -383,6 +388,7 @@ public class DepartmentServiceImpl implements DepartmentService {
                 .build();
     }
 
+    // UC-14 buoc 4-6: sua khoa (BR-07, BR-68, BR-70, BR-114, BR-119)
     @Override
     public DepartmentRoomItemResponse updateDepartment(UUID id, DepartmentRequest request) {
         Department department = departmentRepository.findById(id)
@@ -455,6 +461,7 @@ public class DepartmentServiceImpl implements DepartmentService {
                 .build();
     }
 
+    // UC-14 (AF-02, AF-03): khoa / mo khoa khoa (BR-07)
     @Override
     public DepartmentRoomItemResponse toggleDepartmentStatus(UUID id) {
         Department department = departmentRepository.findById(id)
@@ -496,6 +503,7 @@ public class DepartmentServiceImpl implements DepartmentService {
                 .build();
     }
 
+    // UC-17 buoc 7-8: tao phong (BR-06, BR-71 -> BR-74)
     @Override
     public DepartmentRoomItemResponse createRoom(RoomRequest request) {
         if (request.getRoomCode() == null || request.getRoomCode().isBlank()) {
@@ -638,6 +646,7 @@ public class DepartmentServiceImpl implements DepartmentService {
                 .build();
     }
 
+    // UC-18 buoc 5-7: sua phong (BR-07, BR-72, BR-73, BR-115, BR-119)
     @Override
     public DepartmentRoomItemResponse updateRoom(UUID id, RoomRequest request) {
         Room room = roomRepository.findById(id)
@@ -776,6 +785,7 @@ public class DepartmentServiceImpl implements DepartmentService {
                 .build();
     }
 
+    // UC-18 (AF-02, AF-03), UC-19: ngung / kich hoat phong (BR-07)
     @Override
     public DepartmentRoomItemResponse toggleRoomStatus(UUID id) {
         Room room = roomRepository.findById(id)
@@ -836,6 +846,7 @@ public class DepartmentServiceImpl implements DepartmentService {
                 .build();
     }
 
+    // UC-16 buoc 2: nhan vien dang phan cong cua phong (BR-05)
     private String resolveStaffNamesForRoom(UUID roomId) {
         List<StaffRoomAssignment> assignments = staffRoomAssignmentRepository.findAllByRoomIdAndRemovedAtIsNull(roomId);
         if (assignments.isEmpty()) {
@@ -860,6 +871,7 @@ public class DepartmentServiceImpl implements DepartmentService {
         return String.join(", ", names);
     }
 
+    // UC-17 buoc 5: dich vu phong phuc vu (BR-06)
     private List<RoomServiceItemResponse> resolveSingleRoomServices(Room room, String serviceGroupName) {
         if (room.getType() == RoomType.EXAMINATION) {
             return medicalServiceRepository.findAllByTypeAndStatus(MedicalServiceType.EXAMINATION, ActivationStatus.ACTIVE).stream()
@@ -895,6 +907,7 @@ public class DepartmentServiceImpl implements DepartmentService {
         return List.of();
     }
 
+    // UC-18 buoc 6 (EF-03), UC-19: dieu kien ngung hoat dong phong (BR-07, MSG55, MSG79, MSG93, MSG94)
     /**
      * Kiểm tra tính hợp lệ trước khi tạm ngưng phòng khám (BR-07, BR-50-03, EF-03 / MSG55, EF-04 / MSG79).
      * 1. Phòng đang có nhân sự (Bác sĩ / KTV) trực trong ngày hôm nay.
@@ -945,6 +958,7 @@ public class DepartmentServiceImpl implements DepartmentService {
         }
     }
 
+    // UC-14 buoc 5 (EF-03): moi phong cua khoa phai ngung duoc (BR-07)
     /**
      * RỦI RO 4: Kiểm tra điều kiện ngưng hoạt động chuyên khoa.
      * Chuyên khoa chỉ được phép tạm ngưng khi TẤT CẢ các phòng trực thuộc đang hoạt động
@@ -982,6 +996,7 @@ public class DepartmentServiceImpl implements DepartmentService {
         }
     }
 
+    // UC-14 buoc 5-6: ngung cac phong cua khoa (BR-07)
     /**
      * RỦI RO 4: Cascade chuyển tất cả các phòng đang hoạt động thuộc chuyên khoa sang INACTIVE.
      */
@@ -995,6 +1010,7 @@ public class DepartmentServiceImpl implements DepartmentService {
         }
     }
 
+    // UC-18 buoc 6, UC-19: phong khong co nhan vien truc hom nay (BR-07, BR-56)
     private void checkNoDoctorOnDutyToday(UUID roomId) {
         String dutyStaff = resolveDutyDoctorForRoomToday(roomId);
         if (dutyStaff != null) {
@@ -1006,6 +1022,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
 
 
+    // UC-16, UC-18: bac si truc phong hom nay (BR-55)
     private String resolveDutyDoctorForRoomToday(UUID roomId) {
         LocalDate today = LocalDate.ofInstant(clock.instant(), CLINIC_ZONE);
         List<DutySchedule> todaySchedules = dutyScheduleRepository

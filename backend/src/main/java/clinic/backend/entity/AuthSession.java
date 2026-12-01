@@ -20,6 +20,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.springframework.data.domain.Persistable;
 
+// UC-01, UC-02: phien dang nhap (BR-01, BR-127)
 /**
  * One login session: the family of refresh tokens created by a single successful login.
  *
@@ -55,6 +56,7 @@ public class AuthSession implements Persistable<UUID> {
     @Transient
     private boolean isNew = true;
 
+    // UC-01, UC-02: phien dang nhap (BR-01, BR-127)
     private AuthSession(UUID id, UUID staffAccountId, Instant createdAt, Instant absoluteExpiresAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.staffAccountId = Objects.requireNonNull(staffAccountId, "staffAccountId");
@@ -62,14 +64,17 @@ public class AuthSession implements Persistable<UUID> {
         this.absoluteExpiresAt = Objects.requireNonNull(absoluteExpiresAt, "absoluteExpiresAt");
     }
 
+    // UC-01 buoc 9: mo phien moi (BR-01)
     public static AuthSession start(UUID id, UUID staffAccountId, Instant now, Duration absoluteLifetime) {
         return new AuthSession(id, staffAccountId, now, now.plus(absoluteLifetime));
     }
 
+    // UC-01 (AF-01): phien con dung duoc (BR-01)
     public boolean isUsable(Instant now) {
         return revokedAt == null && now.isBefore(absoluteExpiresAt);
     }
 
+    // UC-01: het han sau 2 gio khong dung, toi da 12 gio (BR-01)
     /**
      * A refresh token expires after the idle timeout, but never after the session itself.
      */
@@ -78,6 +83,7 @@ public class AuthSession implements Persistable<UUID> {
         return idleExpiry.isBefore(absoluteExpiresAt) ? idleExpiry : absoluteExpiresAt;
     }
 
+    // UC-02 buoc 4: thu hoi phien (BR-01, BR-127)
     /**
      * Revokes a loaded session. Concurrent revocation uses the conditional update in
      * {@code AuthSessionRepository} instead.
@@ -93,11 +99,13 @@ public class AuthSession implements Persistable<UUID> {
         return true;
     }
 
+    // UC-01: ban ghi moi (dung cho JPA)
     @Override
     public boolean isNew() {
         return isNew;
     }
 
+    // UC-01: ban ghi da luu (dung cho JPA)
     @PostLoad
     @PostPersist
     void markNotNew() {

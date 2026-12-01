@@ -14,6 +14,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-15: phan cong nhan vien vao phong (BR-05)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
@@ -48,6 +49,7 @@ public class StaffRoomAssignment {
     @Column(name = "version", nullable = false)
     private Long version;
 
+    // UC-15 buoc 5: ket thuc phan cong (BR-05)
     public void remove(UUID actorAccountId, Instant now) {
         if (removedAt != null) {
             return;

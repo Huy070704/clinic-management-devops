@@ -10,6 +10,7 @@ import clinic.backend.enums.ClinicalExaminationNextStep;
 import clinic.backend.enums.VisitDoituongbnLoai;
 import clinic.backend.enums.VisitStatus;
 
+// UC-47: response man kham lam sang (BR-98 -> BR-100)
 public record ClinicalExaminationResponse(
         UUID visitId,
         UUID medicalRecordId,
@@ -58,6 +59,7 @@ public record ClinicalExaminationResponse(
         List<ClinicalExaminationNextStep> availableNextSteps,
         Instant updatedAt) {
 
+    // UC-47: 1 lan kham truoc (BR-35)
     public record VisitHistoryItem(
             UUID visitId,
             Instant visitedAt,

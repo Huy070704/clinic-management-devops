@@ -49,6 +49,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-90, UC-92: gui don thuoc lien thong (BR-45, BR-47, BR-142 -> BR-144)
 /**
  * UC-90 Submit e-Prescription (docs/uc-59-e-prescription.md BR-59-07 to BR-59-12, BR-59-17): the prescription is
  * checked again, the Doctor's national sign-in is reused or made with the password the Doctor types (QĐ 808 VI), and
@@ -76,6 +77,7 @@ public class PrescriptionSubmissionServiceImpl implements PrescriptionSubmission
     private final Clock clock;
     private final ObjectMapper json = new ObjectMapper();
 
+    // UC-90 buoc 3, UC-92 buoc 6: gui / gui lai don thuoc (BR-47, BR-143)
     @Override
     @Transactional(noRollbackFor = AppException.class)
     public PrescriptionResponse submit(
@@ -90,6 +92,7 @@ public class PrescriptionSubmissionServiceImpl implements PrescriptionSubmission
         }
     }
 
+    // UC-90 buoc 4-7 (AF-01, AF-02): kiem tra lai, gui va luu ket qua (BR-47, BR-119, BR-142 -> BR-144, MSG84 -> MSG86)
     private PrescriptionResponse send(
             StaffPrincipal principal, UUID prescriptionId, SubmitPrescriptionRequest request, char[] password) {
         Prescription prescription = prescription(prescriptionId);
@@ -175,6 +178,7 @@ public class PrescriptionSubmissionServiceImpl implements PrescriptionSubmission
         return prescriptions.describe(context, saved);
     }
 
+    // UC-90 buoc 4 (EF-01): thuoc van hop le (BR-33, BR-47, BR-107)
     /** BR-59-03, BR-59-05: every medicine is still an active ordinary one and long courses still qualify. */
     private void recheckLines(Prescription prescription, Conclusion conclusion) {
         List<PrescriptionDetail> details = prescription.getDetails().stream()
@@ -211,6 +215,7 @@ public class PrescriptionSubmissionServiceImpl implements PrescriptionSubmission
         }
     }
 
+    // UC-90 buoc 4 (EF-01): du lieu tre duoi 72 thang (BR-141, MSG104)
     /**
      * BR-59-07, EF-05: a child under 72 months on the prescribing date needs the weight and the accompanying person
      * (MSG107; TT 26/2025 Điều 6 khoản 4, QĐ 808 VII.3 row 10). Returns the accompanying person's text for the
@@ -235,6 +240,7 @@ public class PrescriptionSubmissionServiceImpl implements PrescriptionSubmission
         return accompanyingPerson;
     }
 
+    // UC-90 buoc 5: chep chan doan ket luan vao don (BR-31, BR-47)
     /** BR-59-08: the conclusion's main diagnosis (thu_tu 1), then its secondary diagnoses in order. */
     private List<PrescriptionDiagnosis> diagnoses(Prescription prescription, Conclusion conclusion, Instant now) {
         List<PrescriptionDiagnosis> values = new ArrayList<>();
@@ -254,17 +260,20 @@ public class PrescriptionSubmissionServiceImpl implements PrescriptionSubmission
         return values;
     }
 
+    // UC-90: don thuoc phai ton tai
     private Prescription prescription(UUID prescriptionId) {
         return prescriptionRepository.findById(prescriptionId)
                 .orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND));
     }
 
+    // UC-90: luot kham cua don thuoc
     private UUID visitId(Prescription prescription) {
         return medicalRecordRepository.findById(prescription.getMedicalRecordId())
                 .map(MedicalRecord::getVisitId)
                 .orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND));
     }
 
+    // UC-90 (AF-01): luu danh sach loi bi tu choi (BR-47)
     private String errorsJson(List<String> errors) {
         try {
             return json.writeValueAsString(errors.isEmpty() ? List.of("Không có mô tả lỗi.") : errors);

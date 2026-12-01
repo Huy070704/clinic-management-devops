@@ -45,6 +45,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+// UC-35 -> UC-38: ho so benh nhan (BR-12, BR-23, BR-82 -> BR-92, BR-110)
 @Service
 @RequiredArgsConstructor
 public class PatientServiceImpl implements PatientService {
@@ -490,7 +491,8 @@ public class PatientServiceImpl implements PatientService {
             patients = switch (type) {
                 case CITIZEN_ID -> patientRepository.findAllByCccdSo(normalizedKeyword, limited);
                 case PASSPORT -> patientRepository.findAllByHochieuSoIgnoreCase(normalizedKeyword, limited);
-                case PATIENT_CODE -> patientRepository.findAllByMabenhnhanContainingIgnoreCase(normalizedKeyword, limited);
+                case PATIENT_CODE ->
+                        patientRepository.findAllByMabenhnhanContainingIgnoreCase(normalizedKeyword, limited);
                 case PHONE -> patientRepository.findAllBySodienthoaiContaining(normalizedKeyword, limited);
                 case NAME -> patientRepository.searchByName(normalizedKeyword, limited);
                 case INSURANCE_CARD -> patientRepository.searchByInsuranceCard(normalizedKeyword, limited);
@@ -517,7 +519,7 @@ public class PatientServiceImpl implements PatientService {
 
     // UC-35 buoc 6: gan lan kham gan nhat va luot kham dang mo (BR-17)
     // gan lan kham gan nhat + luot kham dang mo cho moi benh nhan (2 query cho ca trang)
-    private Page<PatientResponse>  withVisitSummary(Page<Patient> patients) {
+    private Page<PatientResponse> withVisitSummary(Page<Patient> patients) {
         List<UUID> ids = patients.map(Patient::getId).getContent();
         if (ids.isEmpty()) {
             return patients.map(this::toResponse);

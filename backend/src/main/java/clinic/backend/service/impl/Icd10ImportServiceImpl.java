@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// BR-46, BR-81: nap danh muc ICD-10
 /** Loads a published ICD-10 list in one transaction (docs/database-conventions.md: no catalog rows in migrations). */
 @Service
 @RequiredArgsConstructor
@@ -24,6 +25,7 @@ public class Icd10ImportServiceImpl implements Icd10ImportService {
 
     private final Icd10Repository icd10Repository;
 
+    // BR-46: nap danh muc, ma het hieu luc khong bi xoa
     @Override
     @Transactional
     public Result importCatalog(Reader csv, LocalDate effectiveFrom, String source) {

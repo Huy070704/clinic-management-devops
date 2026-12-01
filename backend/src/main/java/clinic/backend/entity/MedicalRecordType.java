@@ -14,6 +14,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-47: mau benh an 15/BV1 (BR-51)
 /**
  * A medical-record form from Appendix XXVIII of TT 32/2023/TT-BYT, for example 15/BV1.
  */

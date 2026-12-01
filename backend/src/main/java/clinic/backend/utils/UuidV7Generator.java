@@ -4,6 +4,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.UUID;
 
+// Nhieu UC: sinh khoa UUID v7
 /**
  * Generates time-ordered RFC 9562 version 7 UUIDs for technical identifiers.
  */
@@ -16,11 +17,13 @@ public final class UuidV7Generator {
     private final Clock clock;
     private final SecureRandom random;
 
+    // Nhieu UC: sinh khoa UUID v7
     public UuidV7Generator(Clock clock, SecureRandom random) {
         this.clock = clock;
         this.random = random;
     }
 
+    // Nhieu UC: sinh 1 khoa
     public UUID next() {
         long unixMillis = clock.millis();
         byte[] randomBytes = new byte[10];

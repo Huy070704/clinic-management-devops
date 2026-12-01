@@ -4,15 +4,18 @@ import java.text.Normalizer;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
+// Nhieu UC: bo dau tieng Viet de tim kiem (BR-110)
 /** Text folding for accent- and case-insensitive Vietnamese search. */
 public final class VietnameseText {
 
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
     private static final Pattern SPACES = Pattern.compile("\\s+");
 
+    // Nhieu UC: bo dau tieng Viet de tim kiem (BR-110)
     private VietnameseText() {
     }
 
+    // Nhieu UC: chu thuong, bo dau (BR-110)
     /** "  Viêm phổi  ĐƯỜNG " -> "viem phoi duong"; null stays null. */
     public static String fold(String text) {
         if (text == null) return null;

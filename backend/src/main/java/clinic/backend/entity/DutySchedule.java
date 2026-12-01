@@ -16,6 +16,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-85 -> UC-89: 1 ca truc (BR-55, BR-56)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -49,6 +50,7 @@ public class DutySchedule extends VersionedEntity {
     @Column(name = "assigned_by_account_id")
     private UUID assignedByAccountId;
 
+    // UC-85 -> UC-89: 1 ca truc (BR-55, BR-56)
     public DutySchedule(
             UUID id,
             Instant createdAt,
@@ -68,6 +70,7 @@ public class DutySchedule extends VersionedEntity {
         this.assignedByAccountId = assignedByAccountId;
     }
 
+    // UC-87 buoc 5: sua ca truc (BR-55)
     public void update(UUID staffAccountId, UUID roomId, String notes, UUID assignedByAccountId, Instant now) {
         if (staffAccountId != null) {
             this.staffAccountId = staffAccountId;
@@ -78,6 +81,7 @@ public class DutySchedule extends VersionedEntity {
         touch(now);
     }
 
+    // UC-87 buoc 5: sua nhan vien, ghi chu cua ca truc (BR-55)
     public void update(UUID roomId, String notes, UUID assignedByAccountId, Instant now) {
         update(null, roomId, notes, assignedByAccountId, now);
     }

@@ -2,6 +2,7 @@ package clinic.backend.dto.response;
 
 import java.util.UUID;
 
+// UC-59: response thuoc ke duoc (BR-33)
 /**
  * UC-59: an active ordinary medicine of the catalog the Doctor can add to a prescription.
  *

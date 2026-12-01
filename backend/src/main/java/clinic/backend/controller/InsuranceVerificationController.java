@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+// UC-74: API xac minh the BHYT (BR-13, BR-50)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/insurance/verifications")
@@ -19,6 +20,7 @@ public class InsuranceVerificationController {
 
     private final InsuranceVerificationService service;
 
+    // UC-74 buoc 2-7: tra cong BHYT, kiem tra the va chu the (BR-13, BR-50, MSG16 -> MSG18)
     @PostMapping
     @PreAuthorize("hasRole('RECEPTIONIST')")
     public ApiResponse<InsuranceVerificationResponse> verify(

@@ -15,6 +15,7 @@ import javax.xml.transform.stream.StreamResult;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
+// UC-80: xuat XML chuan CV 365 (BR-43, BR-54)
 /**
  * Tiện ích tuần tự hóa (serializer) dữ liệu trao đổi hồ sơ bệnh án sang định dạng XML chuẩn.
  * Tuân thủ theo Công văn 365/TTYQG-GPQLCL - Phụ lục "Mô tả dữ liệu trao đổi hồ sơ bệnh án điện tử".
@@ -22,12 +23,14 @@ import org.w3c.dom.Element;
  */
 public final class Cv365XmlSerializer {
 
+    // UC-80: xuat XML chuan CV 365 (BR-43, BR-54)
     /**
      * Private constructor để ngăn việc khởi tạo đối tượng từ bên ngoài (lớp tiện ích tĩnh - utility class).
      */
     private Cv365XmlSerializer() {
     }
 
+    // UC-80 buoc 6: doi du lieu sang XML (BR-54)
     /**
      * Chuyển đổi cấu trúc dữ liệu Map (gồm DuLieuChu, HoSoBenhAn, extensions) thành mảng byte XML chuẩn CV 365.
      * Cấu trúc thẻ gốc là <HoSoBenhAn>, bên trong lồng thẻ <DuLieuChu> và các nhóm phần mục lâm sàng.
@@ -76,6 +79,7 @@ public final class Cv365XmlSerializer {
         }
     }
 
+    // UC-80 buoc 6: them cac the XML
     /**
      * Đệ quy chuyển đổi từng phần tử trong Map thành các phần tử (Element) XML tương ứng và gắn vào thẻ cha.
      * Xử lý trường hợp giá trị con là List (tạo nhiều thẻ cùng tên), Map (tạo thẻ lồng nhau), hoặc kiểu nguyên thủy.
@@ -114,6 +118,7 @@ public final class Cv365XmlSerializer {
         }
     }
 
+    // UC-80 buoc 6: ten the XML hop le
     /**
      * Chuẩn hóa tên khóa thành tên thẻ XML hợp lệ theo quy chuẩn W3C:
      * - Thay thế các ký tự không hợp lệ bằng dấu gạch dưới '_'.

@@ -14,6 +14,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// UC-90: chan doan gui theo don (BR-31, BR-47)
 /**
  * A conclusion diagnosis copied onto a prescription when it is sent; thu_tu 1 is the main diagnosis.
  */
@@ -39,6 +40,7 @@ public class PrescriptionDiagnosis extends CreatedOnlyEntity {
     @Column(name = "thu_tu", nullable = false, updatable = false)
     private short thuTu;
 
+    // UC-90: chan doan gui theo don (BR-31, BR-47)
     /** BR-59-08: one conclusion diagnosis as sent; {@code thuTu} 1 is the main diagnosis. */
     public PrescriptionDiagnosis(
             UUID id, Instant createdAt, Prescription prescription, String maicd, String tenicd, short thuTu) {

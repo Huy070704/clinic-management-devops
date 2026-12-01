@@ -24,6 +24,7 @@ import clinic.backend.utils.UuidV7Generator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-01, UC-02: refresh token cua phien dang nhap (BR-01)
 @Service
 public class RefreshTokenServiceImpl implements RefreshTokenService {
 
@@ -36,6 +37,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     private final ClinicSecurityProperties.Session sessionSettings;
     private final Clock clock;
 
+    // UC-01, UC-02: refresh token cua phien dang nhap (BR-01)
     public RefreshTokenServiceImpl(
             RefreshTokenRepository refreshTokenRepository,
             AuthSessionRepository authSessionRepository,
@@ -56,6 +58,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         this.clock = clock;
     }
 
+    // UC-01 buoc 9: cap access token, refresh token (BR-01)
     @Override
     @Transactional
     public SessionTokens issueTokens(StaffAccount account, AuthSession session, Instant now) {
@@ -79,6 +82,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
                         account.getId(), account.getUsername(), account.getFullName(), account.getRole()));
     }
 
+    // UC-01 (AF-01): doi refresh token, gia han phien (BR-01)
     @Override
     @Transactional
     public Optional<SessionTokens> rotate(String rawRefreshToken) {
@@ -112,6 +116,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         return Optional.of(issueTokens(account.get(), session, now));
     }
 
+    // UC-02 buoc 4: thu hoi phien khi dang xuat (BR-01)
     @Override
     @Transactional
     public void revoke(String rawRefreshToken) {
@@ -138,12 +143,14 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         }
     }
 
+    // BR-01: xoa phien het han / da thu hoi
     @Override
     @Transactional
     public int deleteEndedSessions() {
         return authSessionRepository.deleteEndedBefore(clock.instant().minus(sessionSettings.retentionAfterEnd()));
     }
 
+    // BR-01: token cu bi dung lai thi thu hoi ca phien
     private void handleReuse(AuthSession session, Instant now) {
         if (authSessionRepository.revoke(session.getId(), SessionRevocationReason.REUSE_DETECTED, now) == 1) {
             securityAuditService.record(

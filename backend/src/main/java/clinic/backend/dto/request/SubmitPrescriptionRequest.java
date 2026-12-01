@@ -1,5 +1,6 @@
 package clinic.backend.dto.request;
 
+// UC-90, UC-92: request gui don thuoc (BR-47, BR-143)
 /**
  * UC-90: send the prescription version the Doctor sees.
  *
@@ -9,6 +10,7 @@ package clinic.backend.dto.request;
  */
 public record SubmitPrescriptionRequest(Long version, char[] password) {
 
+    // BR-143: khong in mat khau lien thong ra log
     @Override
     public String toString() {
         return "SubmitPrescriptionRequest[version=" + version + "]"; // never the password

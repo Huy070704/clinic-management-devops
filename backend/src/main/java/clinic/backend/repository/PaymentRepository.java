@@ -19,27 +19,33 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+// UC-40, UC-49, UC-69 -> UC-73: truy van khoan thu (BR-37)
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
+    // UC-43: lay khoan thu theo luot kham, loai, da thu (BR-18)
     List<Payment> findAllByVisitIdInAndTypeAndPaidAtIsNotNull(
             Collection<UUID> visitIds, PaymentType type);
 
+    // UC-36, UC-41: lay khoan thu theo luot kham, loai (BR-37)
     Optional<Payment> findByVisitIdAndType(
             UUID visitId,
             PaymentType type
     );
 
+    // UC-69: lay khoan thu theo trang thai, loai (BR-37)
     Page<Payment> findByStatusAndType(
             PaymentStatus status,
             PaymentType type,
             Pageable pageable
     );
 
+    // BR-37: lay khoan thu theo trang thai
     Page<Payment> findByStatus(
             PaymentStatus status,
             Pageable pageable
     );
 
+    // BR-37: lay khoan thu theo loai
     Page<Payment> findByType(
             PaymentType type,
             Pageable pageable
@@ -151,6 +157,7 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
             @Param("search") String search
     );
 
+    // UC-73: du lieu truy van - tong theo hinh thuc thanh toan (BR-109)
     interface MethodTotal {
         PaymentMethod getMethod();
 
@@ -159,15 +166,20 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
         Long getCount();
     }
 
+    // UC-49, UC-58, UC-71, UC-72, UC-76: lay khoan thu theo luot kham (BR-37)
     List<Payment> findByVisitId(UUID visitId);
 
+    // UC-69: lay khoan thu theo luot kham, trang thai (BR-15)
     // phieu cho thu cua nhieu luot (gop phieu luot BHYT tren 1 trang danh sach)
     List<Payment> findByVisitIdInAndStatus(Collection<UUID> visitIds, PaymentStatus status);
 
+    // UC-71: lay khoan thu theo ma PayOS (BR-37)
     Optional<Payment> findByPayosOrderCode(Long payosOrderCode);
 
+    // UC-71: da co khoan thu theo ma PayOS (BR-37)
     boolean existsByPayosOrderCode(Long payosOrderCode);
 
+    // UC-71: khoa dong de sua (BR-37)
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Payment p WHERE p.id = :paymentId")
     Optional<Payment> findByIdForUpdate(

@@ -8,18 +8,22 @@ import clinic.backend.entity.ParaclinicalOrder;
 import clinic.backend.entity.Payment;
 import clinic.backend.entity.Room;
 
+// UC-71 buoc 8, UC-49 buoc 8: xu ly sau khi phieu da thu / mien phi (BR-15, BR-18, BR-26, BR-28)
 /**
  * Work done once a receipt is paid, shared by the cashier desk (UC-70) and PayOS (UC-71): an examination fee gives
  * the visit its queue number; a paraclinical fee sends each service to the least busy paraclinical room (BR-28).
  */
 public interface PaymentCompletionService {
 
+    // UC-71 buoc 8: phi kham -> cap so, vao cho kham; phi CLS -> chia phong (BR-15, BR-18, BR-28)
     /** Runs in the caller's transaction; {@code actorAccountId} is empty for a PayOS payment. */
     void completePaidReceipt(Payment payment, UUID actorAccountId);
 
+    // UC-49 buoc 8: chuyen chi dinh vao phong CLS ngay (luot BHYT / phieu 0d - BR-26)
     /** UC-49: releases an order that needs no payment; returns the services that found no room. */
     List<String> releaseOrder(ParaclinicalOrder order);
 
+    // UC-49 buoc 4, UC-71 buoc 8: phong co KTV truc va it dich vu cho nhat (BR-28)
     /** The active room of the group with the fewest waiting services; ties go to the lower room code. */
     Optional<Room> leastBusyRoom(UUID serviceGroupId);
 }

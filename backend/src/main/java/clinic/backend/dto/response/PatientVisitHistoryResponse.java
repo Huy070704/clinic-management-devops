@@ -4,12 +4,14 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+// UC-51: response lich su kham (BR-35)
 /** UC-51 level 2 and AF-01: the selected patient and all of their visits, newest first (BR-51-06). */
 public record PatientVisitHistoryResponse(
         Patient patient,
         List<PatientVisitItemResponse> visits
 ) {
 
+    // UC-51: benh nhan
     /** {@code gender} is the {@code patients.gioitinh} code. */
     public record Patient(
             UUID patientId,

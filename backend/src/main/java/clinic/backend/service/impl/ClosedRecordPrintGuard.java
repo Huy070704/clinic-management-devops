@@ -20,6 +20,7 @@ import clinic.backend.service.impl.ConcludingVisitGuard.Context;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+// UC-57, UC-60, UC-62: dieu kien in phieu cua ho so da dong (BR-32, BR-145)
 /**
  * Who may print the conclusion (UC-57), the prescription (UC-60) and the follow-up slip (UC-62): the active Doctor of
  * the visit, once its medical record is closed (PO 23/11/2026). The room and shift of {@link ConcludingVisitGuard} do
@@ -34,6 +35,7 @@ public class ClosedRecordPrintGuard {
     private final StaffAccountRepository staffAccountRepository;
     private final MedicalRecordRepository medicalRecordRepository;
 
+    // UC-57, UC-60, UC-62 (EF): dung bac si cua luot va ho so da dong moi duoc in (BR-02, BR-32, MSG61)
     public Context require(StaffPrincipal principal, UUID visitId) {
         StaffAccount doctor = staffAccountRepository.findById(principal.accountId())
                 .filter(account -> account.getRole() == Role.DOCTOR)

@@ -42,6 +42,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// UC-81 -> UC-84: danh muc thuoc (BR-33, BR-51, BR-79)
 @Service
 @RequiredArgsConstructor
 public class MedicineCatalogServiceImpl implements MedicineCatalogService {
@@ -54,6 +55,7 @@ public class MedicineCatalogServiceImpl implements MedicineCatalogService {
     private final UuidV7Generator ids;
     private final Clock clock;
 
+    // UC-81 buoc 2-4: danh sach thuoc, tim kiem, loc (BR-110)
     @Override
     @Transactional(readOnly = true)
     public PageResponse<MedicineSummaryResponse> listMedicines(
@@ -78,12 +80,14 @@ public class MedicineCatalogServiceImpl implements MedicineCatalogService {
                         result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages()));
     }
 
+    // UC-81 buoc 5-6: chi tiet thuoc
     @Override
     @Transactional(readOnly = true)
     public MedicineDetailResponse getMedicine(UUID medicineId) {
         return medicineMapper.toDetail(findMedicine(medicineId));
     }
 
+    // UC-82 buoc 2: duong dung, nhom kiem soat de chon (BR-79)
     @Override
     @Transactional(readOnly = true)
     public MedicineFormOptionsResponse getFormOptions() {
@@ -92,6 +96,7 @@ public class MedicineCatalogServiceImpl implements MedicineCatalogService {
                 medicineRepository.findDistinctUnits());
     }
 
+    // UC-82 buoc 4-5: them thuoc (BR-42, BR-51, BR-79)
     @Override
     @Transactional
     public CreatedMedicineResponse createMedicine(StaffPrincipal principal, CreateMedicineRequest request) {
@@ -122,6 +127,7 @@ public class MedicineCatalogServiceImpl implements MedicineCatalogService {
         return new CreatedMedicineResponse(medicine.getId());
     }
 
+    // UC-83 buoc 4-5: sua thuoc (BR-42, BR-51, BR-79, BR-119)
     @Override
     @Transactional
     public MedicineDetailResponse updateMedicine(
@@ -158,6 +164,7 @@ public class MedicineCatalogServiceImpl implements MedicineCatalogService {
         return medicineMapper.toDetail(medicine);
     }
 
+    // UC-84 buoc 4: ngung / dung lai thuoc (BR-33, BR-42, BR-119)
     @Override
     @Transactional
     public MedicineDetailResponse updateStatus(
@@ -179,11 +186,13 @@ public class MedicineCatalogServiceImpl implements MedicineCatalogService {
         return medicineMapper.toDetail(medicine);
     }
 
+    // UC-81 (EF-02), UC-83, UC-84: thuoc khong ton tai thi bao loi (MSG39)
     private MedicineCatalog findMedicine(UUID medicineId) {
         return medicineRepository.findById(medicineId)
                 .orElseThrow(() -> new AppException(ErrorCode.MEDICINE_NOT_FOUND));
     }
 
+    // UC-82 buoc 4, UC-83 buoc 4: chuan hoa va kiem tra truong (BR-79)
     /** Normalizes the fields (spaces collapsed, empty optional value as null) and checks the route list. */
     private CatalogEntry entry(
             String code, String registrationNumber, String insuranceCode, String name, String activeIngredient,
@@ -198,15 +207,18 @@ public class MedicineCatalogServiceImpl implements MedicineCatalogService {
                 collapse(unit), controlGroup);
     }
 
+    // UC-82, UC-83: gop khoang trang (BR-79)
     private static String collapse(String value) {
         return value == null ? null : String.join(" ", value.strip().split("\\s+"));
     }
 
+    // UC-82 (AF-03), UC-83 (AF-02): trung so dang ky (BR-51, BR-79, MSG07)
     private static AppException registrationTaken() {
         return new AppException(ErrorCode.MEDICINE_REGISTRATION_NUMBER_ALREADY_EXISTS,
                 Map.of("registrationNumber", "ALREADY_EXISTS"));
     }
 
+    // UC-82 -> UC-84: gia tri de ghi log (BR-42)
     private static Map<String, Object> values(CatalogEntry entry, ActivationStatus status) {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("code", entry.code());
@@ -224,15 +236,18 @@ public class MedicineCatalogServiceImpl implements MedicineCatalogService {
         return values;
     }
 
+    // UC-81 buoc 4: tim khong phan biet hoa thuong, dau (BR-110)
     private static Expression<String> searchable(CriteriaBuilder cb, Expression<String> value) {
         return cb.lower(cb.function("unaccent", String.class, value));
     }
 
+    // UC-81 buoc 4: % va _ la ky tu thuong (BR-110)
     // The keyword is matched literally: % and _ typed by the Admin are not wildcards.
     private static String escapeLike(String keyword) {
         return keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
+    // UC-81 buoc 3-4: dieu kien loc
     private static Specification<MedicineCatalog> specification(
             String keyword, String unit, String route, MedicineControlGroup controlGroup, ActivationStatus status) {
         return (root, query, cb) -> {
@@ -263,6 +278,7 @@ public class MedicineCatalogServiceImpl implements MedicineCatalogService {
         };
     }
 
+    // UC-81 (AF-04): kiem tra so trang
     private static void validatePage(int page, int size) {
         if (page < 0 || (size != 10 && size != 20 && size != 50)) {
             throw new AppException(ErrorCode.REQUEST_PARAMETER_INVALID,
@@ -270,6 +286,7 @@ public class MedicineCatalogServiceImpl implements MedicineCatalogService {
         }
     }
 
+    // UC-81: cot duoc phep sap xep
     private static String sortProperty(String requested) {
         return switch (requested == null ? "name" : requested) {
             case "name" -> "tenthuocvattu";

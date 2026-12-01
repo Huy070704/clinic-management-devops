@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import clinic.backend.enums.MedicalServiceType;
 
+// UC-30, UC-33: response thong ke CLS (BR-125)
 /**
  * UC-30 View Paraclinical Service Statistics: the paraclinical services performed in the period (performed time),
  * by service type, service group, service and room. A performed service either awaits its result or has it
@@ -21,18 +22,22 @@ public record ParaclinicalStatisticsResponse(
         List<ServiceCount> byService,
         List<RoomCount> byRoom) {
 
+    // UC-30, UC-33: theo loai (BR-125)
     /** LAB (xét nghiệm), IMAGING (chẩn đoán hình ảnh) or FUNCTIONAL (thăm dò chức năng). */
     public record TypeCount(MedicalServiceType type, long performed, long withResult) {
     }
 
+    // UC-30, UC-33: theo nhom dich vu (BR-125)
     public record GroupCount(UUID groupId, String groupCode, String groupName, long performed, long withResult) {
     }
 
+    // UC-30, UC-33: theo dich vu (BR-125)
     public record ServiceCount(
             UUID serviceId, String serviceCode, String serviceName, MedicalServiceType type, String groupName,
             long performed, long withResult) {
     }
 
+    // UC-30, UC-33: theo phong (BR-125)
     public record RoomCount(UUID roomId, String roomCode, String roomName, long performed, long withResult) {
     }
 }

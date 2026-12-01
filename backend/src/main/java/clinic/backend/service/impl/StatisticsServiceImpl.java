@@ -534,6 +534,7 @@ public class StatisticsServiceImpl implements StatisticsService {
         private long followUp;
         private long priority;
 
+        // UC-27, UC-29: cong don so luot kham (BR-125)
         void add(StatisticsRepository.VisitBreakdown row) {
             long n = row.getTotal();
             total += n;
@@ -557,6 +558,7 @@ public class StatisticsServiceImpl implements StatisticsService {
             followUp += row.getFollowUps();
         }
 
+        // UC-27, UC-29: so lieu luot kham (BR-125)
         VisitCounts toCounts() {
             return new VisitCounts(total, completed, inProgress, cancelled, abandoned, insurance, selfPay,
                     followUp, priority);

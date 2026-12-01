@@ -3,6 +3,7 @@ package clinic.backend.dto.response;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+// UC-17: response dich vu cua phong (BR-06)
 public record RoomServiceItemResponse(
         UUID id,
         String code,
