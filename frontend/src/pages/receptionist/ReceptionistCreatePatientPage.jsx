@@ -1,6 +1,6 @@
 import { ChevronRight, House, Save } from 'lucide-react';
 import { useCreatePatient } from '../../hooks/useCreatePatient';
-import { ADULT_AGE, MSG, formAge, msg57 } from '../../components/patients/patientForm';
+import { ADULT_AGE, IDENTIFICATION_AGE, MSG, formAge, msg57 } from '../../components/patients/patientForm';
 import { Dialog, PatientFormSections } from '../../components/patients/PatientFormFields';
 import { clinicToday } from '../../components/visits/visitForm';
 
@@ -31,6 +31,8 @@ export default function ReceptionistCreatePatientPage({ patientApi }) {
     const age = formAge(form, clinicToday());
     const adult = age !== null && age >= ADULT_AGE;
     const minor = age !== null && age < ADULT_AGE;
+    // tu 14 tuoi bat buoc giay to (BR-12, BR-83): dung de hien dau * o CCCD / ho chieu
+    const needsIdentification = age !== null && age >= IDENTIFICATION_AGE;
 
     return (
         <div className="mx-auto w-full max-w-[1500px] space-y-6">
@@ -74,6 +76,7 @@ export default function ReceptionistCreatePatientPage({ patientApi }) {
                     handleBlur={handleBlur}
                     adult={adult}
                     minor={minor}
+                    needsIdentification={needsIdentification}
                 />
 
                 {conflict && (

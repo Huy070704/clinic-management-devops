@@ -133,7 +133,7 @@ describe('ReceptionistUpdatePatientPage (UC-38)', () => {
         };
         renderPage(patientApi);
 
-        const citizenId = await screen.findByLabelText('CCCD');
+        const citizenId = await screen.findByLabelText(/^CCCD\s*\*?$/);
         await user.clear(citizenId);
         await user.type(citizenId, '098765432109');
         await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
