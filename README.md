@@ -51,13 +51,13 @@ The concurrency cases run as integration tests against a real PostgreSQL in Test
 | Frontend | React 19, JavaScript, Vite, React Router, Tailwind CSS, Recharts |
 | Testing | JUnit 5, Spring Boot Test, Testcontainers, ArchUnit, Vitest, Testing Library |
 | Integrations | PayOS (payments), Cloudinary (result images), SMTP (reminder emails), OpenHTMLtoPDF/PDFBox (record export) |
-| DevOps | Docker Compose, GitHub Actions (CI and AWS Elastic Beanstalk deploy), Caddy, Cloudflare Tunnel |
+| DevOps | Docker Compose, GitHub Actions (CI and AWS Elastic Beanstalk deploy), nginx, Cloudflare Tunnel |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Browser["React SPA"] -->|"/api/v1"| Proxy["nginx / Caddy"]
+    Browser["React SPA"] -->|"/api/v1"| Proxy["nginx"]
     Proxy --> Backend["Spring Boot<br/>package-by-layer monolith"]
     Backend --> DB[("PostgreSQL")]
     Backend --> PayOS["PayOS"]
@@ -95,7 +95,7 @@ Both run in GitHub Actions on pull requests to `main` and on pushes to `main`.
 ```text
 backend/    Spring Boot application, Flyway migrations (src/main/resources/db/migration)
 frontend/   React application (src/pages, src/components, src/apis)
-deploy/     Demo server (Docker Compose, Caddy, Cloudflare Tunnel) and Elastic Beanstalk packaging
+deploy/     Demo server (Docker Compose, Cloudflare Tunnel) and Elastic Beanstalk packaging
 docs/       Requirements, architecture, API, database, security, permissions, state transitions, legal references
 AGENTS.md   Engineering rules for AI coding assistants used on this project (CLAUDE.md points to it)
 ```

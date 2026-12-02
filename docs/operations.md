@@ -201,7 +201,7 @@ Without the secrets the workflow is skipped, so forks and branches without AWS a
 ## Demo Server (Windows Laptop + Cloudflare Tunnel)
 
 For demos and shared team testing, not for real patient data. `deploy/compose.yml` runs PostgreSQL, the backend,
-Caddy (serves the built frontend and forwards `/api/` to the backend, the same-origin topology of
+`web` (nginx with `frontend/nginx.conf`: serves the built frontend and forwards `/api/` to the backend, the same-origin topology of
 [`security.md`](security.md)) and `cloudflared`. HTTPS ends at Cloudflare; no port of the laptop is opened to the
 internet. Because the database and the archive directory live on the same machine, every user can export closed
 records.
@@ -239,10 +239,10 @@ records.
    ```powershell
    docker compose -f deploy/compose.yml exec postgres pg_dump -U clinic -Fc -f /tmp/clinic.dump clinic
    docker compose -f deploy/compose.yml cp postgres:/tmp/clinic.dump .\clinic.dump
-   docker run --rm -v clinic-demo_backend_data:/data -v "${PWD}:/backup" alpine tar czf /backup/backend-data.tgz -C /data .
+   docker run --rm -v clinic-demo_backend_data:/data:ro -v "${PWD}:/backup" alpine tar czf /backup/backend-data.tgz -C /data .
    ```
 
    Do not use `>` to save `pg_dump` output in Windows PowerShell 5.1: it re-encodes the bytes and corrupts the dump.
 
-**TBD:** the backend sees the proxy's address, not the user's, so `ip_address` in audit logs is the Caddy container
+**TBD:** the backend sees the proxy's address, not the user's, so `ip_address` in audit logs is the `web` container
 until a trusted-proxy boundary is decided (`SecurityAuditServiceImpl`).
