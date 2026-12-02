@@ -14,7 +14,8 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
-@Profile("!admin-recovery & !icd10-import")
+// The one-shot operator profiles close the context after their run; this runner must not run in them.
+@Profile("!admin-recovery & !icd10-import & !long-term-disease-import & !medicine-import")
 @RequiredArgsConstructor
 public class BootstrapAdminRunner implements ApplicationRunner {
 
