@@ -267,7 +267,7 @@ export function LoginPage({ onLogin }) {
 
             {/* Footer Metadata */}
             <footer className="relative z-10 flex items-center justify-between text-xs text-slate-400 pt-4 border-t border-white/10">
-              <span>© 2026 Bệnh viện Đa khoa METPH</span>
+              <span>© 2026 Phòng khám Đa khoa METPH</span>
               <div className="flex items-center gap-1.5">
                 <Building2 className="w-3.5 h-3.5 text-slate-400"/>
                 <span>Hệ thống quản trị cơ sở y tế nội bộ</span>
