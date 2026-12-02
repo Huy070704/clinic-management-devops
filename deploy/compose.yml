@@ -1,5 +1,5 @@
-# Demo server: PostgreSQL + backend + Caddy (SPA and /api/ proxy) + Cloudflare Tunnel.
-# Run from the repository root:  docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+# Demo server: PostgreSQL + backend + web (nginx: SPA and /api/ proxy, frontend/nginx.conf) + Cloudflare Tunnel.
+# Run from the repository root:  docker compose -f deploy/compose.yml up -d --build  (reads deploy/.env)
 # Only cloudflared is reachable from outside; no port is published except web on 127.0.0.1 for local checks.
 name: clinic-demo
 
@@ -32,18 +32,16 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-${POSTGRES_PASSWORD}}
       APP_FRONTEND_ORIGIN: ${APP_FRONTEND_ORIGIN:?set APP_FRONTEND_ORIGIN (https://your-hostname) in deploy/.env}
       REFRESH_COOKIE_SECURE: "true"
-      CLINIC_ARCHIVE_ROOT: /data/archive
+      CLINIC_ARCHIVE_ROOT: /app/data/archive
       TZ: Asia/Ho_Chi_Minh
     volumes:
-      - backend_data:/data
+      - backend_data:/app/data
 
   web:
     build: ../frontend
     restart: unless-stopped
     depends_on:
       - backend
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
     ports:
       - "127.0.0.1:${WEB_LOCAL_PORT:-8088}:80"
 
@@ -58,5 +56,5 @@ services:
 
 volumes:
   postgres_data:
-  # Archive packages of closed records (UC-58) and simulator keys. Back this up together with the database.
+  # Archive packages of closed records (UC-58). Back this up together with the database.
   backend_data:
