@@ -276,15 +276,19 @@ Placeholders are examples, never a replacement for the label.
 - Data-heavy pages (tables, queues) use the full available width. Single-task forms keep a readable width: 22rem for login and password (**Existing**), up to 40rem for multi-field clinical or administrative forms.
 - Page structure: page title (`h1`) and primary page action on one row, then filters, then content.
 
-### Application Shell
+### Login Screen Exception
 
-**TBD — routing and navigation are undecided** (`docs/architecture.md`). When decided, the proposed shape is:
+**Existing** (decided by the team 03/12/2026). The login screen is **exempt from the visual rules in this document** (palette limits, no decoration, no gradients or animation, radius and shadow tokens). It has its own look, implemented in `frontend/src/pages/auth/LoginPage.jsx`:
 
-- top bar: application name, signed-in user's full name and role label, logout;
-- left navigation: only the functions of the signed-in role (BR-02, `docs/permission-matrix.md`); active item uses `tertiary` background and a 3px `primary` left bar;
-- main region: canvas with page content.
+- Patient-monitor theme: ECG-paper grid (24px, strongest in the centre and fading to the edges); a heartbeat line across the middle of the screen behind a centred white sign-in card; two faint secondary channels (respiration above, SpO₂ pleth below) scrolling slowly; clinic mark top left and a live clock with the date top right. No invented readings (no heart-rate or SpO₂ numbers).
+- A single round dot (11px, with a soft glow fading outwards, no trail) travels along the heartbeat line, one pass every 5 seconds, and the card border glows while the dot passes behind it. While signing in, the dot runs faster (2 seconds a pass); after a failed attempt the line flatlines in red until the user types again; after a successful sign-in the line beats strong and green and the button reads "Đăng nhập thành công" for about 0.6 seconds before the app opens.
+- The animations run even when the operating system asks for reduced motion (team decision 03/12/2026, so the screen looks the same on workstations with Windows animation effects turned off). This is a deliberate exception to the reduced-motion rule in Accessibility, for the login screen only.
+- Each keystroke makes the heartbeat jump briefly. Night-shift look from 18:00 to 06:00 on the workstation clock (**ASSUMPTION**): dark monitor screen with green ECG, amber respiration and cyan SpO₂ lines. Offline: the line fades to a weak grey trace, sign-in is disabled, and a status message says the network is down. Animations pause while the tab is hidden.
+- The sign-in card is modern and minimal: a 1px gradient border (blue to teal), 420px wide with generous spacing, sliding up gently on open and shaking briefly after a failed attempt. Inside: a small rounded status badge (Hệ thống sẵn sàng, Đang xác thực…, Xác thực thất bại, Mất kết nối, Đã xác thực; decorative, `aria-hidden`), a time-of-day greeting (Chào buổi sáng 05–11, trưa 11–13, chiều 13–18, tối otherwise), a 30px bold "Đăng nhập" heading, and the line "Bắt đầu ca làm việc của bạn tại phòng khám.". Inputs use floating labels (real `<label htmlFor>` that shrinks to the top of the field on focus or when filled), a light-grey fill that turns white with a soft focus ring. "Quên mật khẩu?" sits right-aligned under the password. Errors and the offline notice are compact strips with a 3px left border and an icon. The submit button is a blue gradient with a light sweep on hover, a spinner while signing in, and a solid muted fill when disabled.
+- Spacing inside the card uses flex `gap`, and field messages are `span` elements, because the unlayered `p` rules in `global.css` override Tailwind margin and colour utilities.
+- Helpers: the username field is focused on open; a "Caps Lock đang bật." status appears under the password while Caps Lock is on.
 
-The UI hides functions a role cannot use, but the backend remains the authority for authorization.
+Still required on the login screen: the Accessibility, Content and Language, and Privacy rules of this document; the form behaviour rules (labels above inputs, `noValidate`, disabled submit, `Đang đăng nhập…`, password cleared on failure); no third-party logos (never the Ministry of Health emblem) and no unlicensed or watermarked images. Only username sign-in is offered; email or interconnection-code sign-in and CAPTCHA are not part of the backend contract.
 
 ## Components
 

@@ -233,7 +233,29 @@ records.
    ```
 
    Admin recovery uses the same form with `SPRING_PROFILES_ACTIVE=admin-recovery`.
-6. **Update** after pulling new code: `docker compose -f deploy/compose.yml up -d --build`.
+6. **Update** after pulling new code: `docker compose -f deploy/compose.yml up -d --build`. To update automatically,
+   register `deploy/auto-update.ps1` once in Task Scheduler (PowerShell in the repository root, no Administrator needed):
+
+   ```powershell
+   $script = (Resolve-Path deploy\auto-update.ps1).Path
+   $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`""
+   $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5)
+   $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+   Register-ScheduledTask -TaskName 'Clinic demo auto-update' -Action $action -Trigger $trigger -Settings $settings
+   ```
+
+   Every 5 minutes it fetches the checked-out branch. A new head commit passes a CI gate first: it waits while
+   `Backend CI` or `Frontend CI` is still running for that commit, does not deploy it when one failed, and deploys
+   when they passed. Those workflows run only for `main` and pull requests to `main` and skip unrelated paths, so a
+   commit with no CI run is deployed after 15 minutes and logged as "no CI". Deploying means a fast-forward and
+   `up -d --build`; a failed build keeps the running containers. It skips the run when Docker is not running or a
+   tracked file was edited on the server, and writes each update, wait, block or failure once to
+   `deploy/auto-update.log`. It runs while the Windows user is signed in, as Docker Desktop does. Remove it with
+   `Unregister-ScheduledTask -TaskName 'Clinic demo auto-update' -Confirm:$false`.
+
+   The CI status comes from the public GitHub API, limited to 60 calls per hour per IP address without a token. If the
+   log shows "rate limit exceeded" (a shared ISP address), put a fine-grained GitHub token with read-only access to
+   public repositories in `deploy/github-token.txt` (git-ignored).
 7. **Backup** the database and the archive volume together (closed-record packages must have an off-site copy):
 
    ```powershell
