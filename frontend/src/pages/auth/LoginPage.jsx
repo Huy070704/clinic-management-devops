@@ -50,54 +50,54 @@ function errorMessage(error) {
 /* ---------- Themes: day (light paper) and night shift (dark monitor) ---------- */
 
 const DAY = {
-    main: 'bg-[#F7FAFC] text-[#16383F]',
-    grid: 'rgb(42 127 184 / 0.11)',
-    ecg: { idle: '#2A7FB8', fast: '#2A7FB8', flat: '#E15B5B', success: '#1F9D5B', offline: '#9AA9B2' },
-    resp: '#2FA58A',
-    pleth: '#7C6BD6',
+    main: 'bg-[#F4FAF9] text-[#142534]',
+    grid: 'rgb(18 126 122 / 0.11)',
+    ecg: { idle: '#127E7A', fast: '#127E7A', flat: '#E15B5B', success: '#1F9D68', offline: '#9AA9B2' },
+    resp: '#1F9D68',
+    pleth: '#0D9488',
     waveOpacity: 0.28,
     card: 'bg-white',
-    cardShadow: '0 1px 2px rgb(22 56 63 / 0.06), 0 12px 40px rgb(22 56 63 / 0.10)',
-    glow: '42 127 184',
-    strong: 'text-[#16383F]',
-    muted: 'text-[#4A6670]',
-    eye: 'text-[#4A6670] hover:text-[#16383F]',
-    link: 'text-[#4A6670] hover:text-[#236C9D]',
+    cardShadow: '0 1px 2px rgb(20 37 52 / 0.06), 0 12px 40px rgb(14 107 103 / 0.10)',
+    glow: '18 126 122',
+    strong: 'text-[#142534]',
+    muted: 'text-[#4F6470]',
+    eye: 'text-[#4F6470] hover:text-[#142534]',
+    link: 'text-[#4F6470] hover:text-[#0E6B67]',
     notice: 'text-[#8A5A00]',
-    mark: 'bg-[#236C9D]',
+    cross: '#127E7A',
     fieldError: 'text-[#B91C1C]',
     errorBox: 'border-[#B91C1C] bg-[#FDECEC] text-[#B91C1C]',
     noticeBox: 'border-[#8A5A00] bg-[#FFF4DB] text-[#8A5A00]',
-    buttonDisabled: 'disabled:bg-[#DCE6EC] disabled:text-[#4A6670]',
-    cardBorder: 'from-[#2A7FB8]/45 via-[#CFE1EE]/50 to-[#2FA58A]/45',
-    badge: 'border-[#DCE6EE] bg-[#F4F8FB] text-[#4A6670]',
-    field: 'border-[#D5E1E9] bg-[#F3F7FA] text-[#16383F] hover:border-[#B9CBD8] focus:bg-white focus:border-[#2A7FB8] focus:shadow-[0_0_0_4px_rgb(42_127_184/0.14)]',
-    floatLabel: 'text-[#5F7F92] peer-focus:text-[#236C9D]',
+    buttonDisabled: 'disabled:bg-[#E3ECE9] disabled:text-[#4F6470]',
+    cardBorder: 'from-[#127E7A]/45 via-[#D5E0DC]/50 to-[#1F9D68]/45',
+    badge: 'border-[#D5E0DC] bg-[#F4F8F7] text-[#4F6470]',
+    field: 'border-[#D5E0DC] bg-[#F4F8F7] text-[#142534] hover:border-[#B5CCC6] focus:bg-white focus:border-[#127E7A] focus:shadow-[0_0_0_4px_rgb(18_126_122/0.14)]',
+    floatLabel: 'text-[#5B7480] peer-focus:text-[#0E6B67]',
 };
 
 const NIGHT = {
     main: 'bg-[#0A1820] text-[#E6F1F5]',
-    grid: 'rgb(52 211 153 / 0.08)',
-    ecg: { idle: '#34D399', fast: '#34D399', flat: '#F87171', success: '#86EFAC', offline: '#52646D' },
-    resp: '#FBBF24',
-    pleth: '#38BDF8',
+    grid: 'rgb(45 212 191 / 0.08)',
+    ecg: { idle: '#2DD4BF', fast: '#2DD4BF', flat: '#F87171', success: '#86EFAC', offline: '#52646D' },
+    resp: '#34D399',
+    pleth: '#5EEAD4',
     waveOpacity: 0.35,
     card: 'bg-[#10232C]',
     cardShadow: '0 0 0 1px #1E3A46, 0 12px 40px rgb(0 0 0 / 0.45)',
-    glow: '52 211 153',
+    glow: '45 212 191',
     strong: 'text-[#E6F1F5]',
     muted: 'text-[#9DB3BE]',
     eye: 'text-[#9DB3BE] hover:text-white',
-    link: 'text-[#9DB3BE] hover:text-[#7DD3FC]',
+    link: 'text-[#9DB3BE] hover:text-[#5EEAD4]',
     notice: 'text-[#FBBF24]',
-    mark: 'bg-[#2A7FB8]',
+    cross: '#127E7A',
     fieldError: 'text-[#FCA5A5]',
     errorBox: 'border-[#F87171] bg-[#F87171]/10 text-[#FCA5A5]',
     noticeBox: 'border-[#FBBF24] bg-[#FBBF24]/10 text-[#FCD34D]',
     buttonDisabled: 'disabled:bg-[#1A3039] disabled:text-[#7F97A3]',
-    cardBorder: 'from-[#34D399]/35 via-white/5 to-[#38BDF8]/35',
+    cardBorder: 'from-[#2DD4BF]/35 via-white/5 to-[#34D399]/35',
     badge: 'border-white/10 bg-white/5 text-[#9DB3BE]',
-    field: 'border-[#24404C] bg-[#0C1C24] text-[#E6F1F5] hover:border-[#355866] focus:bg-[#0F2530] focus:border-[#34D399] focus:shadow-[0_0_0_4px_rgb(52_211_153/0.14)]',
+    field: 'border-[#24404C] bg-[#0C1C24] text-[#E6F1F5] hover:border-[#355866] focus:bg-[#0F2530] focus:border-[#2DD4BF] focus:shadow-[0_0_0_4px_rgb(45_212_191/0.14)]',
     floatLabel: 'text-[#7F97A3] peer-focus:text-[#6EE7B7]',
 };
 
@@ -216,11 +216,11 @@ function MonitorWave({ d, color, opacity, className, offset }) {
 function ClinicMark({ theme }) {
     return (
       <div className="flex items-center gap-2.5">
-        <span className={`flex h-9 w-9 items-center justify-center rounded-full text-white ${theme.mark}`}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14"/>
-          </svg>
-        </span>
+        {/* A solid cross on a white disc */}
+        <svg width="38" height="38" viewBox="0 0 24 24" className="shrink-0 drop-shadow-[0_2px_6px_rgb(14_107_103/0.25)]" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="11.5" fill="#FFFFFF"/>
+          <path d="M9.6 5.5h4.8v4.1h4.1v4.8h-4.1v4.1H9.6v-4.1H5.5V9.6h4.1z" fill={theme.cross}/>
+        </svg>
         <span className="leading-tight">
           <span className={`block text-sm font-bold tracking-wide ${theme.strong}`}>METPH</span>
           <span className={`block text-xs ${theme.muted}`}>Phòng khám Đa khoa</span>
@@ -500,9 +500,9 @@ export function LoginPage({ onLogin }) {
                         </div>
                       )}
 
-                      <Button type="submit" className={`group relative mt-1 h-12 w-full gap-2 overflow-hidden rounded-xl bg-gradient-to-r text-[15px] font-semibold text-white focus-visible:ring-[#2A7FB8] disabled:opacity-100 ${success
-                            ? 'from-[#1F9D5B] to-[#19693C] shadow-[0_10px_24px_-8px_rgb(25_105_60/0.6)] disabled:text-white'
-                            : `from-[#2A7FB8] to-[#1C5880] shadow-[0_10px_24px_-8px_rgb(35_108_157/0.6)] hover:shadow-[0_14px_28px_-8px_rgb(35_108_157/0.7)] disabled:bg-none disabled:shadow-none ${theme.buttonDisabled}`}`} disabled={submitting || success !== null || !online || username.trim() === '' || password.trim() === ''}>
+                      <Button type="submit" className={`group relative mt-1 h-12 w-full gap-2 overflow-hidden rounded-xl bg-gradient-to-r text-[15px] font-semibold text-white focus-visible:ring-[#127E7A] disabled:opacity-100 ${success
+                            ? 'from-[#1F9D68] to-[#19693C] shadow-[0_10px_24px_-8px_rgb(25_105_60/0.6)] disabled:text-white'
+                            : `from-[#127E7A] to-[#0E6B67] shadow-[0_10px_24px_-8px_rgb(14_107_103/0.6)] hover:shadow-[0_14px_28px_-8px_rgb(14_107_103/0.7)] disabled:bg-none disabled:shadow-none ${theme.buttonDisabled}`}`} disabled={submitting || success !== null || !online || username.trim() === '' || password.trim() === ''}>
                         {/* Light sweep on hover */}
                         <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent opacity-0 transition-all duration-700 ease-out group-hover:left-full group-hover:opacity-100 group-disabled:hidden" aria-hidden="true"/>
                         {submitting && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true"/>}
