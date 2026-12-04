@@ -41,3 +41,9 @@ docs/paraclinical-results-db.md
 # Simulated signing CA keys (UC-90 dev profile); test keys, never committed
 .signing-simulator/
 .clinic-archive/
+
+# Data copied from the shared cloud database for the demo server (contains password hashes)
+deploy/cloud-seed/
+# Demo server auto-update (deploy/auto-update.ps1): state and optional GitHub token; its log is covered by *.log
+deploy/auto-update.state
+deploy/github-token.txt

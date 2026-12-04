@@ -1,26 +1,20 @@
-import { useState } from 'react';
-import { User, Lock, Eye, EyeOff, ShieldCheck, CheckCircle2, Users, Stethoscope, Building2, ArrowRight, Activity } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Check, CircleAlert, Eye, EyeOff, LoaderCircle, WifiOff } from 'lucide-react';
 import { ApiError } from '../../apis/apiError';
-import { Alert, AlertDescription } from '../../components/Alert';
-import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
-import { Input } from '../../components/Input';
-import { Label } from '../../components/Label';
 import { toast } from 'sonner';
+import { DAY, KEYSTROKE_BEAT_MS, NIGHT, PLETH, RESP, STATUS, SUCCESS_BEAT_MS, errorMessage, greeting, isNight } from './loginData';
+import { useNow, useOnline, usePageHidden } from './useLogin';
+import { ClinicMark } from './ClinicMark';
+import { EcgLine } from './EcgLine';
+import { MonitorClock } from './MonitorClock';
+import { MonitorWave } from './MonitorWave';
 
-function errorMessage(error) {
-    if (error instanceof ApiError && error.errorResponse?.code === 'ACCOUNT_LOCKED') {
-        return 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.';
-    }
-    if (error instanceof ApiError && error.errorResponse?.code === 'ACCOUNT_TEMPORARILY_BLOCKED') {
-        return 'Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.';
-    }
-    if (error instanceof ApiError && error.status === 401) {
-        return 'Tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.';
-    }
-    return 'Đã xảy ra lỗi. Vui lòng thử lại hoặc liên hệ quản trị viên.';
-}
-
+/**
+ * UC-1 Log In.
+ * `onLogin(username, password)` signs in; it may resolve to a `proceed` callback, which the page calls
+ * once the success beat has played (the app keeps this screen up until then).
+ */
 export function LoginPage({ onLogin }) {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
@@ -28,20 +22,62 @@ export function LoginPage({ onLogin }) {
     const [touched, setTouched] = useState({ username: false, password: false });
     const [error, setError] = useState(null);
     const [submitting, setSubmitting] = useState(false);
-    const [rememberMe, setRememberMe] = useState(true);
+    const [flatline, setFlatline] = useState(false);
+    const [success, setSuccess] = useState(null);
+    const [capsLock, setCapsLock] = useState(false);
+    const [kick, setKick] = useState(false);
+    const [shake, setShake] = useState(false);
+    const kickTimer = useRef(null);
+    const usernameInput = useRef(null);
+    const now = useNow();
+    const online = useOnline();
+    const hidden = usePageHidden();
+    const theme = isNight(now) ? NIGHT : DAY;
     const usernameRequired = touched.username && username.trim() === '';
     const passwordRequired = touched.password && password.trim() === '';
+
+    useEffect(() => {
+        usernameInput.current?.focus();
+    }, []);
+
+    useEffect(() => () => clearTimeout(kickTimer.current), []);
+
+    useEffect(() => {
+        if (!success) {
+            return undefined;
+        }
+        const timer = setTimeout(success.proceed, SUCCESS_BEAT_MS);
+        return () => clearTimeout(timer);
+    }, [success]);
+
+    /** Each keystroke makes the heartbeat jump briefly, and brings a flatlined monitor back. */
+    function beat() {
+        setFlatline(false);
+        setKick(true);
+        clearTimeout(kickTimer.current);
+        kickTimer.current = setTimeout(() => setKick(false), KEYSTROKE_BEAT_MS);
+    }
+
+    function trackCapsLock(event) {
+        if (typeof event.getModifierState === 'function') {
+            setCapsLock(event.getModifierState('CapsLock'));
+        }
+    }
 
     async function handleSubmit(event) {
         event.preventDefault();
         setTouched({ username: true, password: true });
-        if (username.trim() === '' || password.trim() === '') {
+        if (username.trim() === '' || password.trim() === '' || !online) {
             return;
         }
         setSubmitting(true);
         setError(null);
+        setFlatline(false);
         try {
-            await onLogin(username.trim(), password);
+            const proceed = await onLogin(username.trim(), password);
+            if (typeof proceed === 'function') {
+                setSuccess({ proceed });
+            }
         }
         catch (cause) {
             if (cause instanceof ApiError
@@ -55,6 +91,8 @@ export function LoginPage({ onLogin }) {
                 return;
             }
             setError(errorMessage(cause));
+            setFlatline(true);
+            setShake(true);
             setPassword('');
             setTouched((current) => ({ ...current, password: false }));
         }
@@ -63,221 +101,154 @@ export function LoginPage({ onLogin }) {
         }
     }
 
+    const mode = success ? 'success' : flatline ? 'flat' : !online ? 'offline' : submitting ? 'fast' : 'idle';
+    const status = STATUS[mode];
+    const fieldClass = (invalid, extra = '') => [
+        'peer h-14 w-full rounded-xl border px-4 pt-5 pb-1.5 text-[15px] outline-none! transition-[background-color,border-color,box-shadow] duration-200',
+        theme.field,
+        invalid ? 'border-[#B91C1C]! focus:shadow-[0_0_0_4px_rgb(185_28_28/0.14)]!' : '',
+        extra,
+    ].join(' ');
+    const floatLabelClass = [
+        'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] transition-all duration-200',
+        'peer-focus:top-2.5 peer-focus:translate-y-0 peer-focus:text-[11px] peer-focus:font-semibold',
+        'peer-[:not(:placeholder-shown)]:top-2.5 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[11px] peer-[:not(:placeholder-shown)]:font-semibold',
+        theme.floatLabel,
+    ].join(' ');
+    const mainClasses = [
+        'relative min-h-screen w-full overflow-hidden transition-colors duration-700',
+        "font-['Be_Vietnam_Pro',system-ui,sans-serif]",
+        theme.main,
+        mode === 'fast' || mode === 'success' ? 'monitor-fast' : '',
+        hidden ? 'monitor-paused' : '',
+    ].join(' ');
+
     return (
-      <main className="min-h-screen w-full flex bg-[#f8fafc] font-['Plus_Jakarta_Sans',sans-serif]">
-        <div className="flex w-full min-h-screen">
-          {/* Left Side: 50% width, form centered */}
-          <section className="w-full lg:w-1/2 flex-none flex flex-col justify-between p-6 sm:p-8 lg:p-10 xl:p-12 bg-white min-h-screen z-10 shadow-[4px_0_24px_rgba(20,37,52,0.03)]">
-            {/* Brand Header */}
-            <header className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#ecfdf5] text-[#0d9488] flex items-center justify-center border border-[#a7f3d0]/60 shadow-xs">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="9" strokeWidth="1.8"/>
-                    <path d="M12 8v8M8 12h8" strokeWidth="2.2"/>
-                  </svg>
-                </div>
-                <div>
-                  <span className="text-lg font-bold text-slate-800 tracking-tight block leading-tight">
-                    METPH
-                  </span>
-                  <span className="text-[11px] font-semibold text-slate-400 tracking-wider uppercase block">
-                    Bệnh viện Đa khoa
-                  </span>
-                </div>
-              </div>
+      <main className={mainClasses}>
+        {/* ECG-paper grid, strongest in the middle and fading towards the edges */}
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true" style={{
+            backgroundImage: `linear-gradient(${theme.grid} 1px, transparent 1px), linear-gradient(90deg, ${theme.grid} 1px, transparent 1px)`,
+            backgroundSize: '24px 24px',
+            backgroundPosition: 'center center',
+            maskImage: 'radial-gradient(ellipse 70% 65% at 50% 50%, #000 25%, transparent 100%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 70% 65% at 50% 50%, #000 25%, transparent 100%)',
+        }}/>
 
-              <Badge variant="mint" className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ecfdf5] border border-[#a7f3d0]/60 text-xs font-medium text-[#059669]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#10b981]"/>
-                <span>Cổng Y Tế Ngoại Trú</span>
-              </Badge>
-            </header>
+        <MonitorWave d={RESP} color={theme.resp} opacity={theme.waveOpacity} className="wave-scroll-resp" offset={-170}/>
+        <EcgLine mode={mode} kick={kick} theme={theme}/>
+        <MonitorWave d={PLETH} color={theme.pleth} opacity={theme.waveOpacity} className="wave-scroll-pleth" offset={160}/>
 
-            {/* Center Form Card - Centered within the 50% left section */}
-            <div className="w-full max-w-[420px] mx-auto my-auto py-6">
-              <div className="mb-6">
-                <h1 className="text-2xl sm:text-[28px] font-bold text-slate-800 tracking-tight mb-2">
-                  Đăng nhập
-                </h1>
-                <p className="text-sm text-slate-500 leading-relaxed">
-                  Vui lòng nhập thông tin nhân viên để tiếp tục làm việc.
-                </p>
-              </div>
+        <div className="relative flex min-h-screen flex-col px-6 py-6 lg:px-10">
+          <header className="flex items-start justify-between gap-4">
+            <ClinicMark theme={theme}/>
+            <MonitorClock now={now} theme={theme}/>
+          </header>
 
-              <form className="space-y-4" onSubmit={handleSubmit} noValidate>
-                <div className="space-y-1.5">
-                  <Label htmlFor="login-username" className="text-xs font-medium text-slate-700">
-                    Tên đăng nhập
-                  </Label>
-                  <Input id="login-username" name="username" autoComplete="username" placeholder="Nhập mã nhân viên hoặc username..." required maxLength={100} value={username} onChange={(event) => setUsername(event.target.value)} onBlur={() => setTouched((current) => ({ ...current, username: true }))} aria-invalid={usernameRequired} aria-describedby={usernameRequired ? 'login-username-error' : undefined} className={usernameRequired ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/15' : undefined} leadingIcon={<User className="w-4 h-4 text-slate-400"/>}/>
-                  {usernameRequired && (
-                    <p id="login-username-error" className="text-xs text-rose-600" role="alert">
-                      Tên đăng nhập là bắt buộc.
-                    </p>
-                  )}
-                </div>
+          <div className="flex flex-1 items-center justify-center py-8">
+            <div className="login-enter w-full max-w-[420px]">
+              <div className={shake ? 'login-shake' : undefined} onAnimationEnd={(event) => {
+                    if (event.animationName === 'login-shake') setShake(false);
+                }}>
+                {/* 1px gradient border around the card */}
+                <div className={`rounded-[22px] bg-gradient-to-br p-px ${theme.cardBorder} ${mode === 'flat' || mode === 'offline' ? '' : 'login-card-glow'}`} style={{ '--glow': theme.glow, '--card-shadow': theme.cardShadow, boxShadow: theme.cardShadow }}>
+                  <section className={`flex flex-col gap-7 rounded-[21px] px-8 py-9 sm:px-9 transition-colors duration-700 ${theme.card}`} aria-labelledby="login-title">
+                    <div className="flex flex-col items-start gap-5">
+                      <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${theme.badge}`} aria-hidden="true">
+                        <span className={`h-1.5 w-1.5 rounded-full ${status.blink ? 'status-blink' : ''}`} style={{ backgroundColor: status.dot, boxShadow: `0 0 6px ${status.dot}` }}/>
+                        {status.label}
+                      </span>
+                      <div className="flex flex-col gap-1.5">
+                        <span className={`text-sm font-medium ${theme.muted}`}>{greeting(now)}</span>
+                        <h1 id="login-title" className={`text-[30px]! leading-[1.15]! font-bold! tracking-[-0.02em] ${theme.strong}`}>Đăng nhập</h1>
+                        <span className={`text-sm ${theme.muted}`}>Bắt đầu ca làm việc của bạn tại phòng khám.</span>
+                      </div>
+                    </div>
 
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="login-password" className="text-xs font-medium text-slate-700">
-                      Mật khẩu
-                    </Label>
-                    <a href="#forgot" onClick={(e) => {
-                      e.preventDefault();
-                      toast.info('Vui lòng liên hệ phòng Công nghệ Thông tin (IT) Bệnh viện để được hỗ trợ cấp lại mật khẩu.', {
-                        duration: 5000,
-                      });
-                    }} className="text-xs font-medium text-[#0d9488] hover:text-[#0f766e] hover:underline transition-colors cursor-pointer">
-                      Quên mật khẩu?
-                    </a>
-                  </div>
-                  <Input id="login-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Nhập mật khẩu..." required maxLength={200} value={password} onChange={(event) => setPassword(event.target.value)} onBlur={() => setTouched((current) => ({ ...current, password: true }))} aria-invalid={passwordRequired} aria-describedby={passwordRequired ? 'login-password-error' : undefined} className={passwordRequired ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/15' : undefined} leadingIcon={<Lock className="w-4 h-4 text-slate-400"/>} trailingIcon={<button type="button" onClick={() => setShowPassword((prev) => !prev)} className="p-1 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer" aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} tabIndex={-1}>
-                        {showPassword ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}
-                      </button>}/>
-                  {passwordRequired && (
-                    <p id="login-password-error" className="text-xs text-rose-600" role="alert">
-                      Mật khẩu là bắt buộc.
-                    </p>
-                  )}
-                </div>
+                    <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+                      <div className="flex flex-col gap-1.5">
+                        <div className="relative">
+                          <input ref={usernameInput} id="login-username" name="username" autoComplete="username" placeholder=" " required maxLength={100} value={username} onChange={(event) => {
+                                setUsername(event.target.value);
+                                beat();
+                            }} onBlur={() => setTouched((current) => ({ ...current, username: true }))} aria-invalid={usernameRequired} aria-describedby={usernameRequired ? 'login-username-error' : undefined} className={fieldClass(usernameRequired)}/>
+                          <label htmlFor="login-username" className={floatLabelClass}>Tên đăng nhập</label>
+                        </div>
+                        {usernameRequired && (
+                          <span id="login-username-error" className={`px-1 text-xs font-medium ${theme.fieldError}`} role="alert">
+                            Tên đăng nhập là bắt buộc.
+                          </span>
+                        )}
+                      </div>
 
-                <div className="flex items-center justify-between pt-1">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-600 select-none">
-                    <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="w-4 h-4 rounded text-[#0d9488] border-slate-300 focus:ring-teal-500/20 cursor-pointer accent-[#0d9488]"/>
-                    <span>Ghi nhớ phiên đăng nhập</span>
-                  </label>
-                </div>
+                      <div className="flex flex-col gap-1.5">
+                        <div className="relative">
+                          <input id="login-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder=" " required maxLength={200} value={password} onChange={(event) => {
+                                setPassword(event.target.value);
+                                beat();
+                            }} onKeyDown={trackCapsLock} onKeyUp={trackCapsLock} onBlur={() => {
+                                setTouched((current) => ({ ...current, password: true }));
+                                setCapsLock(false);
+                            }} aria-invalid={passwordRequired} aria-describedby={[
+                                passwordRequired ? 'login-password-error' : null,
+                                capsLock ? 'login-capslock' : null,
+                            ].filter(Boolean).join(' ') || undefined} className={fieldClass(passwordRequired, 'pr-12')}/>
+                          <label htmlFor="login-password" className={floatLabelClass}>Mật khẩu</label>
+                          <button type="button" onClick={() => setShowPassword((prev) => !prev)} className={`absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1.5 cursor-pointer ${theme.eye}`} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} tabIndex={-1}>
+                            {showPassword ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}
+                          </button>
+                        </div>
+                        {passwordRequired && (
+                          <span id="login-password-error" className={`px-1 text-xs font-medium ${theme.fieldError}`} role="alert">
+                            Mật khẩu là bắt buộc.
+                          </span>
+                        )}
+                        {capsLock && (
+                          <span id="login-capslock" className={`px-1 text-xs font-medium ${theme.notice}`} role="status">
+                            Caps Lock đang bật.
+                          </span>
+                        )}
+                        <div className="flex justify-end">
+                          <button type="button" onClick={() => {
+                              toast.info('Vui lòng liên hệ quản trị viên để được cấp lại mật khẩu.', { duration: 5000 });
+                          }} className={`text-xs font-medium hover:underline cursor-pointer ${theme.link}`}>
+                            Quên mật khẩu?
+                          </button>
+                        </div>
+                      </div>
 
-                {error && (<Alert variant="destructive" className="mt-2">
-                    <AlertDescription>{error}</AlertDescription>
-                  </Alert>)}
+                      {error && (
+                        <div className={`flex items-start gap-2.5 rounded-xl border-l-[3px] px-3.5 py-3 text-sm font-medium leading-snug ${theme.errorBox}`} role="alert">
+                          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"/>
+                          <span>{error}</span>
+                        </div>
+                      )}
 
-                <div className="pt-2">
-                  <Button type="submit" variant="default" className="w-full h-11 sm:h-12 rounded-xl text-sm font-semibold bg-[#5b6b78] hover:bg-[#4a5864] text-white shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer" disabled={submitting || username.trim() === '' || password.trim() === ''}>
-                    <span>{submitting ? 'Đang đăng nhập…' : 'Đăng nhập'}</span>
-                    {!submitting && <ArrowRight className="w-4 h-4"/>}
-                  </Button>
-                </div>
-              </form>
-            </div>
+                      {!online && (
+                        <div className={`flex items-start gap-2.5 rounded-xl border-l-[3px] px-3.5 py-3 text-sm font-medium leading-snug ${theme.noticeBox}`} role="status">
+                          <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"/>
+                          <span>Mất kết nối mạng. Vui lòng kiểm tra đường truyền rồi thử lại.</span>
+                        </div>
+                      )}
 
-            {/* Footer Metadata */}
-            <footer className="pt-4 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
-              <div className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#0d9488]"/>
-                <span>Bảo mật theo quy chuẩn khám chữa bệnh Bộ Y Tế</span>
-              </div>
-              <span>Phiên bản v1.0.0</span>
-            </footer>
-          </section>
-
-          {/* Right Side: 50% width, Hospital Operations Hero */}
-          <section className="hidden lg:flex lg:w-1/2 flex-none bg-[#0b1c26] bg-gradient-to-br from-[#0c1f2b] via-[#0d222e] to-[#091720] text-white p-6 sm:p-8 lg:p-10 xl:p-12 flex-col justify-between relative overflow-hidden select-none" aria-label="Giới thiệu hệ thống">
-            <div className="absolute top-0 right-0 w-80 h-80 bg-[#0d9488]/10 rounded-full blur-3xl pointer-events-none"/>
-
-            {/* Top Bar / Status Indicator */}
-            <div className="relative z-10 flex items-center justify-between">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-[#5eead4]">
-                <Activity className="w-3.5 h-3.5 text-[#5eead4]"/>
-                <span>Hệ Thống Y Tế Trực Tuyến 24/7</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                <Building2 className="w-3.5 h-3.5 text-slate-400"/>
-                <span>Hệ thống quản trị cơ sở y tế OS</span>
-              </div>
-            </div>
-
-            {/* Center Showcase Content */}
-            <div className="relative z-10 max-w-[540px] w-full mx-auto my-auto py-4">
-              <div className="mb-6">
-                <span className="text-sm font-bold text-[#2dd4bf] uppercase tracking-wider block mb-2">
-                  BỆNH VIỆN ĐA KHOA
-                </span>
-                <h2 className="text-3xl sm:text-[34px] xl:text-[38px] font-extrabold tracking-tight text-white leading-tight mb-3">
-                  METPH HEALTHCARE
-                </h2>
-                <p className="text-slate-200 text-[15px] sm:text-base leading-relaxed">
-                  Hệ thống quản lý luồng khám ngoại trú tinh gọn, chính xác và đồng bộ từ tiếp đón bệnh nhân đến khám bệnh và thanh toán viện phí.
-                </p>
-              </div>
-
-              {/* 2 Symmetrical Operational Metric Cards */}
-              <div className="grid grid-cols-2 gap-4 mb-6">
-                <div className="bg-[#132735]/85 border border-white/10 rounded-2xl p-4 sm:p-5 shadow-sm backdrop-blur-sm flex flex-col justify-between">
-                  <div className="flex items-center justify-between gap-1 mb-3">
-                    <span className="text-[13.5px] sm:text-sm text-slate-200 font-medium whitespace-nowrap">
-                      Tổng lượt tiếp đón
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#0d9488]/30 border border-[#0d9488]/40 text-[#5eead4] shrink-0">
-                      +2.14%
-                    </span>
-                  </div>
-                  <div className="flex items-baseline gap-1.5 mb-2">
-                    <span className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-                      300
-                    </span>
-                    <span className="text-[13.5px] text-slate-300 font-normal">bệnh nhân / ngày</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[12.5px] sm:text-xs text-slate-400">
-                    <Users className="w-3.5 h-3.5 text-slate-400 shrink-0"/>
-                    <span>Hoạt động 07:00 – 17:00</span>
-                  </div>
-                </div>
-
-                <div className="bg-[#132735]/85 border border-white/10 rounded-2xl p-4 sm:p-5 shadow-sm backdrop-blur-sm flex flex-col justify-between">
-                  <div className="flex items-center justify-between gap-1 mb-3">
-                    <span className="text-[13.5px] sm:text-sm text-slate-200 font-medium whitespace-nowrap">
-                      Phòng khám đang mở
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#0d9488]/30 border border-[#0d9488]/40 text-[#5eead4] shrink-0">
-                      Đang khám
-                    </span>
-                  </div>
-                  <div className="flex items-baseline gap-1.5 mb-2">
-                    <span className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-                      7
-                    </span>
-                    <span className="text-[13.5px] text-slate-300 font-normal">buồng khám ngoại trú</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[12.5px] sm:text-xs text-slate-400">
-                    <Stethoscope className="w-3.5 h-3.5 text-slate-400 shrink-0"/>
-                    <span>Khoa Nội, Ngoại</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* 3 Core Workflow Capabilities */}
-              <div className="space-y-3.5 pt-1">
-                <div className="flex items-center gap-3 text-[15px] sm:text-base text-slate-100">
-                  <div className="w-5.5 h-5.5 rounded-full bg-[#0d9488]/25 text-[#2dd4bf] flex items-center justify-center flex-shrink-0">
-                    <CheckCircle2 className="w-4 h-4"/>
-                  </div>
-                  <span>Tiếp đón bệnh nhân tự động & cấp số thứ tự điện tử</span>
-                </div>
-                <div className="flex items-center gap-3 text-[15px] sm:text-base text-slate-100">
-                  <div className="w-5.5 h-5.5 rounded-full bg-[#0d9488]/25 text-[#2dd4bf] flex items-center justify-center flex-shrink-0">
-                    <CheckCircle2 className="w-4 h-4"/>
-                  </div>
-                  <span>Tra cứu thẻ BHYT & thanh toán viện phí tức thời</span>
-                </div>
-                <div className="flex items-center gap-3 text-[15px] sm:text-base text-slate-100">
-                  <div className="w-5.5 h-5.5 rounded-full bg-[#0d9488]/25 text-[#2dd4bf] flex items-center justify-center flex-shrink-0">
-                    <CheckCircle2 className="w-4 h-4"/>
-                  </div>
-                  <span>Phân quyền chặt chẽ giữa Bác sĩ, Lễ tân & Thu ngân</span>
+                      <Button type="submit" className={`group relative mt-1 h-12 w-full gap-2 overflow-hidden rounded-xl bg-gradient-to-r text-[15px] font-semibold text-white focus-visible:ring-[#127E7A] disabled:opacity-100 ${success
+                            ? 'from-[#1F9D68] to-[#19693C] shadow-[0_10px_24px_-8px_rgb(25_105_60/0.6)] disabled:text-white'
+                            : `from-[#127E7A] to-[#0E6B67] shadow-[0_10px_24px_-8px_rgb(14_107_103/0.6)] hover:shadow-[0_14px_28px_-8px_rgb(14_107_103/0.7)] disabled:bg-none disabled:shadow-none ${theme.buttonDisabled}`}`} disabled={submitting || success !== null || !online || username.trim() === '' || password.trim() === ''}>
+                        {/* Light sweep on hover */}
+                        <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent opacity-0 transition-all duration-700 ease-out group-hover:left-full group-hover:opacity-100 group-disabled:hidden" aria-hidden="true"/>
+                        {submitting && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true"/>}
+                        {success ? 'Đăng nhập thành công' : submitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
+                        {success ? <Check className="h-4 w-4" aria-hidden="true"/> : !submitting && <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true"/>}
+                      </Button>
+                    </form>
+                  </section>
                 </div>
               </div>
             </div>
+          </div>
 
-            {/* Footer Metadata */}
-            <footer className="relative z-10 flex items-center justify-between text-xs text-slate-400 pt-4 border-t border-white/10">
-              <span>© 2026 Bệnh viện Đa khoa METPH</span>
-              <div className="flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-slate-400"/>
-                <span>Hệ thống quản trị cơ sở y tế nội bộ</span>
-              </div>
-            </footer>
-          </section>
+          <footer className={`text-xs ${theme.muted}`}>
+            © 2026 Phòng khám Đa khoa METPH
+          </footer>
         </div>
       </main>
     );

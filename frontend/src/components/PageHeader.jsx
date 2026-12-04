@@ -3,7 +3,7 @@ import { Plus, Download } from 'lucide-react';
 export function PageHeader({
   title = 'Quản lý tài khoản',
   badge = 'KM Enterprise',
-  subtitle = 'Quản lý tài khoản nhân viên, vai trò và quyền truy cập hệ thống bệnh viện METPH.',
+  subtitle = 'Quản lý tài khoản nhân viên, vai trò và quyền truy cập hệ thống Phòng khám Đa khoa METPH.',
   exportLabel = 'Xuất danh sách',
   addLabel = 'Thêm tài khoản',
   onExport,

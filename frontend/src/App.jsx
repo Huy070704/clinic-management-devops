@@ -50,6 +50,7 @@ export function App({
   const [profile, setProfile] = useState(null);
   const [profileError, setProfileError] = useState('');
   const [notice, setNotice] = useState(null);
+  const [holdingLogin, setHoldingLogin] = useState(false);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -90,7 +91,7 @@ export function App({
     );
   }
 
-  if (session.status === 'anonymous') {
+  if (session.status === 'anonymous' || holdingLogin) {
     const isPublicPaymentResult =
       window.location.pathname.startsWith('/payment/result') ||
       window.location.pathname.startsWith('/payment/success') ||
@@ -111,8 +112,18 @@ export function App({
     return (
       <LoginPage
         onLogin={async (username, password) => {
-          const loggedInSession = await sessionManager.login(username, password);
-          navigate(homePathForRole(loggedInSession.account?.role), { replace: true });
+          // Keep the login screen up after sign-in until it has played its success beat.
+          setHoldingLogin(true);
+          try {
+            const loggedInSession = await sessionManager.login(username, password);
+            return () => {
+              setHoldingLogin(false);
+              navigate(homePathForRole(loggedInSession.account?.role), { replace: true });
+            };
+          } catch (error) {
+            setHoldingLogin(false);
+            throw error;
+          }
         }}
       />
     );
