@@ -2,54 +2,50 @@ import { Navigate, Route, Routes, useNavigate } from "react-router";
 
 import { ROUTES } from "./routes.js";
 
-import {
-  AdminDashboardPage,
-  VisitStatisticsPage,
-  DoctorStatisticsPage,
-  DepartmentStatisticsPage,
-  ParaclinicalStatisticsPage,
-  RevenueStatisticsPage,
-  DiagnosisStatisticsPage,
-  AccountManagementPage,
-  DepartmentManagementPage,
-  ServiceManagementPage,
-  ScheduleManagementPage,
-  HospitalInformationPage,
-  LabParameterManagementPage,
-  MedicineManagementPage,
-  RecordArchivePage,
-  AuditLogPage,
-} from "../pages/admin/index.js";
+import { AdminDashboardPage } from "../features/statistics/AdminDashboardPage.jsx";
+import { VisitStatisticsPage } from "../features/statistics/VisitStatisticsPage.jsx";
+import { DoctorStatisticsPage } from "../features/statistics/DoctorStatisticsPage.jsx";
+import { DepartmentStatisticsPage } from "../features/statistics/DepartmentStatisticsPage.jsx";
+import { ParaclinicalStatisticsPage } from "../features/statistics/ParaclinicalStatisticsPage.jsx";
+import { RevenueStatisticsPage } from "../features/statistics/RevenueStatisticsPage.jsx";
+import { DiagnosisStatisticsPage } from "../features/statistics/DiagnosisStatisticsPage.jsx";
+import { AccountManagementPage } from "../features/accounts/AccountManagementPage.jsx";
+import { DepartmentManagementPage } from "../features/departments/DepartmentManagementPage.jsx";
+import { ServiceManagementPage } from "../features/services/ServiceManagementPage.jsx";
+import { ScheduleManagementPage } from "../features/schedules/ScheduleManagementPage.jsx";
+import { HospitalInformationPage } from "../features/facility/HospitalInformationPage.jsx";
+import { LabParameterManagementPage } from "../features/services/LabParameterManagementPage.jsx";
+import { MedicineManagementPage } from "../features/medicines/MedicineManagementPage.jsx";
+import { RecordArchivePage } from "../features/records/RecordArchivePage.jsx";
+import { AuditLogPage } from "../features/auditLog/AuditLogPage.jsx";
 
-import DashboardLayout from "../layouts/DashboardlLayout.jsx";
+import DashboardLayout from "../layouts/DashboardLayout.jsx";
 import ProtectRoute from "./ProtectRoute.jsx";
-import NotFound from "../pages/NotFound.jsx";
+import NotFound from "./NotFound.jsx";
 
-import CashierOverviewPage from "../pages/cashier/CashierOverviewPage.jsx";
-import PaymentManagementPage from "../pages/cashier/PaymentManagementPage.jsx";
-import PaymentDetailPage from "../pages/cashier/PaymentDetailPage.jsx";
-import PaymentHistoryPage from "../pages/cashier/PaymentHistoryPage.jsx";
+import CashierOverviewPage from "../features/payments/CashierOverviewPage.jsx";
+import PaymentManagementPage from "../features/payments/PaymentManagementPage.jsx";
+import PaymentDetailPage from "../features/payments/PaymentDetailPage.jsx";
+import PaymentHistoryPage from "../features/payments/PaymentHistoryPage.jsx";
 import HomeRedirect from "./HomeRedirect.jsx";
-import ReceptionistPatientsPage from "../pages/receptionist/ReceptionistPatientsPage.jsx";
-import ReceptionistAppointmentsPage from "../pages/receptionist/ReceptionistAppointmentsPage.jsx";
-import ReceptionistCreatePatientPage from "../pages/receptionist/ReceptionistCreatePatientPage.jsx";
-import ReceptionistVisitRegisterPage from "../pages/receptionist/ReceptionistVisitRegisterPage.jsx";
-import ReceptionistPatientDetailPage from "../pages/receptionist/ReceptionistPatientDetailPage.jsx";
-import ReceptionistUpdatePatientPage from "../pages/receptionist/ReceptionistUpdatePatientPage.jsx";
-import ReceptionistRoomQueuePage from "../pages/receptionist/ReceptionistRoomQueuePage.jsx";
-import PaymentResultPage from "../pages/payment/PaymentResultPage.jsx";
-import DoctorWaitingListPage from "../pages/doctor/DoctorWaitingListPage.jsx";
-import ClinicalExaminationPage from "../pages/doctor/ClinicalExaminationPage.jsx";
-import { ExaminedPatientsPage } from "../pages/doctor/ExaminedPatientsPage.jsx";
-import { MedicalRecordsPage } from "../pages/doctor/medicalRecords/MedicalRecordsPage.jsx";
-import { MedicalRecordDetailPage } from "../pages/doctor/medicalRecords/MedicalRecordDetailPage.jsx";
-import OwnProfilePage from "../pages/profile/OwnProfilePage.jsx";
-import {
-  TechnicianDashboardPage,
-  TechnicianQueuePage,
-  ParaclinicalResultListPage,
-  ParaclinicalResultPage,
-} from "../pages/technician/index.js";
+import ReceptionistPatientsPage from "../features/patients/ReceptionistPatientsPage.jsx";
+import ReceptionistAppointmentsPage from "../features/visits/ReceptionistAppointmentsPage.jsx";
+import ReceptionistCreatePatientPage from "../features/patients/ReceptionistCreatePatientPage.jsx";
+import ReceptionistVisitRegisterPage from "../features/visits/ReceptionistVisitRegisterPage.jsx";
+import ReceptionistPatientDetailPage from "../features/patients/ReceptionistPatientDetailPage.jsx";
+import ReceptionistUpdatePatientPage from "../features/patients/ReceptionistUpdatePatientPage.jsx";
+import ReceptionistRoomQueuePage from "../features/visits/ReceptionistRoomQueuePage.jsx";
+import PaymentResultPage from "../features/payments/PaymentResultPage.jsx";
+import DoctorWaitingListPage from "../features/clinical/DoctorWaitingListPage.jsx";
+import ClinicalExaminationPage from "../features/clinical/ClinicalExaminationPage.jsx";
+import { ExaminedPatientsPage } from "../features/clinical/ExaminedPatientsPage.jsx";
+import { MedicalRecordsPage } from "../features/records/MedicalRecordsPage.jsx";
+import { MedicalRecordDetailPage } from "../features/records/MedicalRecordDetailPage.jsx";
+import OwnProfilePage from "../features/profile/OwnProfilePage.jsx";
+import { TechnicianDashboardPage } from "../features/technician/TechnicianDashboardPage.jsx";
+import { TechnicianQueuePage } from "../features/technician/TechnicianQueuePage.jsx";
+import { ParaclinicalResultListPage } from "../features/technician/ParaclinicalResultListPage.jsx";
+import { ParaclinicalResultPage } from "../features/technician/ParaclinicalResultPage.jsx";
 
 export function AppRoutes({
   session,

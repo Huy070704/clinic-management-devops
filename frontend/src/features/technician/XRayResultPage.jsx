@@ -1,0 +1,36 @@
+import { ResultEditor, ResultSection } from './ResultEditor';
+import {
+  ConclusionSection, SignerField, TextAreaField,
+} from './ResultFields';
+
+// UC-67: phieu X-quang (mo ta, ket luan); phieu mau khong co anh
+export function XRayResultPage({ order, api }) {
+  return (
+    <ResultEditor order={order} api={api}>
+      {({ form, set, errors, readOnly, templateButton }) => (
+        <>
+          <ResultSection title="Mô tả kết quả chiếu/chụp" description="Mỗi ý một dòng, bắt đầu bằng dấu “-”." action={templateButton}>
+            <TextAreaField
+              id="result-description"
+              label="Mô tả"
+              required
+              rows={6}
+              mono
+              value={form.description}
+              onChange={(value) => set('description', value)}
+              readOnly={readOnly}
+              error={errors.description}
+            />
+          </ResultSection>
+          <ConclusionSection form={form} set={set} errors={errors} readOnly={readOnly}>
+            <div className="max-w-md">
+              <SignerField order={order} form={form} set={set} readOnly={readOnly} label="BS CN Hình ảnh ký phiếu" />
+            </div>
+          </ConclusionSection>
+        </>
+      )}
+    </ResultEditor>
+  );
+}
+
+export default XRayResultPage;

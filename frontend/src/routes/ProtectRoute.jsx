@@ -1,6 +1,6 @@
 
 import { Navigate, Outlet } from 'react-router';
-import Forbidden from '../pages/Forbidden.jsx';
+import Forbidden from './Forbidden.jsx';
 
 export default function ProtectRoute({ session, requiredRole }) {
     if (session.status === 'restoring') {

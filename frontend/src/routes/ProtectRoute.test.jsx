@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import ProtectRoute from './ProtectRoute';
-import { MSG13 } from '../pages/Forbidden';
+import { MSG13 } from './Forbidden';
 
 function CurrentPath() {
     return <p data-testid="path">{useLocation().pathname}</p>;

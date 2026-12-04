@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from './apis/apiError';
-import { SessionManager } from './services/sessionManager';
+import { SessionManager } from './apis/sessionManager';
 import { App } from './App';
 
 function manager(api) {

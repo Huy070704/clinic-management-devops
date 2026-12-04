@@ -31,14 +31,15 @@ backend/    Java 21, Spring Boot, Maven wrapper, Flyway, PostgreSQL
     exceptions/  mapper/  repository/  security/ (+jwt/, user/)  service/ (+impl/)  utils/
   src/main/resources/db/migration/                    Flyway V<n>__*.sql
 frontend/   React 19, JavaScript (ESLint), Vite, React Router, Tailwind CSS, Vitest, Testing Library
-  src/apis/        ApiClient, ApiError, ApiResponse, and one <name>Api.js adapter per backend area
-  src/pages/       Screens by role: admin/, auth/, cashier/, doctor/, payment/, profile/, receptionist/, technician/
-  src/components/  Components by domain (accounts/, clinical/, payments/, ...), shared/, ui/ (Button, Card, ...)
-  src/routes/      AppRoutes, ProtectRoute (role-based route guard)
-  src/context/     AuthContext
-  src/services/    SessionManager and session helpers
+  src/features/    One folder per feature (accounts/, patients/, visits/, payments/, clinical/, technician/, ...):
+                   its <name>Api.js, pages, components and tests together
+  src/apis/        ApiClient, ApiError, ApiResponse, authApi, SessionManager and session
+  src/components/  Shared UI used by 2+ features (Button, Card, ConfirmModal, PageHeader, ...)
+  src/routes/      AppRoutes, ProtectRoute (role-based route guard), NotFound, Forbidden
+  src/contexts/    AuthContext, useAuth, useSession
   src/hooks/, src/layouts/, src/utils/
   src/styles/      global.css (with Tailwind CSS utility classes in components)
+  Code style: .claude/skills/fe-code-style/SKILL.md
 docs/       Source-of-truth documents (configuration and deployment: docs/operations.md)
 ```
 
@@ -56,8 +57,8 @@ docs/       Source-of-truth documents (configuration and deployment: docs/operat
 
 These describe the existing code. Follow them unless a documented decision changes them.
 
-- **Folders.** Screens go in `src/pages/<role>/`, reusable domain components in `src/components/<domain>/`, generic UI pieces in `src/components/ui/` and `src/components/shared/`. Do not put business logic in `ui/` or `shared/`.
-- **API access.** Each backend area has an adapter factory in `src/apis/`, e.g. `createAccountApi(client)`. Components never call `fetch` directly. Paths are relative to `VITE_API_BASE_URL` (default `/api/v1`).
+- **Folders.** Everything for one feature (its API adapter, pages, components, tests) goes in `src/features/<feature>/`, split by feature, not by role; roles appear only in `src/routes/` and the sidebar. Code moves up to `src/components/`, `src/hooks/` or `src/utils/` only when 2+ features use it. No `index.js` barrels; import files directly. Do not put business logic in `src/components/`.
+- **API access.** Each backend area has an adapter factory in its feature folder, e.g. `features/accounts/accountApi.js` → `createAccountApi(client)`; the shared client lives in `src/apis/`. Components never call `fetch` directly. Paths are relative to `VITE_API_BASE_URL` (default `/api/v1`).
 - **Responses and errors.** `ApiClient` unwraps the backend `ApiResponse` envelope and returns its `data`. On failure it throws `ApiError` with `status` and the parsed `errorResponse` (`code`, `message`, `details`, `requestId`). Components map `errorResponse.code` / `status` to Vietnamese user messages; never show raw backend messages.
 - **Dependency injection for tests.** Components and the app accept collaborators as props with production defaults (`App({ sessionManager, accountApi })`, `LoginPage({ onLogin })`).
 - **Session.** `SessionManager` keeps the access token in memory only; the refresh token is an HttpOnly cookie. Never store tokens, patient data, or medical data in `localStorage`, `sessionStorage`, IndexedDB, or URLs (`docs/security.md`).

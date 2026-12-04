@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, KeyRound, LogOut, UserRound } from 'lucide-react';
-import { ROLE_LABELS } from '../constants/accountData';
+import { ROLE_LABELS } from '../features/accounts/accountData';
 
 function initials(fullName = '') {
   const words = fullName.trim().split(/\s+/).filter(Boolean);

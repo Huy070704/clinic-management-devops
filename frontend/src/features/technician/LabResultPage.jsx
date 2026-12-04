@@ -1,0 +1,48 @@
+import { Field, INPUT_CLASS } from '../../components/FormFields';
+import { toLocalInput } from './paraclinicalResultApi';
+import { LabResultTable } from './LabResultTable';
+import { ResultEditor, ResultSection } from './ResultEditor';
+import { ConclusionSection } from './ResultFields';
+
+// UC-67: phieu ket qua xet nghiem
+export function LabResultPage({ order, api }) {
+  return (
+    <ResultEditor order={order} api={api}>
+      {({ form, set, errors, readOnly }) => (
+        <>
+          <ResultSection
+            title={order.section}
+            description="Nhập giá trị đo được. Hệ thống tự đánh giá cao/thấp theo khoảng tham chiếu (dữ liệu mẫu)."
+          >
+            <div className="max-w-xs">
+              <Field id="result-receivedAt" label="TG nhận mẫu" required error={errors.receivedAt}>
+                <input
+                  id="result-receivedAt"
+                  type="datetime-local"
+                  value={form.receivedAt}
+                  min={order.orderedAt ? toLocalInput(order.orderedAt) : undefined}
+                  max={toLocalInput(new Date().toISOString())}
+                  onChange={(event) => set('receivedAt', event.target.value)}
+                  disabled={readOnly}
+                  aria-invalid={errors.receivedAt ? 'true' : undefined}
+                  aria-describedby={errors.receivedAt ? 'result-receivedAt-error' : undefined}
+                  className={INPUT_CLASS}
+                />
+              </Field>
+            </div>
+            <LabResultTable
+              parameters={order.parameters}
+              values={form.values}
+              errors={errors}
+              readOnly={readOnly}
+              onChange={(code, value) => set('values', { ...form.values, [code]: value })}
+            />
+          </ResultSection>
+          <ConclusionSection form={form} set={set} errors={errors} readOnly={readOnly} label="Nhận xét" />
+        </>
+      )}
+    </ResultEditor>
+  );
+}
+
+export default LabResultPage;
