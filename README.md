@@ -94,7 +94,7 @@ Both run in GitHub Actions on pull requests to `main` and on pushes to `main`.
 
 ```text
 backend/    Spring Boot application, Flyway migrations (src/main/resources/db/migration)
-frontend/   React application (src/pages, src/components, src/apis)
+frontend/   React application (src/features per feature, shared src/components, src/apis)
 deploy/     Demo server (Docker Compose, Caddy, Cloudflare Tunnel) and Elastic Beanstalk packaging
 docs/       Requirements, architecture, API, database, security, permissions, state transitions, legal references
 AGENTS.md   Engineering rules for AI coding assistants used on this project (CLAUDE.md points to it)

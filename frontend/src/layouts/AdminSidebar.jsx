@@ -19,7 +19,7 @@ import {
   FlaskConical,
   LogOut,
 } from 'lucide-react';
-import { NAV_ITEMS } from '../constants/accountData';
+import { NAV_ITEMS } from '../features/accounts/accountData';
 import { useResponsiveSidebar } from '../hooks/useResponsiveSidebar';
 
 const ICONS = {

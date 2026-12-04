@@ -1,20 +1,18 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-
-import { createAccountApi } from './apis/accountApi';
-import { ChangePasswordForm } from './pages/auth/ChangePasswordForm';
-import { LoginPage } from './pages/auth/LoginPage';
-import { ProfileView } from './components/accounts';
-
-import { apiClient, sessionManager as defaultSessionManager } from './services/session';
-import { useSession } from './hooks/useSession';
-import { ROLE_LABELS } from './constants/accountData';
-import { AdminLayout } from './layouts';
-import DashboardLayout from './layouts/DashboardlLayout';
+import { createAccountApi } from './features/accounts/accountApi';
+import { ChangePasswordForm } from './features/auth/ChangePasswordForm';
+import { LoginPage } from './features/auth/LoginPage';
+import { ProfileView } from './features/profile/ProfileView';
+import { apiClient, sessionManager as defaultSessionManager } from './apis/session';
+import { useSession } from './contexts/useSession';
+import { ROLE_LABELS } from './features/accounts/accountData';
+import { AdminLayout } from './layouts/AdminLayout';
+import DashboardLayout from './layouts/DashboardLayout';
 import AppRoutes from './routes/AppRoutes';
 import { ROUTES } from './routes/routes';
-import { ownProfileFromApi } from './utils/ownProfile';
+import { ownProfileFromApi } from './features/profile/profileData';
 
 const NOTICE_DURATION_MS = 4_000;
 
