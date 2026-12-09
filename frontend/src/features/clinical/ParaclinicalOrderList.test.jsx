@@ -46,6 +46,36 @@ const slip = {
 };
 
 describe('ParaclinicalOrderList (BR-25, BR-41)', () => {
+    it('keeps a checked-in service "Chờ thực hiện" and cancellable, and shows "Đang thực hiện" from the acceptance (BR-25)', async () => {
+        const checkedIn = {
+            id: 'd3', machidinh: 'CD1-03', tenchidinh: 'Siêu âm tuyến giáp', status: 'WAITING', checkedIn: true,
+            roomName: 'Phòng siêu âm 1', cancellable: true, cancelReason: null,
+        };
+        const performed = {
+            id: 'd4', machidinh: 'CD1-04', tenchidinh: 'Glucose máu', status: 'PENDING_RESULT', checkedIn: true,
+            roomName: 'Phòng xét nghiệm', cancellable: false, cancelReason: null,
+        };
+        const notYet = { ...checkedIn, id: 'd5', machidinh: 'CD1-05', tenchidinh: 'Điện tim', checkedIn: false, cancellable: true };
+        render(<ParaclinicalOrderList visitId="v1" api={{ getParaclinicalOrders: vi.fn().mockResolvedValue(order([checkedIn, performed, notYet])) }} />);
+
+        const checkedInRow = (await screen.findByText('Siêu âm tuyến giáp')).closest('tr');
+        expect(checkedInRow).toHaveTextContent('Chờ thực hiện');
+        expect(within(checkedInRow).getByRole('button', { name: 'Hủy Siêu âm tuyến giáp' })).toBeInTheDocument();
+        // Performed, waiting for its result: being performed for the Doctor, no "Hủy".
+        const performedRow = screen.getByText('Glucose máu').closest('tr');
+        expect(performedRow).toHaveTextContent('Đang thực hiện');
+        expect(within(performedRow).queryByRole('button', { name: /Hủy/ })).not.toBeInTheDocument();
+        const waitingRow = screen.getByText('Điện tim').closest('tr');
+        expect(waitingRow).toHaveTextContent('Chờ thực hiện');
+    });
+
+    it('shows the order time as dd/MM/yyyy HH:mm in clinic time (UC-54 step 2)', async () => {
+        render(<ParaclinicalOrderList visitId="v1" api={{ getParaclinicalOrders: vi.fn().mockResolvedValue(order([ultrasound])) }} />);
+
+        // 2026-11-08T03:00:00Z is 10:00 in Ho Chi Minh City.
+        expect(await screen.findByText('Chỉ định lúc 08/11/2026 10:00')).toBeInTheDocument();
+    });
+
     it('shows the performing room instead of the amount of each service', async () => {
         render(<ParaclinicalOrderList visitId="v1" api={{ getParaclinicalOrders: vi.fn().mockResolvedValue(order([ultrasound, blood])) }} />);
 
@@ -71,10 +101,18 @@ describe('ParaclinicalOrderList (BR-25, BR-41)', () => {
         expect(codes).toEqual(['CD2-01', 'CD1-01']);
     });
 
-    it('shows MSG80 when the order list cannot be loaded (UC-54 EF-03)', async () => {
+    it('shows MSG80 when the order list cannot be loaded (UC-54 EF-02)', async () => {
         render(<ParaclinicalOrderList visitId="v1" api={{ getParaclinicalOrders: vi.fn().mockRejectedValue(new Error('down')) }} />);
 
         expect(await screen.findByRole('alert')).toHaveTextContent('Đã xảy ra lỗi. Vui lòng thử lại hoặc liên hệ quản trị viên.');
+    });
+
+    it('shows MSG13 when the Doctor is not the Doctor of the visit (UC-54 EF-01)', async () => {
+        const forbidden = new ApiError('Access denied', { status: 403, errorResponse: { code: 'ACCESS_DENIED', message: 'Access denied' } });
+        render(<ParaclinicalOrderList visitId="v1" api={{ getParaclinicalOrders: vi.fn().mockRejectedValue(forbidden) }} />);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('Bạn không có quyền thực hiện thao tác này.');
+        expect(screen.queryByText('Access denied')).not.toBeInTheDocument();
     });
 
     it('shows MSG92 when the visit has no order slip (UC-54 AF-01)', async () => {
@@ -164,7 +202,7 @@ describe('ParaclinicalOrderList (BR-25, BR-41)', () => {
         expect(within(sheet).getByRole('img', { name: 'Mã vạch CD1' })).toBeInTheDocument();
         const rows = within(sheet).getAllByRole('row').slice(2);
         expect(rows[0]).toHaveTextContent('Siêu âm ổ bụng');
-        expect(within(sheet).getByRole('columnheader', { name: 'Mã dòng chỉ định' })).toBeInTheDocument();
+        expect(within(sheet).queryByRole('columnheader', { name: 'Mã dòng chỉ định' })).not.toBeInTheDocument();
         expect(within(sheet).getByText('Bác sĩ chỉ định')).toBeInTheDocument();
         expect(within(sheet).getByText('DK0000000001')).toBeInTheDocument();
         expect(rows[0]).toHaveTextContent('Phòng siêu âm 1 – Tầng 2, khu B');

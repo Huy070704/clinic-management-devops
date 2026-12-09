@@ -7,12 +7,12 @@
 export const LIMITS = { secondary: 12 };
 
 export const EMPTY_CONCLUSION = {
-    diagnosis: '', main: null, secondary: [], treatmentPlan: '', treatmentResult: '', advice: '', summary: '', note: '',
+    main: null, secondary: [], treatmentPlan: '', treatmentResult: '', advice: '', summary: '', note: '',
 };
 
 // MSG64, MSG65, MSG66 and MSG68 wording: ASSUMPTION where the catalogue has none.
 export const MSG = {
-    required: (field) => `Trường ${field} là bắt buộc.`, // MSG02
+    required: (field) => `${field} là bắt buộc.`, // MSG02
     SAVED: 'Kết luận khám cập nhật thành công.', // MSG03
     MAIN_REQUIRED: 'Kết luận phải có đúng một bệnh chính (ICD-10), không trùng với bệnh kèm theo.', // MSG64
     mainNotAllowed: (code) => `Mã ${code} không được dùng làm bệnh chính.`, // MSG65
@@ -29,22 +29,21 @@ export const MSG = {
     FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này.', // MSG13
     SESSION_EXPIRED: 'Phiên đăng nhập của bạn đã hết hạn. Vui lòng đăng nhập lại.', // MSG12
     CONCURRENT_MODIFICATION: 'Kết luận vừa được cập nhật. Vui lòng tải lại và thử lại.', // MSG75
-    SYSTEM_ERROR: 'Không thể kết nối hoặc hệ thống đang gặp sự cố. Vui lòng tải lại và thử lại.', // MSG80
+    SYSTEM_ERROR: 'Đã xảy ra lỗi. Vui lòng thử lại hoặc liên hệ quản trị viên.', // MSG80
     CHECK_FIELDS: 'Vui lòng kiểm tra các trường được đánh dấu.',
     UNSAVED_CHANGES: 'Bạn có thay đổi chưa lưu. Nếu rời khỏi trang, các thay đổi này sẽ bị mất.', // MSG38
 };
 
 const LABELS = {
-    diagnosis: 'Chẩn đoán kết luận', main: 'Bệnh chính (ICD-10)', treatmentPlan: 'Hướng điều trị',
+    main: 'Bệnh chính (ICD-10)', treatmentPlan: 'Hướng điều trị',
     treatmentResult: 'Kết quả điều trị', advice: 'Lời dặn', summary: 'Tóm tắt bệnh án', note: 'Ghi chú',
 };
 
-const REQUIRED_TEXT = ['diagnosis', 'treatmentPlan', 'advice'];
+const REQUIRED_TEXT = ['treatmentPlan', 'advice'];
 
 /** The form as loaded from the API response. */
 export function formFromResponse(data) {
     return {
-        diagnosis: data?.diagnosis ?? '',
         main: data?.mainDiagnosis ?? null,
         secondary: data?.secondaryDiagnoses ?? [],
         treatmentPlan: data?.treatmentPlan ?? '',
@@ -72,10 +71,19 @@ export function validateConclusion(form) {
     return errors;
 }
 
+// Chan doan (CV 365 III.13) khong nhap tay nua: ghep ten benh chinh roi cac benh kem theo,
+// vd "Viêm ruột do Salmonella; Viêm ruột do vi khuẩn Yersinia enterocolitica".
+export function diagnosisText(form) {
+    return [form.main, ...form.secondary]
+        .map((item) => item?.name?.trim())
+        .filter(Boolean)
+        .join('; ');
+}
+
 export function toPayload(form, version, confirmDiscouragedMain = false) {
     const text = (value) => value.trim() || null;
     return {
-        diagnosis: form.diagnosis.trim(),
+        diagnosis: diagnosisText(form),
         mainIcd10Code: form.main?.code ?? null,
         secondaryIcd10Codes: form.secondary.map((item) => item.code),
         treatmentPlan: form.treatmentPlan.trim(),
@@ -89,7 +97,7 @@ export function toPayload(form, version, confirmDiscouragedMain = false) {
 }
 
 const FIELD_OF = {
-    diagnosis: 'diagnosis', treatmentPlan: 'treatmentPlan', advice: 'advice', summary: 'summary', note: 'note',
+    diagnosis: 'main', treatmentPlan: 'treatmentPlan', advice: 'advice', summary: 'summary', note: 'note',
     treatmentResult: 'treatmentResult', secondaryIcd10Codes: 'secondary',
 };
 

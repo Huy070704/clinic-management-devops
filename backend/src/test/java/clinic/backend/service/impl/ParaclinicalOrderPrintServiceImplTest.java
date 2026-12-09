@@ -73,6 +73,7 @@ class ParaclinicalOrderPrintServiceImplTest {
     @Mock private ServiceGroupRepository serviceGroupRepository;
     @Mock private StaffAccountRepository staffAccountRepository;
     @Mock private ClinicFacilityRepository clinicFacilityRepository;
+    @Mock private clinic.backend.repository.PaymentRepository paymentRepository;
 
     private ParaclinicalOrderPrintServiceImpl service;
     private Visit visit;
@@ -83,7 +84,7 @@ class ParaclinicalOrderPrintServiceImplTest {
         service = new ParaclinicalOrderPrintServiceImpl(
                 paraclinicalOrderRepository, medicalRecordRepository, visitRepository, patientRepository,
                 roomRepository, departmentRepository, medicalServiceRepository, serviceGroupRepository,
-                staffAccountRepository, clinicFacilityRepository,
+                staffAccountRepository, clinicFacilityRepository, paymentRepository,
                 Clock.fixed(NOW, ZoneId.of("Asia/Ho_Chi_Minh")));
 
         visit = new Visit(UUID.randomUUID(), NOW, "DK0000000001", UUID.randomUUID(), UUID.randomUUID(),
@@ -124,6 +125,8 @@ class ParaclinicalOrderPrintServiceImplTest {
         assertThat(slip.patient().fullName()).isEqualTo("Nguyễn Văn A");
         assertThat(slip.patient().age()).isEqualTo(46);
         assertThat(slip.patient().insuranceCardNumber()).isNull();
+        assertThat(slip.patient().insuranceValidFrom()).isNull();
+        assertThat(slip.patient().insuranceValidTo()).isNull();
         // BR-50-04: sheets ordered by room code; BR-50-05: the cancelled ultrasound is left out
         assertThat(slip.sheets())
                 .extracting(s -> s.index(), s -> s.total(), s -> s.room().roomName(), s -> s.room().location())
@@ -135,6 +138,23 @@ class ParaclinicalOrderPrintServiceImplTest {
         assertThat(slip.sheets().get(1).services()).extracting(s -> s.machidinh())
                 .containsExactly("CD0000000042-02", "CD0000000042-03");
 
+    }
+
+    @Test
+    void printsTheInsuranceCardAndItsValidityForAnInsuranceVisit() {
+        org.springframework.test.util.ReflectionTestUtils.setField(visit, "doituongbnLoai", VisitDoituongbnLoai.BHYT);
+        org.springframework.test.util.ReflectionTestUtils.setField(visit, "mabhyt", "DN4017000000104");
+        org.springframework.test.util.ReflectionTestUtils.setField(visit, "tungaybhyt", java.time.LocalDate.of(2026, 1, 1));
+        org.springframework.test.util.ReflectionTestUtils.setField(visit, "denngaybhyt", java.time.LocalDate.of(2026, 12, 31));
+        addDetail("CD0000000042-01", "Siêu âm ổ bụng", room("SA1", "Phòng siêu âm 1", "Tầng 2"),
+                ParaclinicalOrderDetailStatus.WAITING);
+        stubHeader();
+
+        var slip = service.preparePrint(DOCTOR_ID, order.getId());
+
+        assertThat(slip.patient().insuranceCardNumber()).isEqualTo("DN4017000000104");
+        assertThat(slip.patient().insuranceValidFrom()).isEqualTo(java.time.LocalDate.of(2026, 1, 1));
+        assertThat(slip.patient().insuranceValidTo()).isEqualTo(java.time.LocalDate.of(2026, 12, 31));
     }
 
     @Test
@@ -163,6 +183,41 @@ class ParaclinicalOrderPrintServiceImplTest {
         assertThatThrownBy(() -> service.preparePrint(DOCTOR_ID, order.getId()))
                 .isInstanceOfSatisfying(AppException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.PARACLINICAL_ORDER_NOT_PRINTABLE));
+    }
+
+    @Test
+    void printsTheOrderOfAPaidParaclinicalReceiptForTheCashier() {
+        clinic.backend.entity.Payment payment = paidReceipt(clinic.backend.enums.PaymentStatus.PAID);
+        when(paraclinicalOrderRepository.findByPaymentId(payment.getId())).thenReturn(Optional.of(order));
+        addDetail("CD0000000042-01", "Siêu âm ổ bụng", room("SA1", "Phòng siêu âm 1", "Tầng 2"),
+                ParaclinicalOrderDetailStatus.WAITING);
+        stubHeader();
+
+        var slip = service.preparePrintForReceipt(payment.getId());
+
+        assertThat(slip.sophieu()).isEqualTo("CD0000000042");
+        assertThat(slip.sheets()).singleElement().satisfies(sheet ->
+                assertThat(sheet.room().roomName()).isEqualTo("Phòng siêu âm 1"));
+    }
+
+    @Test
+    void refusesToPrintTheOrderOfAnUnpaidReceipt() {
+        clinic.backend.entity.Payment payment = paidReceipt(clinic.backend.enums.PaymentStatus.PENDING);
+
+        assertThatThrownBy(() -> service.preparePrintForReceipt(payment.getId()))
+                .isInstanceOfSatisfying(AppException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.PAYMENT_NOT_PAID));
+        verify(paraclinicalOrderRepository, never()).findByPaymentId(any());
+    }
+
+    private clinic.backend.entity.Payment paidReceipt(clinic.backend.enums.PaymentStatus status) {
+        clinic.backend.entity.Payment payment = mock(clinic.backend.entity.Payment.class);
+        UUID id = UUID.randomUUID();
+        when(payment.getId()).thenReturn(id);
+        when(payment.getType()).thenReturn(clinic.backend.enums.PaymentType.PARACLINICAL_FEE);
+        when(payment.getStatus()).thenReturn(status);
+        when(paymentRepository.findById(id)).thenReturn(Optional.of(payment));
+        return payment;
     }
 
     @Test

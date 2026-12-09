@@ -9,17 +9,31 @@ import { formForSave, resultToForm } from '../technician/useResultForm';
 import { cancelErrorMessage, cancelledMessage, isPrintable } from './clinicalData';
 import { PrintOrderButton } from './ParaclinicalOrderSlip';
 
-// UC-54 EF-03, UC-55 EF-02: MSG80 when the order list or a result cannot be loaded.
+// UC-54 EF-02, UC-55 EF-02: MSG80 when the order list or a result cannot be loaded.
 const LOAD_FAILED = 'Đã xảy ra lỗi. Vui lòng thử lại hoặc liên hệ quản trị viên.';
 const RESULT_LOAD_FAILED = LOAD_FAILED;
+// UC-54 EF-01: không phải bác sĩ của lượt khám thì backend trả 403 (MSG13).
+const FORBIDDEN = 'Bạn không có quyền thực hiện thao tác này.';
 const REASON_LENGTH = 'Lý do hủy từ 5 đến 500 ký tự.';
 
 const thClass = 'whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500';
 const tdClass = 'px-3 py-2.5 align-middle';
 
+// BR-25: tu khi KTV tiep nhan (ke ca da lam xong, cho nhap ket qua) bac si thay "Dang thuc hien".
+function statusLabel(detail) {
+    if (detail.status === 'PENDING_RESULT') return SERVICE_STATUS_LABELS.IN_PROGRESS;
+    return SERVICE_STATUS_LABELS[detail.status] ?? '—';
+}
+
+// UC-54 buoc 2: "dd/MM/yyyy HH:mm" theo gio phong kham, vd "06/12/2026 02:26"
 function formatDateTime(value) {
     if (!value) return '—';
-    return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
+    const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date(value));
+    const part = (type) => parts.find((item) => item.type === type)?.value;
+    return `${part('day')}/${part('month')}/${part('year')} ${part('hour')}:${part('minute')}`;
 }
 
 /** BR-25, BR-41: the Doctor gives the mandatory reason before a refused service is cancelled. */
@@ -205,7 +219,7 @@ function OrderCard({ order, api, results, onCancel }) {
                                     )}
                                 </td>
                                 <td className={tdClass}>
-                                    {SERVICE_STATUS_LABELS[detail.status] ?? '—'}
+                                    {statusLabel(detail)}
                                     {detail.cancelReason && (
                                         <span className="block text-[11px] text-slate-500">Lý do: {detail.cancelReason}</span>
                                     )}
@@ -272,7 +286,8 @@ export function ParaclinicalOrderList({ visitId, api = visitApi, resultApi = def
                     .forEach((detail) => results.load(detail.id).catch(() => {})));
             })
             .catch((err) => {
-                if (err?.name !== 'AbortError') setError(LOAD_FAILED);
+                if (err?.name === 'AbortError') return;
+                setError(err?.status === 403 ? FORBIDDEN : LOAD_FAILED);
             })
             .finally(() => {
                 if (!controller.signal.aborted) setLoading(false);

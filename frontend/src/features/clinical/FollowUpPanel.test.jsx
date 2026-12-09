@@ -29,6 +29,18 @@ function api(overrides = {}) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('FollowUpPanel (UC-61 Hẹn tái khám)', () => {
+    it('shows the conclusion diagnoses at the top, the first one as the main disease', async () => {
+        render(<FollowUpPanel visitId="v1" api={api({
+            getFollowUp: vi.fn().mockResolvedValue({
+                ...empty, diagnoses: [...empty.diagnoses, { code: 'E11', name: 'Đái tháo đường type 2' }],
+            }),
+        })} />);
+
+        expect(await screen.findByRole('heading', { name: 'Chẩn đoán (theo kết luận)' })).toBeInTheDocument();
+        expect(screen.getByText(/bệnh chính/)).toHaveTextContent('I10');
+        expect(screen.getByText('E11').closest('li')).not.toHaveTextContent('bệnh chính');
+    });
+
     it('schedules the follow-up with its advice and shows the slip number (UC-61)', async () => {
         const user = userEvent.setup();
         const client = api();
@@ -109,12 +121,13 @@ describe('FollowUpPanel (UC-61 Hẹn tái khám)', () => {
             { followUpDate: '2026-12-03', advice: 'Đo huyết áp mỗi sáng, ghi sổ', version: 1 });
     });
 
-    it('says the sent prescription keeps its own date (AF-03, MSG126)', async () => {
+    it('shows no notice about the sent prescription (AF-03)', async () => {
         render(<FollowUpPanel visitId="v1" api={api({
             getFollowUp: vi.fn().mockResolvedValue({ ...saved, prescriptionAccepted: true, prescriptionFollowUpDate: null }),
         })} />);
 
-        expect(await screen.findByText(FOLLOW_UP_MSG.PRESCRIPTION_SENT(''))).toBeInTheDocument();
+        await screen.findByLabelText(/Ngày tái khám/);
+        expect(screen.queryByText(/Đơn thuốc đã gửi/)).not.toBeInTheDocument();
     });
 
     it('locks an appointment that reception already used (MSG128)', async () => {
@@ -141,11 +154,12 @@ describe('FollowUpPanel (UC-61 Hẹn tái khám)', () => {
             expect(await screen.findByText(FOLLOW_UP_MSG.REMINDER_SENT('08:00 02/12/2026'))).toBeInTheDocument();
         });
 
-        it('warns that a patient without email gets no reminder', async () => {
+        it('says nothing about the reminder when the patient has no email', async () => {
             const noEmail = { ...scheduled, patientHasEmail: false };
             render(<FollowUpPanel visitId="v1" api={api({ getFollowUp: vi.fn().mockResolvedValue(noEmail) })} />);
 
-            expect(await screen.findByText(FOLLOW_UP_MSG.REMINDER_NO_EMAIL)).toBeInTheDocument();
+            await screen.findByText('GH-DK0000000123');
+            expect(screen.queryByText(/email nhắc lịch/)).not.toBeInTheDocument();
         });
 
         it('says nothing when the reminder job is off or before the appointment is saved', async () => {
