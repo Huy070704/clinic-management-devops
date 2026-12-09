@@ -243,8 +243,7 @@ export function ConclusionPanel({ visitId, api = defaultVisitApi, onSaved, onClo
         >
             <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <h2 className="text-sm font-bold">Chẩn đoán sơ bộ (khám lâm sàng)</h2>
-                <p className="mt-2 text-xs text-slate-700">{data?.preliminaryDiagnosis || '—'}</p>
-                {data?.preliminaryDiagnoses?.length > 0 && (
+                {data?.preliminaryDiagnoses?.length > 0 ? (
                     <ul className="mt-2 flex flex-wrap gap-2">
                         {data.preliminaryDiagnoses.map((item) => (
                             <li key={item.code} className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-600">
@@ -252,7 +251,7 @@ export function ConclusionPanel({ visitId, api = defaultVisitApi, onSaved, onClo
                             </li>
                         ))}
                     </ul>
-                )}
+                ) : <p className="mt-2 text-xs text-slate-700">—</p>}
             </section>
 
             <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -264,10 +263,6 @@ export function ConclusionPanel({ visitId, api = defaultVisitApi, onSaved, onClo
                 </div>
 
                 {pageError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">{pageError}</p>}
-                {locked && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{MSG.DIAGNOSES_LOCKED}</p>}
-
-                {/* CV 365 III.13: the Doctor's own words; the ICD-10 codes are picked below (III.14 is built from them). */}
-                <TextField label="Chẩn đoán kết luận" required value={form.diagnosis} onChange={set('diagnosis')} error={errors.diagnosis} placeholder="VD: Viêm họng cấp mức độ nhẹ, theo dõi viêm amidan" />
 
                 <div className="grid gap-4 lg:grid-cols-2">
                     <IcdPicker

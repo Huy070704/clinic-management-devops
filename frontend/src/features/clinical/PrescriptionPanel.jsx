@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { AlertTriangle, History, LoaderCircle, Lock, Pill, Save, Send, Trash2 } from 'lucide-react';
+import { History, LoaderCircle, Lock, Pill, Save, Send, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import defaultVisitApi from '../visits/visitApi';
 import { BUTTON, formatDateTime } from './clinicalData';
@@ -33,13 +33,6 @@ function NoteField({ label, value, onChange, error, disabled }) {
     );
 }
 
-/** "2026-11-10" → "10/11/2026" without a time-zone shift. */
-function formatDate(value) {
-    if (!value) return '';
-    const [year, month, day] = String(value).split('-');
-    return `${day}/${month}/${year}`;
-}
-
 /** BR-59-07: a child under 72 months needs the age in months, weight and accompanying person; missing ones are marked. */
 function ChildData({ child }) {
     const missing = (label) => <span className="font-semibold text-amber-700">Chưa có — {MSG.CHILD_DATA_MISSING(label)}</span>;
@@ -53,19 +46,13 @@ function ChildData({ child }) {
     );
 }
 
-/** The lines with the one at {@code from} moved to {@code to}; the saved order is the printed order. */
-function moved(lines, from, to) {
-    if (to < 0 || to >= lines.length) return lines;
-    const next = [...lines];
-    const [line] = next.splice(from, 1);
-    next.splice(to, 0, line);
-    return next;
-}
-
 /**
  * UC-59 Prescribe Medication: one ordinary prescription per visit; the record stays open after saving. UC-90: a saved
  * prescription is sent to the national prescription system (no digital signature, BR-47); UC-91 shows the answer.
  */
+// Cot bat buoc cua bang thuoc: hien dau * do canh tieu de
+const REQUIRED_COLUMNS = ['Liều mỗi lần', 'Lần/ngày', 'Số ngày', 'SL', 'Cách dùng'];
+
 export function PrescriptionPanel({ visitId, api = defaultVisitApi, onSaved }) {
     const {
       change,
@@ -150,8 +137,7 @@ export function PrescriptionPanel({ visitId, api = defaultVisitApi, onSaved }) {
         >
             <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <h2 className="text-sm font-bold">Chẩn đoán (theo kết luận)</h2>
-                <p className="text-xs text-slate-700">{data?.diagnosis || '—'}</p>
-                {data?.diagnoses?.length > 0 && (
+                {data?.diagnoses?.length > 0 ? (
                     <ul className="flex flex-wrap gap-2">
                         {data.diagnoses.map((item, index) => (
                             <li key={item.code} className={`rounded-md border px-2 py-1 text-xs ${index === 0 ? 'border-teal-200 bg-teal-50 text-teal-800' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>
@@ -159,21 +145,7 @@ export function PrescriptionPanel({ visitId, api = defaultVisitApi, onSaved }) {
                             </li>
                         ))}
                     </ul>
-                )}
-                <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                    <span className="font-semibold text-slate-500">Dị ứng thuốc:</span>
-                    {data?.allergies?.length
-                        ? data.allergies.map((allergy) => (
-                            <span key={allergy} className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-xs font-bold text-rose-700">
-                                <AlertTriangle aria-hidden="true" className="h-3 w-3" />{allergy}
-                            </span>
-                        ))
-                        : <span className="text-xs text-slate-500">Chưa ghi nhận dị ứng thuốc</span>}
-                </div>
-                <p className="text-xs">
-                    <span className="font-semibold text-slate-500">Ngày tái khám:</span>{' '}
-                    {data?.followUpDate ? formatDate(data.followUpDate) : <span className="text-slate-500">Chưa hẹn tái khám</span>}
-                </p>
+                ) : <p className="text-xs text-slate-700">—</p>}
             </section>
 
             {data?.child && <ChildData child={data.child} />}
@@ -190,7 +162,6 @@ export function PrescriptionPanel({ visitId, api = defaultVisitApi, onSaved }) {
                 onResend={() => setSending(true)}
                 onEdit={editPrescription}
             />
-            {accepted && <p role="status" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"><Lock aria-hidden="true" className="h-4 w-4" />{MSG.SENT}</p>}
 
             <section ref={prescriptionRef} aria-labelledby={`${titleId}`} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -284,7 +255,6 @@ export function PrescriptionPanel({ visitId, api = defaultVisitApi, onSaved }) {
                     ? <p className="rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500">Chưa có thuốc nào trong đơn.</p>
                     : (
                         <div className="space-y-1.5">
-                        <p className="text-xs text-slate-600">Liều mỗi lần, số lần/ngày, số ngày, số lượng và cách dùng là bắt buộc; ghi chú không bắt buộc.</p>
                         <div className="overflow-x-auto border border-slate-200">
                             <table className="w-full min-w-[80rem] table-fixed border-collapse text-left text-sm text-slate-800">
                                 <caption className="sr-only">Các thuốc trong đơn</caption>
@@ -300,12 +270,15 @@ export function PrescriptionPanel({ visitId, api = defaultVisitApi, onSaved }) {
                                     <col className="w-20" />
                                     <col className="w-44" />
                                     <col className="w-28" />
-                                    <col className="w-24" />
+                                    <col className="w-12" />
                                 </colgroup>
                                 <thead className="bg-slate-100 text-xs font-semibold text-slate-700">
                                     <tr>
                                         {['STT', 'Tên thuốc', 'Hoạt chất', 'ĐVT', 'Đường dùng', 'Liều mỗi lần', 'Lần/ngày', 'Số ngày', 'SL', 'Cách dùng', 'Ghi chú'].map((title) => (
-                                            <th key={title} scope="col" className="border border-slate-200 px-2 py-2 text-center">{title}</th>
+                                            <th key={title} scope="col" className="border border-slate-200 px-2 py-2 text-center">
+                                                {title}
+                                                {REQUIRED_COLUMNS.includes(title) && <span className="ml-0.5 text-rose-500">*</span>}
+                                            </th>
                                         ))}
                                         <th scope="col" className="border border-slate-200 px-2 py-2"><span className="sr-only">Thao tác</span></th>
                                     </tr>
@@ -315,12 +288,10 @@ export function PrescriptionPanel({ visitId, api = defaultVisitApi, onSaved }) {
                                         key={line.medicineId}
                                         line={line}
                                         index={index}
-                                        count={form.lines.length}
                                         errors={errors}
                                         disabled={locked}
                                         longTermAllowed={longTermAllowed}
                                         onChange={setLine(index)}
-                                        onMove={(delta) => change({ ...form, lines: moved(form.lines, index, index + delta) })}
                                         onRemove={() => change({ ...form, lines: form.lines.filter((_, i) => i !== index) })}
                                     />
                                 ))}
