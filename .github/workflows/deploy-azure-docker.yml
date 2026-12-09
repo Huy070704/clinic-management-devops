@@ -40,7 +40,7 @@ jobs:
           PAYOS_CLIENT_ID: ci-placeholder-client-id
           PAYOS_API_KEY: ci-placeholder-api-key
           PAYOS_CHECKSUM_KEY: ci-placeholder-checksum-key
-        run: ./mvnw -B verify
+        run: chmod +x mvnw && ./mvnw -B verify
 
   verify-frontend:
     name: Verify Frontend
