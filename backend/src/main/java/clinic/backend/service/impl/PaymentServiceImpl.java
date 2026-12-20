@@ -288,7 +288,7 @@ public class PaymentServiceImpl implements PaymentService {
                 cashierName,
                 visit != null ? visit.getDoituongbnLoai() : null,
                 visit != null ? visit.getInsuranceCoverageRate() : null,
-                visit != null && payment.getType() == PaymentType.EXAMINATION_FEE ? visit.getQueueNumber() : null,
+                queueNumberIssuedBy(payment, visit),
                 toResponse(payment).withVisitBill(visitBill(payment)));
     }
 
@@ -330,7 +330,7 @@ public class PaymentServiceImpl implements PaymentService {
 
         // ghi nhan da thu: phuong thuc, thu ngan, so bien lai (moi phieu 1 so bien lai)
         for (Payment receipt : Stream.concat(Stream.of(payment), companions.stream()).toList()) {
-            receipt.markAsPaid(request.paymentMethod(), cashierAccountId, receiptNumberOf(receipt));
+            receipt.markAsPaid(request.paymentMethod(), cashierAccountId, receiptNumberOf(receipt));//set payment to "PAID"
             paymentRepository.save(receipt);
             // xu ly sau khi thu (dung chung voi PayOS): phi kham -> vao hang cho; phi CLS -> chia phong (BR-28)
             paymentCompletionService.completePaidReceipt(receipt, cashierAccountId);
@@ -491,7 +491,7 @@ public class PaymentServiceImpl implements PaymentService {
                 itemResponses,
                 payment.getStatus() == PaymentStatus.PENDING && visit != null
                         && visit.awaitsConclusionBeforePayment(),
-                visit != null && payment.getType() == PaymentType.EXAMINATION_FEE ? visit.getQueueNumber() : null,
+                queueNumberIssuedBy(payment, visit),
                 collectGroup(payment, lookups),
                 null
         );
@@ -585,6 +585,15 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     // UC-71, UC-72: phieu da thu hoac mien phi
+    // STT chi kem phieu phi kham da cap no (I1-D48); luot BHYT co STT tu luc dang ky, thu cuoi khong cap so moi
+    private static Integer queueNumberIssuedBy(Payment payment, Visit visit) {
+        if (visit == null || payment.getType() != PaymentType.EXAMINATION_FEE
+                || visit.getDoituongbnLoai() == VisitDoituongbnLoai.BHYT) {
+            return null;
+        }
+        return visit.getQueueNumber();
+    }
+
     private static boolean isSettled(PaymentStatus status) {
         return status == PaymentStatus.PAID || status == PaymentStatus.FEE_EXEMPT;
     }

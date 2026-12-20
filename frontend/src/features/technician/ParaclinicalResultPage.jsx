@@ -15,8 +15,8 @@ import { XRayResultPage } from './XRayResultPage';
 // moi mau phieu co 1 trang nhap rieng
 const PAGES = {
   LAB: LabResultPage, // Xét nghiệm
-  ULTRASOUND: UltrasoundResultPage, // Siêu âm, nội soi
-  ENDOSCOPY: EndoscopyResultPage, // Siêu âm, nội soi
+  ULTRASOUND: UltrasoundResultPage, // Siêu âm
+  ENDOSCOPY: EndoscopyResultPage, // nội soi
   XRAY: XRayResultPage, // X-quang, điện tim
   CT: CtResultPage,  // CT MRI
   MRI: MriResultPage, // CT MRI
@@ -34,6 +34,7 @@ export function ParaclinicalResultPage({ api: injectedApi }) {
   const [siblings, setSiblings] = useState(null);
   const [error, setError] = useState(null);
 
+  // paraclinicalRéultApi get dữ liệu
   const load = useCallback((id) => {
     let request = cacheRef.current.get(id);
     if (!request) {

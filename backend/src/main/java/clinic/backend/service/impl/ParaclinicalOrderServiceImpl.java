@@ -121,27 +121,32 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
                 .toList();
     }
 
-    // UC-49 buoc 2, 4: cac phong dang hoat dong co KTV truc cua tung nhom dich vu (BR-10, BR-28)
     /**
-     * Active paraclinical rooms by service group, in room-code order, with their waiting counts: two queries in
-     * all instead of one per group and one per room.
+     * UC-49, BR-10, BR-28: Chuẩn bị danh sách phòng CLS theo nhóm dịch vụ cho màn chỉ định.
+     * Mỗi nhóm dịch vụ là một khóa trong Map. Giá trị là các RoomOption của nhóm đó.
+     * Mỗi RoomOption có thông tin phòng, số dòng dịch vụ đang chờ và cờ có người trực ở thời điểm hiện tại.
      */
     private Map<UUID, List<ParaclinicalServiceOptionResponse.RoomOption>> activeRoomOptions() {
+        // 1. Lấy phòng CLS đang hoạt động theo mã phòng. Chỉ giữ phòng đã được gắn nhóm dịch vụ.
         List<Room> rooms = roomRepository
                 .findByTypeAndStatusOrderByRoomCodeAsc(RoomType.PARACLINICAL, ActivationStatus.ACTIVE)
                 .stream()
                 .filter(room -> room.getServiceGroupId() != null)
                 .toList();
+        // Danh sách rỗng thì trả Map rỗng ngay để bỏ qua bước đếm dịch vụ và tra ca trực.
         if (rooms.isEmpty()) {
             return Map.of();
         }
+        // 2. Đếm số dòng dịch vụ WAITING của tất cả phòng trong một lần truy vấn, rồi tra theo roomId.
         Map<UUID, Long> waiting = paraclinicalOrderDetailRepository
                 .countByRoomIdsAndStatus(rooms.stream().map(Room::getId).toList(), ParaclinicalOrderDetailStatus.WAITING)
                 .stream()
                 .collect(Collectors.toMap(
                         ParaclinicalOrderDetailRepository.RoomCount::getRoomId,
                         ParaclinicalOrderDetailRepository.RoomCount::getTotal));
+        // 3. Lấy tập ID các phòng có nhân viên trực với tài khoản đang hoạt động.
         Set<UUID> staffed = paraclinicalRoomDuty.staffedRooms(clock.instant());
+        // 4. Gom phòng theo serviceGroupId. Phòng không có dòng WAITING được tính là 0.
         return rooms.stream().collect(Collectors.groupingBy(
                 Room::getServiceGroupId,
                 LinkedHashMap::new,
@@ -151,18 +156,23 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
                         Collectors.toList())));
     }
 
-    // UC-49 buoc 4: phong it dich vu cho nhat, bang nhau lay ma phong nho hon (BR-28)
     /**
-     * The preselected room: one with staff on duty now first, then the fewest waiting, then the lower room code.
-     * Without any staffed room the same order applies to all rooms ({@link PaymentCompletionService#leastBusyRoom}).
+     * UC-49, BR-28: Chọn ID phòng từ danh sách phòng của nhóm dịch vụ.
+     * Cờ onDuty và số dòng dịch vụ WAITING đã được tính trong activeRoomOptions().
+     * Nếu tất cả phòng đều thiếu người trực, vẫn so số dòng chờ rồi mã phòng.
+     * Khi tạo chỉ định, createOrder() kiểm tra nhóm có ít nhất một phòng có người trực ở bước riêng.
      */
     private static UUID leastBusy(List<ParaclinicalServiceOptionResponse.RoomOption> rooms) {
         return rooms.stream()
                 .min(Comparator
+                        // 1. .min() xếp false trước true. Đảo cờ onDuty để phòng có người trực đứng trước.
                         .comparing((ParaclinicalServiceOptionResponse.RoomOption room) -> !room.onDuty())
+                        // 2. Nếu cùng trạng thái trực, chọn phòng có ít dòng dịch vụ đang chờ hơn.
                         .thenComparingLong(ParaclinicalServiceOptionResponse.RoomOption::waitingCount)
+                        // 3. Nếu số dòng chờ bằng nhau, so mã phòng tăng dần. Mã null xếp cuối.
                         .thenComparing(ParaclinicalServiceOptionResponse.RoomOption::roomCode,
                                 Comparator.nullsLast(Comparator.naturalOrder())))
+                // Trả ID của phòng được chọn. Danh sách phòng rỗng thì trả null.
                 .map(ParaclinicalServiceOptionResponse.RoomOption::roomId)
                 .orElse(null);
     }
@@ -190,7 +200,6 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
         List<MedicalService> services = requireOrderableServices(request.items().stream()
                 .map(CreateParaclinicalOrderRequest.Item::serviceId)
                 .toList());
-        checkMriScreening(services, request.items());
         // BR-10: chi chi dinh duoc dich vu ma nhom dich vu co it nhat 1 phong dang hoat dong co KTV trong ca hien tai
         // (giong FE: dich vu khong co KTV trong ca bi khoa); sai thi bao nhu dich vu khong con kha dung (MSG40)
         Map<UUID, List<ParaclinicalServiceOptionResponse.RoomOption>> roomsByGroup = activeRoomOptions();
@@ -286,11 +295,6 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
             if (detail.getRoomId() != null) {
                 detail.assignToOrderShift(technicians.get(detail.getRoomId()));
             }
-            // sang loc truoc chup MRI do bac si ghi khi chi dinh (da kiem tra o checkMriScreening)
-            if (needsMriScreening(service)) {
-                CreateParaclinicalOrderRequest.Item line = request.items().get(i);
-                detail.recordMriScreening(line.hasMetalImplant(), normalizeText(line.priorResults()));
-            }
             order.addDetail(detail);
             paymentItems.add(item);
         }
@@ -322,35 +326,9 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
         return toResponse(savedOrder, payment, visit.getStatus() == VisitStatus.WAITING_PARACLINICAL);
     }
 
-    // UC-49 buoc 3: dich vu MRI can sang loc truoc chup
-    /** Dich vu MRI (theo mau phieu ket qua) thi bac si phai ghi sang loc truoc chup khi chi dinh. */
+    // Dịch vụ MRI (theo mẫu phiếu kết quả). Bác sĩ không còn nhập sàng lọc khi chỉ định; cờ vẫn trả về trong danh mục.
     static boolean needsMriScreening(MedicalService service) {
         return ParaclinicalResultServiceImpl.resultFormOf(service) == ResultForm.MRI;
-    }
-
-    // UC-49 buoc 6: MRI bat buoc tra loi di vat kim loai (sang loc truoc chup)
-    // MRI: bat buoc chon co / khong di vat kim loai; dich vu khac khong duoc gui sang loc (giong FE)
-    private static void checkMriScreening(List<MedicalService> services, List<CreateParaclinicalOrderRequest.Item> items) {
-        Map<String, String> errors = new LinkedHashMap<>();
-        for (int i = 0; i < services.size(); i++) {
-            CreateParaclinicalOrderRequest.Item line = items.get(i);
-            String prefix = "items[" + i + "].";
-            if (needsMriScreening(services.get(i))) {
-                if (line.hasMetalImplant() == null) {
-                    errors.put(prefix + "hasMetalImplant", "REQUIRED");
-                }
-            } else if (line.hasMetalImplant() != null || normalizeText(line.priorResults()) != null) {
-                errors.put(prefix + "hasMetalImplant", "NOT_APPLICABLE");
-            }
-        }
-        if (!errors.isEmpty()) {
-            throw new AppException(ErrorCode.REQUEST_VALIDATION_FAILED, errors);
-        }
-    }
-
-    // UC-49 buoc 6: bo khoang trang, chuoi rong thanh null
-    private static String normalizeText(String value) {
-        return value == null || value.isBlank() ? null : value.strip();
     }
 
     // UC-49 buoc 4, 7: muc huong BHYT ap dung cho ca luot (nguong 15% luong co so - BR-27)
@@ -500,9 +478,9 @@ public class ParaclinicalOrderServiceImpl implements ParaclinicalOrderService {
         }
 
         // 3. Hủy dịch vụ (lý do bắt buộc), bỏ dòng khỏi phiếu thu; hủy hết thì phiếu và phiếu chỉ định cũng hủy
-        detail.cancelByDoctor(doctorAccountId, request.reason(), now);
-        payment.cancelLine(detail.getId(), now);
-        order.cancelIfAllServicesCancelled(now);
+        detail.cancelByDoctor(doctorAccountId, request.reason(), now); // dịch vụ -> CANCELLED (kèm lý do)
+        payment.cancelLine(detail.getId(), now);                       // bỏ dòng khỏi phiếu thu; hết dòng thì phiếu thu -> CANCELLED
+        order.cancelIfAllServicesCancelled(now);                       // hủy hết dịch vụ thì phiếu chỉ định -> CANCELLED
         paraclinicalOrderRepository.save(order);
         paymentRepository.save(payment);
 
